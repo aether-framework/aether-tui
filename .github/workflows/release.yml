@@ -167,7 +167,18 @@ jobs:
 
       # The same gate a pull request runs, against the version being released.
       - name: Build and verify
-        run: mvn ${{ env.MAVEN_ARGS }} clean verify
+        shell: bash
+        run: mvn ${{ env.MAVEN_ARGS }} clean verify 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      # The log of a run is shown to signed-in users only; this note is public.
+      - name: Name the errors
+        if: failure()
+        shell: bash
+        run: |
+          ERRORS="$(grep -aE '^\[ERROR\]|<<< (FAILURE|ERROR)' "$RUNNER_TEMP/build.log" | head -n 40 | cut -c 1-400 || true)"
+          ERRORS="${ERRORS//'%'/%25}"
+          ERRORS="${ERRORS//$'\r'/}"
+          echo "::error title=Build errors::${ERRORS//$'\n'/%0A}"
 
   # -------------------------------------------------------------------------------------------
   # Publish to Maven Central.

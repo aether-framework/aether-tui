@@ -128,6 +128,7 @@ class EventLoopTest {
         }
     }
 
+    /** Whether a platform thread of this name is alive; a virtual thread is never found. */
     private static boolean threadAlive(@NotNull final String name) {
         return Thread.getAllStackTraces().keySet().stream()
                 .anyMatch(thread -> thread.getName().equals(name) && thread.isAlive());
@@ -654,7 +655,8 @@ class EventLoopTest {
         Recorder program = new Recorder();
         Session session = start(program);
         program.next();
-        await(() -> program.renders.get() == 1, "first render");
+        // Rendered is not yet written: the armed failure has to meet the teardown's write.
+        await(() -> this.terminal.writeCount() == 2, "first frame written");
         IllegalStateException failure = new IllegalStateException("terminal is closed");
         ClosedChannelException leaveFailure = new ClosedChannelException();
         this.terminal.failWrite(1, leaveFailure);
@@ -719,7 +721,7 @@ class EventLoopTest {
         AssertionError first = new AssertionError("first worker failure");
         AssertionError second = new AssertionError("second worker failure");
         CountDownLatch release = new CountDownLatch(1);
-        CountDownLatch workersRunning = new CountDownLatch(2);
+        BlockingQueue<Thread> workers = new LinkedBlockingQueue<>();
         Recorder program = new Recorder();
         // Both workers are started on the loop thread while it still processes init, before it
         // ever calls queue.take(); blocking the initial render right after lets both workers fail
@@ -729,18 +731,22 @@ class EventLoopTest {
             this.terminal.blockNextWrite(release);
             return Cmd.batch(
                     Cmd.run(() -> {
-                        workersRunning.countDown();
+                        workers.add(Thread.currentThread());
                         throw first;
                     }, Result::new, Result::new),
                     Cmd.run(() -> {
-                        workersRunning.countDown();
+                        workers.add(Thread.currentThread());
                         throw second;
                     }, Result::new, Result::new));
         };
         Session session = start(program);
-        // The workers must have started before "no worker alive" can mean "both have enqueued".
-        assertTrue(workersRunning.await(WAIT.toMillis(), TimeUnit.MILLISECONDS), "both workers to start");
-        await(() -> !threadAlive("aether-command-worker"), "both workers to fail and enqueue");
+        // A worker that has ended has enqueued its failure. Workers are virtual threads, which
+        // Thread.getAllStackTraces() never lists, so the test waits for the threads themselves.
+        for (int i = 0; i < 2; i++) {
+            Thread worker = workers.poll(WAIT.toMillis(), TimeUnit.MILLISECONDS);
+            assertNotNull(worker, "a worker did not start");
+            assertTrue(worker.join(WAIT), "a worker did not end");
+        }
         release.countDown();
         Throwable thrown = session.end();
         assertTrue(thrown == first || thrown == second, "run rethrows one of the two worker failures");
