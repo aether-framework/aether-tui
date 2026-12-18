@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>de.splatgames.aether.tui</groupId>
+        <artifactId>aether-tui</artifactId>
+        <version>0.1.0</version>
+    </parent>
+
+    <artifactId>aether-tui-examples</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Aether TUI Examples</name>
+    <description>
+        Runnable demo applications for Aether TUI's public API, one per layer, and a complete
+        interactive assistant built from all of them. Not published as a Maven artifact.
+    </description>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.jetbrains</groupId>
+            <artifactId>annotations</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>de.splatgames.aether.tui</groupId>
+            <artifactId>aether-tui-terminal</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>de.splatgames.aether.tui</groupId>
+            <artifactId>aether-tui-engine</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>de.splatgames.aether.tui</groupId>
+            <artifactId>aether-tui-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>de.splatgames.aether.tui</groupId>
+            <artifactId>aether-tui-widgets</artifactId>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-install-plugin</artifactId>
+                <configuration>
+                    <skip>true</skip>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-deploy-plugin</artifactId>
+                <configuration>
+                    <skip>true</skip>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

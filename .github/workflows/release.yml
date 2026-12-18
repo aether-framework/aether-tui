@@ -1,0 +1,374 @@
+# ---------------------------------------------------------------------------------------------
+# Release.
+#
+# Triggered by a tag: `v0.1.0` releases 0.1.0. Nothing else in this repository can release, and
+# nothing is published that has not passed `mvn clean verify` at the release version.
+#
+# That gate is narrower than the one a pull request passes: build.yml runs the reactor on three
+# operating systems — the only place the macOS and Windows backends are tested — checks
+# reproducibility and runs the suite under a foreign locale. Tag a commit those jobs have already
+# gone green on.
+#
+# What goes where:
+#   * Maven Central receives the artifacts listed in CENTRAL_ARTIFACTS, signed, through the
+#     Sonatype Central Portal. The deployment waits in the portal until a maintainer presses
+#     Publish there, because a publication cannot be deleted, overwritten or repeated.
+#   * The GitHub Release receives the CycloneDX bill of materials. Its notes are the release's
+#     section of CHANGELOG.md.
+#
+# The version is committed, not derived: the release branch sets it in every pom, and this
+# workflow refuses a tag that disagrees with the poms or that has no section in CHANGELOG.md.
+#
+# A manual run with `dry_run` builds and checks everything, the signed Central bundle included, and
+# publishes nothing.
+#
+# Required secrets:
+#   CENTRAL_USERNAME          the Central Portal user token's username half
+#   CENTRAL_TOKEN             its password half           (central.sonatype.com/usertoken)
+#   GPG_PRIVATE_KEY           the release signing key, armored
+#   GPG_PASSPHRASE            that key's passphrase
+#
+# MAVEN_GPG_PASSPHRASE is the environment variable maven-gpg-plugin reads by default (see the
+# release profile in pom.xml); the secret reaches it only through the environment.
+# ---------------------------------------------------------------------------------------------
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Build and check everything, publish nothing'
+        required: false
+        default: true
+        type: boolean
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  MAVEN_ARGS: -B -ntp -e
+  # The artifacts Maven Central receives, and nothing else. The publish job compares the bundle
+  # against this list before it uploads anything.
+  CENTRAL_ARTIFACTS: >-
+    aether-tui aether-tui-bom aether-tui-terminal aether-tui-engine aether-tui-api
+    aether-tui-widgets
+
+jobs:
+
+  # -------------------------------------------------------------------------------------------
+  # Everything that can say no, before anything is published.
+  # -------------------------------------------------------------------------------------------
+  verify:
+    name: Verify
+    runs-on: ubuntu-latest
+    # As long as the build in build.yml: only a build that hangs reaches it.
+    timeout-minutes: 120
+    outputs:
+      version: ${{ steps.resolve.outputs.version }}
+      prerelease: ${{ steps.resolve.outputs.prerelease }}
+      publish: ${{ steps.resolve.outputs.publish }}
+
+    steps:
+      - uses: actions/checkout@v5
+
+      # The inputs arrive through the environment rather than being spliced into the script: an
+      # expression pasted straight into a shell line runs before any validation can look at it.
+      - name: Resolve the version
+        id: resolve
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          POM_VERSION="$(sed -n '/<artifactId>aether-tui<\/artifactId>/{n;s/.*<version>\(.*\)<\/version>.*/\1/p;q}' pom.xml)"
+
+          if [ "$EVENT" = 'workflow_dispatch' ]; then
+            VERSION="$POM_VERSION"
+            if [ "$INPUT_DRY_RUN" = 'false' ]; then PUBLISH=true; else PUBLISH=false; fi
+          else
+            VERSION="${REF_NAME#v}"
+            PUBLISH=true
+          fi
+
+          if ! printf '%s' "$VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+            echo "::error::'$VERSION' is not a release version"
+            exit 1
+          fi
+          case "$VERSION" in
+            *-SNAPSHOT) echo "::error::Maven Central does not accept a -SNAPSHOT version"; exit 1 ;;
+          esac
+          if [ "$POM_VERSION" != "$VERSION" ]; then
+            echo "::error file=pom.xml::pom.xml says '$POM_VERSION', the tag says '$VERSION'"
+            exit 1
+          fi
+          if [ "$EVENT" = 'workflow_dispatch' ] && [ "$PUBLISH" = 'true' ] && [ "$REF_TYPE" != 'tag' ]; then
+            echo "::error::A publishing run starts from a tag; run it from v$VERSION or push the tag"
+            exit 1
+          fi
+
+          # A pre-release is anything carrying a qualifier: 0.2.0-rc.1 is one, 0.2.0 is not.
+          case "$VERSION" in
+            *-*) PRERELEASE=true ;;
+            *)   PRERELEASE=false ;;
+          esac
+
+          echo "version=$VERSION"       >> "$GITHUB_OUTPUT"
+          echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
+          echo "publish=$PUBLISH"       >> "$GITHUB_OUTPUT"
+          echo "Releasing $VERSION (prerelease=$PRERELEASE, publish=$PUBLISH)"
+
+      # The number also lives in the changelog, in every module's pom and in two places of the
+      # assistant demo. The step names every mismatch rather than stopping at the first.
+      - name: Check that every file agrees on the version
+        env:
+          VERSION: ${{ steps.resolve.outputs.version }}
+        run: |
+          FAILED=0
+          check() {
+            if [ "$2" != "$VERSION" ]; then
+              echo "::error file=$1::$1 says '$2', the release is '$VERSION'"
+              FAILED=1
+            else
+              echo "ok  $1 -> $2"
+            fi
+          }
+
+          for pom in aether-tui-*/pom.xml; do
+            check "$pom" "$(sed -n '/<artifactId>aether-tui<\/artifactId>/{n;s/.*<version>\(.*\)<\/version>.*/\1/p;q}' "$pom")"
+          done
+
+          ASSISTANT=aether-tui-examples/src/main/java/de/splatgames/aether/tui/examples/assistant
+          check "$ASSISTANT/ui/TranscriptPainter.java" \
+            "$(sed -n 's/.*static final String VERSION = "v\([^"]*\)".*/\1/p' "$ASSISTANT/ui/TranscriptPainter.java")"
+          check "$ASSISTANT/views/SettingsView.java" \
+            "$(sed -n 's/.*pair("Version", "\([^ "]*\).*/\1/p' "$ASSISTANT/views/SettingsView.java")"
+
+          if ! grep -qE "^## \[${VERSION//./\\.}\] - [0-9]{4}-[0-9]{2}-[0-9]{2}$" CHANGELOG.md; then
+            echo "::error file=CHANGELOG.md::CHANGELOG.md has no dated section for $VERSION"
+            FAILED=1
+          fi
+
+          exit $FAILED
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      # The same gate a pull request runs, against the version being released.
+      - name: Build and verify
+        run: mvn ${{ env.MAVEN_ARGS }} clean verify
+
+  # -------------------------------------------------------------------------------------------
+  # Publish to Maven Central.
+  #
+  # Tests are not run again: `verify` ran them against these exact sources. The release profile
+  # adds the sources jar, the javadoc jar and a signature beside every file. The bundle is built
+  # first and checked against CENTRAL_ARTIFACTS, then uploaded, so an artifact that should not be
+  # public cannot reach Central by a slip in the pom: a Central publication is immutable.
+  # -------------------------------------------------------------------------------------------
+  publish:
+    name: Publish to Maven Central
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment:
+      name: maven-central
+      url: https://central.sonatype.com/namespace/de.splatgames.aether.tui
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up JDK 25 with the signing key
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
+          gpg-passphrase: MAVEN_GPG_PASSPHRASE
+
+      # Maven deploys into a directory below target/ and nowhere else: the pom names no repository.
+      - name: Build and sign the artifacts
+        env:
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: >
+          mvn ${{ env.MAVEN_ARGS }} -Prelease clean deploy -DskipTests
+          "-DaltDeploymentRepository=staging::file://$PWD/target/staging"
+
+      # Central takes a zip in the layout of a Maven repository, without the repository's metadata.
+      - name: Pack and check the bundle
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          find target/staging -name 'maven-metadata*' -delete
+          jar --create --no-manifest --file target/central-bundle.zip -C target/staging de
+
+          # Every file Central has to receive: a pom for each artifact, and for each one that is
+          # not a pom itself the jar, its sources and its JavaDoc, each with its signature and checksums.
+          for artifact in $CENTRAL_ARTIFACTS; do
+            base="de/splatgames/aether/tui/$artifact/$VERSION/$artifact-$VERSION"
+            files="$base.pom"
+            case "$artifact" in
+              aether-tui|aether-tui-bom) ;;
+              *) files="$files $base.jar $base-sources.jar $base-javadoc.jar" ;;
+            esac
+            for file in $files; do printf '%s\n' "$file" "$file.asc" "$file.md5" "$file.sha1"; done
+          done | sort > expected.txt
+          unzip -Z1 target/central-bundle.zip | grep -vE '/$|\.asc\.(md5|sha1)$' | sort > found.txt
+          if ! diff -u expected.txt found.txt; then
+            echo "::error::the bundle is not what CENTRAL_ARTIFACTS names (lines with + would be published by mistake, - are missing)"
+            exit 1
+          fi
+          echo "Bundle: $(wc -l < found.txt) files, $(du -h target/central-bundle.zip | cut -f1)"
+
+      # The Portal's upload API. USER_MANAGED leaves the deployment
+      # in the portal for a maintainer to publish after checking it.
+      - name: Upload to the Central Portal
+        if: needs.verify.outputs.publish == 'true'
+        env:
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_TOKEN: ${{ secrets.CENTRAL_TOKEN }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          AUTH="$(printf '%s:%s' "$CENTRAL_USERNAME" "$CENTRAL_TOKEN" | base64 -w0)"
+          DEPLOYMENT="$(curl --fail-with-body -sS -X POST \
+            -H "Authorization: Bearer $AUTH" \
+            --form-string "name=Aether TUI $VERSION" \
+            -F "bundle=@target/central-bundle.zip" \
+            'https://central.sonatype.com/api/v1/publisher/upload?publishingType=USER_MANAGED')"
+          echo "Deployment $DEPLOYMENT uploaded"
+
+          # Wait for validation, so a rejected bundle fails this job rather than waiting unnoticed.
+          for i in $(seq 1 180); do
+            STATE="$(curl --fail-with-body -sS -X POST -H "Authorization: Bearer $AUTH" \
+              "https://central.sonatype.com/api/v1/publisher/status?id=$DEPLOYMENT" \
+              | sed -n 's/.*"deploymentState" *: *"\([A-Z]*\)".*/\1/p')"
+            echo "State: $STATE"
+            case "$STATE" in
+              VALIDATED|PUBLISHING|PUBLISHED) echo "::notice::Deployment $DEPLOYMENT is $STATE; publish it at central.sonatype.com/publishing/deployments"; exit 0 ;;
+              FAILED) echo "::error::Central rejected deployment $DEPLOYMENT; the reasons are at central.sonatype.com/publishing/deployments"; exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo "::error::Deployment $DEPLOYMENT was not validated within half an hour"
+          exit 1
+
+  # -------------------------------------------------------------------------------------------
+  # A software bill of materials for the release, attached to the GitHub Release.
+  #
+  # It runs from the reactor rather than from the published jars, so it describes what was built.
+  # There is very little in it — the framework inherits no third-party dependency at run time —
+  # and that emptiness is exactly what a consumer's supply-chain review wants to see stated.
+  # -------------------------------------------------------------------------------------------
+  sbom:
+    name: SBOM
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      # `package` first, so that the modules resolve each other from the reactor.
+      - name: Generate
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: >
+          mvn ${{ env.MAVEN_ARGS }} clean package -DskipTests
+          org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeAggregateBom
+          "-DoutputName=aether-tui-$VERSION-sbom"
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: target/aether-tui-*-sbom.*
+          if-no-files-found: error
+          retention-days: 30
+
+  # -------------------------------------------------------------------------------------------
+  # The GitHub Release.
+  #
+  # Its body is the release's own section of CHANGELOG.md, read out of the file rather than
+  # written twice: a release note that disagrees with the changelog is one nobody trusts.
+  # -------------------------------------------------------------------------------------------
+  github-release:
+    name: GitHub Release
+    needs: [ verify, publish, sbom ]
+    if: needs.verify.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Download the SBOM
+        uses: actions/download-artifact@v4
+        with:
+          name: sbom
+          path: sbom
+
+      # Everything after this version's heading, up to the next heading or the link references.
+      - name: Extract the release notes
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          awk -v v="$VERSION" '
+            /^## / {
+              h = $2; gsub(/[\[\]]/, "", h)
+              if (found) exit
+              if (h == v) { found = 1; next }
+            }
+            found && /^\[[^]]*\]: http/ { exit }
+            found { print }
+          ' CHANGELOG.md > notes.md
+
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "::error file=CHANGELOG.md::CHANGELOG.md has nothing to say about $VERSION"
+            exit 1
+          fi
+
+          {
+            cat notes.md
+            echo
+            echo "---"
+            echo
+            echo "**Maven Central:** \`de.splatgames.aether.tui:aether-tui-bom:$VERSION\`, see the [namespace](https://central.sonatype.com/namespace/de.splatgames.aether.tui). Every file is signed with the key in [KEYS](https://github.com/aether-framework/aether-tui/blob/main/KEYS)."
+            echo
+            echo "**Full changelog:** https://github.com/aether-framework/aether-tui/blob/main/CHANGELOG.md"
+          } > body.md
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.verify.outputs.version }}
+          PRERELEASE: ${{ needs.verify.outputs.prerelease }}
+        run: |
+          FLAGS=()
+          if [ "$PRERELEASE" = 'true' ]; then FLAGS+=(--prerelease); fi
+          gh release create "v$VERSION" sbom/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Aether TUI $VERSION" \
+            --notes-file body.md \
+            --verify-tag \
+            "${FLAGS[@]}"

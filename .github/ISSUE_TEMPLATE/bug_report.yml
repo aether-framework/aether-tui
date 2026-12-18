@@ -1,0 +1,120 @@
+name: 🐛 Bug report
+description: Something the framework does that it should not, or does not do that it should.
+title: "[Bug]: "
+labels: [ bug, needs-triage ]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to file this. Terminal problems depend heavily on the terminal,
+        so the environment below matters more than usual — and for input problems, the exact bytes
+        the terminal sent are usually what solves it.
+
+        Please do **not** report security issues here. See the
+        [security policy](https://github.com/aether-framework/aether-tui/blob/main/SECURITY.md).
+
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The Aether TUI version you are running.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: module
+    attributes:
+      label: Module
+      description: Where you believe the problem lives. Pick "Not sure" if you do not know.
+      options:
+        - aether-tui-terminal
+        - aether-tui-engine
+        - aether-tui-api
+        - aether-tui-widgets
+        - aether-tui-examples
+        - aether-tui-bom
+        - Build / CI
+        - Not sure
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Opening the terminal, raw mode, restoring the terminal
+        - Rendering (colors, layout, wide characters, flicker)
+        - Keyboard input
+        - Mouse input
+        - Paste
+        - Resize
+        - Event loop, commands, timers
+        - Views, focus, hover
+        - Command parsing, completion, help
+        - Widgets
+        - Not sure
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead
+      description: A screenshot helps for anything visual.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproducer
+    attributes:
+      label: Minimal reproducer
+      description: >-
+        The smallest program that shows it. For an input problem, the output of `RawInputDemo` for
+        the key or action that misbehaves is often enough on its own.
+      render: java
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Output or stack trace
+      render: shell
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: JDK vendor and version, operating system and architecture, terminal emulator, and whether tmux, screen or SSH is in between.
+      placeholder: |
+        JDK: Temurin 25.0.1
+        OS: Windows 11 (amd64) / Ubuntu 24.04 (aarch64) / macOS 15 (aarch64)
+        Terminal: Windows Terminal 1.22 / GNOME Terminal / iTerm2, inside tmux 3.4
+    validations:
+      required: true
+
+  - type: dropdown
+    id: regression
+    attributes:
+      label: Is this a regression?
+      options:
+        - "No, or I do not know"
+        - "Yes, it worked in an earlier version"
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched the existing issues and this is not a duplicate
+          required: true
+        - label: I ran the program in a real terminal, not an IDE run console
+          required: true
+        - label: I am on the latest released version, or I have said why I am not

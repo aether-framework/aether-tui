@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>de.splatgames.aether.tui</groupId>
+        <artifactId>aether-tui</artifactId>
+        <version>0.1.0</version>
+    </parent>
+
+    <artifactId>aether-tui-api</artifactId>
+    <packaging>jar</packaging>
+
+    <name>Aether TUI API</name>
+    <description>
+        The application-facing layer of Aether TUI on top of the engine: a stack of views run by
+        the event loop, view-local focus with Tab traversal, mouse hover and click tracking,
+        alignment and centering, declarative key bindings, the Elm Architecture as an optional way
+        to write views, and a reflection-free command registry with argument parsing, live completion
+        and help rendering. Plain Java without native interop.
+    </description>
+
+    <dependencies>
+        <dependency>
+            <groupId>de.splatgames.aether.tui</groupId>
+            <artifactId>aether-tui-engine</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.jetbrains</groupId>
+            <artifactId>annotations</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+</project>

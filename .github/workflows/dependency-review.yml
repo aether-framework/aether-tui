@@ -1,0 +1,41 @@
+# ---------------------------------------------------------------------------------------------
+# Dependency review.
+#
+# Runs on pull requests only, and compares the dependency graph before and after. It catches two
+# things a human reviewer reliably misses in a pom diff: a transitive dependency with a known
+# vulnerability, and a license that does not fit this project.
+#
+# The published modules compile against the JetBrains annotations and nothing else, so any new
+# entry in this report is worth a second look.
+# ---------------------------------------------------------------------------------------------
+name: Dependency review
+
+on:
+  pull_request:
+
+concurrency:
+  group: dependency-review-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    name: Review
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: moderate
+          comment-summary-in-pr: on-failure
+          # The project ships MIT and inherits nothing at runtime. A copyleft license arriving
+          # through a dependency is a decision, not an accident, and should be visible here.
+          deny-licenses: GPL-2.0, GPL-3.0, AGPL-3.0, LGPL-2.1, LGPL-3.0
+          show-openssf-scorecard: true

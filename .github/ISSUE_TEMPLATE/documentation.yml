@@ -1,0 +1,52 @@
+name: 📚 Documentation
+description: Something in the documentation is wrong, missing or hard to follow.
+title: "[Docs]: "
+labels: [ documentation, needs-triage ]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A comment that is *wrong* is the most valuable report you can file here. Text that describes
+        behavior the code does not have is worse than no text, because a reader cannot tell it
+        from a fact.
+
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options:
+        - JavaDoc (API pages)
+        - README or a repository file
+        - An example
+    validations:
+      required: true
+
+  - type: input
+    id: page
+    attributes:
+      label: Type or file
+      description: The fully qualified type whose JavaDoc is at fault, or the path of the file.
+      placeholder: "de.splatgames.aether.tui.core.EventLoop"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of problem
+      options:
+        - It states something the code does not do
+        - It is missing something a reader needs
+        - It is correct but hard to follow
+        - A link or a code sample is broken
+        - It contradicts another page
+    validations:
+      required: true
+
+  - type: textarea
+    id: detail
+    attributes:
+      label: Details
+      description: Quote the sentence if you can, and say what the code actually does.
+    validations:
+      required: true

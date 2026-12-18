@@ -1,0 +1,368 @@
+package de.splatgames.aether.tui.command;
+
+import de.splatgames.aether.tui.core.Cmd;
+import org.jetbrains.annotations.NotNull;
+import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Covers the argument grammar through {@link CommandSpec#parse(List)}.
+ */
+class ArgumentParserTest {
+
+    @NotNull
+    private static final CommandHandler HANDLER = context -> Cmd.none();
+
+    @NotNull
+    private static final OptionSpec.Flag JSON = OptionSpec.flag("-j").withAliases("--json");
+    @NotNull
+    private static final OptionSpec.Value<String> THEME = OptionSpec.value("-t").withAliases("--theme");
+    @NotNull
+    private static final OptionSpec.Value<Integer> COUNT = OptionSpec.value("--count", Integer::parseInt);
+    @NotNull
+    private static final OptionSpec.Repeatable<String> TAG = OptionSpec.repeatable("--tag");
+    @NotNull
+    private static final PositionalSpec.Single<String> KEY = PositionalSpec.single("key");
+    @NotNull
+    private static final PositionalSpec.Single<String> VALUE =
+            PositionalSpec.single("value").withRequired(false);
+
+    @NotNull
+    private static final CommandSpec CONFIG = Command.named("config").option(JSON).option(THEME)
+            .option(COUNT).option(TAG).positional(KEY).positional(VALUE).handler(HANDLER).build();
+
+    @NotNull
+    private static final OptionSpec.Flag VERBOSE = OptionSpec.flag("-v").withAliases("--verbose");
+    @NotNull
+    private static final PositionalSpec.Single<String> NAME = PositionalSpec.single("name");
+    @NotNull
+    private static final CommandSpec ADD = Command.named("add").positional(NAME).handler(HANDLER).build();
+    @NotNull
+    private static final CommandSpec REMOTE = Command.named("remote").option(VERBOSE).subcommand(ADD).build();
+
+    @NotNull
+    private static ParsedArgs parse(@NotNull final CommandSpec spec, @NotNull final String... arguments)
+            throws CommandException {
+        return spec.parse(List.of(arguments));
+    }
+
+    @NotNull
+    private static CommandException failure(@NotNull final CommandSpec spec, @NotNull final String... arguments) {
+        return assertThrows(CommandException.class, () -> spec.parse(List.of(arguments)));
+    }
+
+    @Test
+    void valueTakesNextTokenEvenIfOptionLike() throws CommandException {
+        ParsedArgs args = parse(CONFIG, "k", "--theme", "--json");
+        assertEquals(Optional.of("--json"), args.value(THEME));
+        assertFalse(args.flag(JSON));
+        assertEquals(Optional.of("--"), parse(CONFIG, "-t", "--", "k").value(THEME));
+        assertEquals(Optional.of("k"), parse(CONFIG, "-t", "--", "k").value(KEY));
+    }
+
+    @Test
+    void valueMissingAtEnd() {
+        CommandException e = failure(CONFIG, "k", "--theme");
+        assertEquals("option '--theme' requires a value", e.getMessage());
+        assertEquals(List.of(CONFIG), e.path());
+        assertEquals("option '--tag' requires a value", failure(CONFIG, "k", "--tag").getMessage());
+    }
+
+    @Test
+    void inlineEmptyValue() throws CommandException {
+        assertEquals(Optional.of(""), parse(CONFIG, "k", "--theme=").value(THEME));
+        assertEquals(Optional.of("a=b"), parse(CONFIG, "k", "--theme=a=b").value(THEME));
+        assertEquals(List.of(""), parse(CONFIG, "k", "--tag=").values(TAG));
+    }
+
+    @Test
+    void flagWithInlineValueThrows() {
+        assertEquals("option '--json' does not take a value", failure(CONFIG, "k", "--json=true").getMessage());
+        assertEquals("option '--json' does not take a value", failure(CONFIG, "k", "--json=").getMessage());
+    }
+
+    @Test
+    void shortWithEqualsIsUnknown() {
+        CommandException e = failure(CONFIG, "k", "-j=1");
+        assertEquals("unknown option '-j=1' for 'config'", e.getMessage());
+        assertEquals(List.of(CONFIG), e.path());
+    }
+
+    @Test
+    void noClustering() {
+        CommandSpec flags = Command.named("flags").option(OptionSpec.flag("-a")).option(OptionSpec.flag("-b"))
+                .handler(HANDLER).build();
+        assertEquals("unknown option '-ab' for 'flags'", failure(flags, "-ab").getMessage());
+    }
+
+    @Test
+    void noAbbreviation() {
+        assertEquals("unknown option '--verb' for 'remote'", failure(REMOTE, "--verb", "add", "x").getMessage());
+        assertEquals("unknown option '--js' for 'config'", failure(CONFIG, "--js", "k").getMessage());
+        assertEquals("unknown option '--nope' for 'config'", failure(CONFIG, "k", "--nope=1").getMessage());
+    }
+
+    @Test
+    void loneDashIsOperand() throws CommandException {
+        assertEquals(Optional.of("-"), parse(CONFIG, "-").value(KEY));
+    }
+
+    @Test
+    void doubleDashEndsOptions() throws CommandException {
+        ParsedArgs args = parse(CONFIG, "--", "--json");
+        assertEquals(Optional.of("--json"), args.value(KEY));
+        assertFalse(args.flag(JSON));
+    }
+
+    @Test
+    void secondDoubleDashIsOperand() throws CommandException {
+        ParsedArgs args = parse(CONFIG, "--", "--", "-x");
+        assertEquals(Optional.of("--"), args.value(KEY));
+        assertEquals(Optional.of("-x"), args.value(VALUE));
+    }
+
+    @Test
+    void repeatedValueThrows() {
+        assertEquals("option '--theme' given more than once",
+                failure(CONFIG, "k", "--theme", "a", "--theme", "b").getMessage());
+    }
+
+    @Test
+    void repeatedViaAliasThrows() {
+        assertEquals("option '--theme' given more than once",
+                failure(CONFIG, "k", "-t", "a", "--theme", "b").getMessage());
+        assertEquals("option '-t' given more than once", failure(CONFIG, "k", "--theme=a", "-t").getMessage());
+    }
+
+    @Test
+    void repeatedFlagThrows() {
+        assertEquals("option '-j' given more than once", failure(CONFIG, "k", "-j", "-j").getMessage());
+        assertEquals("option '--json' given more than once", failure(CONFIG, "-j", "k", "--json").getMessage());
+    }
+
+    @Test
+    void repeatableCollectsInOrder() throws CommandException {
+        assertEquals(List.of("a", "b", "c"), parse(CONFIG, "--tag", "a", "k", "--tag=b", "--tag", "c").values(TAG));
+    }
+
+    @Test
+    void optionsPermuteWithOperands() throws CommandException {
+        ParsedArgs args = parse(CONFIG, "key", "--json", "value", "--count", "3");
+        assertEquals(Optional.of("key"), args.value(KEY));
+        assertEquals(Optional.of("value"), args.value(VALUE));
+        assertTrue(args.flag(JSON));
+        assertEquals(Optional.of(3), args.value(COUNT));
+    }
+
+    @Test
+    void parentOptionsOnlyBeforeSubcommand() throws CommandException {
+        ParsedArgs args = parse(REMOTE, "--verbose", "add", "x");
+        assertTrue(args.flag(VERBOSE));
+        assertEquals(Optional.of("x"), args.value(NAME));
+        assertEquals(List.of(REMOTE, ADD), args.path());
+
+        CommandException e = failure(REMOTE, "add", "x", "--verbose");
+        assertEquals("unknown option '--verbose' for 'remote add'", e.getMessage());
+        assertEquals(List.of(REMOTE, ADD), e.path());
+    }
+
+    @Test
+    void missingSubcommand() {
+        CommandException e = failure(REMOTE);
+        assertEquals("missing subcommand for 'remote'", e.getMessage());
+        assertEquals(List.of(REMOTE), e.path());
+        assertEquals("missing subcommand for 'remote'", failure(REMOTE, "-v").getMessage());
+    }
+
+    @Test
+    void unknownSubcommand() {
+        CommandException e = failure(REMOTE, "nope");
+        assertEquals("unknown subcommand 'nope' for 'remote'", e.getMessage());
+        assertEquals(List.of(REMOTE), e.path());
+    }
+
+    @Test
+    void parentHandlerRunsWithoutSubcommand() throws CommandException {
+        CommandSpec group = Command.named("remote").option(VERBOSE).subcommand(ADD).handler(HANDLER).build();
+        ParsedArgs args = parse(group, "-v");
+        assertEquals(List.of(group), args.path());
+        assertSame(HANDLER, args.handler());
+        assertTrue(args.flag(VERBOSE));
+    }
+
+    @Test
+    void operandAfterDoubleDashOnParentThrows() {
+        CommandException e = failure(REMOTE, "--", "add");
+        assertEquals("unexpected argument 'add' for 'remote'", e.getMessage());
+        assertEquals(List.of(REMOTE), e.path());
+    }
+
+    @Test
+    void converterIaeBecomesCommandExceptionWithCause() {
+        CommandException e = failure(CONFIG, "k", "--count", "abc");
+        assertEquals("invalid value 'abc' for option '--count': For input string: \"abc\"", e.getMessage());
+        assertInstanceOf(NumberFormatException.class, e.getCause());
+        assertEquals(List.of(CONFIG), e.path());
+
+        CommandSpec numbers = Command.named("sum").positional(PositionalSpec.rest("n", Integer::parseInt))
+                .handler(HANDLER).build();
+        CommandException positional = failure(numbers, "1", "x");
+        assertEquals("invalid value 'x' for argument <n>: For input string: \"x\"", positional.getMessage());
+        assertInstanceOf(NumberFormatException.class, positional.getCause());
+    }
+
+    @Test
+    void converterIaeWithoutMessage() {
+        IllegalArgumentException cause = new IllegalArgumentException();
+        CommandSpec spec = Command.named("x").option(OptionSpec.value("--v", text -> {
+            throw cause;
+        })).handler(HANDLER).build();
+        CommandException e = failure(spec, "--v", "text");
+        assertEquals("invalid value 'text' for option '--v'", e.getMessage());
+        assertSame(cause, e.getCause());
+    }
+
+    @Test
+    void converterOtherExceptionPropagates() {
+        IllegalStateException boom = new IllegalStateException("boom");
+        CommandSpec failing = Command.named("x").positional(PositionalSpec.single("a", text -> {
+            throw boom;
+        })).handler(HANDLER).build();
+        assertSame(boom, assertThrows(IllegalStateException.class, () -> parse(failing, "v")));
+
+        CommandSpec durations = Command.named("wait").option(OptionSpec.value("--for", Duration::parse))
+                .handler(HANDLER).build();
+        assertThrows(DateTimeParseException.class, () -> parse(durations, "--for", "soon"));
+    }
+
+    @Test
+    void converterNullThrowsNpe() {
+        CommandSpec option = Command.named("x").option(OptionSpec.value("--v", text -> null)).handler(HANDLER).build();
+        assertEquals("converter returned null for '--v'",
+                assertThrows(NullPointerException.class, () -> parse(option, "--v", "a")).getMessage());
+        CommandSpec positional = Command.named("x").positional(PositionalSpec.single("n", text -> null))
+                .handler(HANDLER).build();
+        assertEquals("converter returned null for 'n'",
+                assertThrows(NullPointerException.class, () -> parse(positional, "a")).getMessage());
+    }
+
+    @Test
+    void missingRequiredOptionOnParentReportedWithParentPath() {
+        CommandSpec run = Command.named("run").positional(PositionalSpec.single("task")).handler(HANDLER).build();
+        CommandSpec deploy = Command.named("deploy").option(OptionSpec.value("--env").withAliases("-e")
+                .withRequired(true)).subcommand(run).build();
+        CommandException e = failure(deploy, "run", "--bogus");
+        assertEquals("missing required option '--env' for 'deploy'", e.getMessage());
+        assertEquals(List.of(deploy), e.path());
+
+        CommandSpec leaf = Command.named("login").option(OptionSpec.value("--user").withRequired(true))
+                .handler(HANDLER).build();
+        assertEquals("missing required option '--user' for 'login'", failure(leaf).getMessage());
+    }
+
+    @Test
+    void missingRequiredArguments() {
+        CommandException e = failure(CONFIG, "--json");
+        assertEquals("missing required argument <key> for 'config'", e.getMessage());
+        assertEquals(List.of(CONFIG), e.path());
+        CommandSpec echo = Command.named("echo").positional(PositionalSpec.rest("words").withRequired(true))
+                .handler(HANDLER).build();
+        assertEquals("missing required argument <words> for 'echo'", failure(echo).getMessage());
+    }
+
+    @Test
+    void requiredOptionsCheckedBeforeArguments() {
+        CommandSpec spec = Command.named("x").option(OptionSpec.value("--a").withRequired(true))
+                .positional(PositionalSpec.single("b")).handler(HANDLER).build();
+        assertEquals("missing required option '--a' for 'x'", failure(spec).getMessage());
+    }
+
+    @Test
+    void optionalSingleThenRest() throws CommandException {
+        PositionalSpec.Single<String> first = PositionalSpec.single("first").withRequired(false);
+        PositionalSpec.Rest<String> rest = PositionalSpec.rest("rest");
+        CommandSpec spec = Command.named("x").positional(first).positional(rest).handler(HANDLER).build();
+        ParsedArgs full = parse(spec, "a", "b", "c");
+        assertEquals(Optional.of("a"), full.value(first));
+        assertEquals(List.of("b", "c"), full.values(rest));
+        ParsedArgs none = parse(spec);
+        assertEquals(Optional.empty(), none.value(first));
+        assertEquals(List.of(), none.values(rest));
+        PositionalSpec.Single<String> withDefault = first.withDefault("d");
+        CommandSpec defaulted = Command.named("y").positional(withDefault).positional(rest).handler(HANDLER).build();
+        assertEquals(Optional.of("d"), parse(defaulted).value(withDefault));
+    }
+
+    @Test
+    void extraOperandThrows() {
+        CommandException e = failure(CONFIG, "k", "v", "x");
+        assertEquals("unexpected argument 'x' for 'config'", e.getMessage());
+        assertEquals(List.of(CONFIG), e.path());
+        CommandSpec quit = Command.named("quit").handler(HANDLER).build();
+        assertEquals("unexpected argument 'now' for 'quit'", failure(quit, "now").getMessage());
+    }
+
+    @Test
+    void emptyTokenIsOperand() throws CommandException {
+        ParsedArgs args = parse(CONFIG, "", "--theme", "");
+        assertEquals(Optional.of(""), args.value(KEY));
+        assertEquals(Optional.of(""), args.value(THEME));
+    }
+
+    @Test
+    void defaultsApplied() throws CommandException {
+        OptionSpec.Value<Integer> times = OptionSpec.value("--times", Integer::parseInt).withDefault(1);
+        PositionalSpec.Single<String> branch = PositionalSpec.single("branch").withDefault("main");
+        CommandSpec spec = Command.named("x").option(times).positional(branch).handler(HANDLER).build();
+        ParsedArgs defaults = parse(spec);
+        assertEquals(Optional.of(1), defaults.value(times));
+        assertEquals(Optional.of("main"), defaults.value(branch));
+        ParsedArgs given = parse(spec, "--times", "4", "dev");
+        assertEquals(Optional.of(4), given.value(times));
+        assertEquals(Optional.of("dev"), given.value(branch));
+    }
+
+    @Test
+    void exceptionPathIsPathAtError() {
+        CommandException leaf = failure(REMOTE, "add");
+        assertEquals("missing required argument <name> for 'remote add'", leaf.getMessage());
+        assertEquals(List.of(REMOTE, ADD), leaf.path());
+        CommandException root = failure(REMOTE, "--bogus", "add");
+        assertEquals(List.of(REMOTE), root.path());
+    }
+
+    @Test
+    void exactMessages() {
+        assertEquals("unexpected argument 'y' for 'remote add'", failure(REMOTE, "add", "x", "y").getMessage());
+        assertEquals("unknown option '-x' for 'remote add'", failure(REMOTE, "add", "-x").getMessage());
+    }
+
+    @Test
+    void nullArgumentsThrow() {
+        assertThrows(NullPointerException.class, () -> CONFIG.parse(null));
+        List<String> withNull = new ArrayList<>();
+        withNull.add(null);
+        assertThrows(NullPointerException.class, () -> CONFIG.parse(withNull));
+    }
+
+    @Test
+    void absentSlotsAreEmpty() throws CommandException {
+        ParsedArgs args = parse(CONFIG, "k");
+        assertFalse(args.flag(JSON));
+        assertEquals(Optional.empty(), args.value(THEME));
+        assertEquals(List.of(), args.values(TAG));
+        assertEquals(Optional.empty(), args.value(VALUE));
+    }
+}

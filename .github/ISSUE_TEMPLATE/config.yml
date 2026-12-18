@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 🔒 Report a security vulnerability
+    url: https://github.com/aether-framework/aether-tui/security/advisories/new
+    about: Report privately. Never in a public issue.
+  - name: 🤝 Contributing
+    url: https://github.com/aether-framework/aether-tui/blob/main/CONTRIBUTING.md
+    about: How to build the project, the rules the build enforces, and how a change gets reviewed.

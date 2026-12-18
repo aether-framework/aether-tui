@@ -1,0 +1,30 @@
+# Maven
+target/
+
+# IntelliJ IDEA
+.idea/
+*.iws
+*.iml
+*.ipr
+out/
+
+# Eclipse
+.classpath
+.factorypath
+.project
+.settings/
+bin/
+
+# VS Code
+.vscode/
+
+# AI assistants keep machine-local state here
+/.claude/
+
+# macOS and Windows
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/

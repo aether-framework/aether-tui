@@ -1,0 +1,524 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Aether TUI - aggregator and parent.
+
+  The dependency arrow points one way: terminal <- engine <- api <- widgets. The terminal module is
+  the only one that touches java.lang.foreign; everything above it is platform-neutral Java that
+  talks to the terminal through the interfaces the terminal module publishes. The boundary is this
+  reactor's module graph, not the Java Platform Module System.
+
+  Two project rules are enforced mechanically from this file:
+    * no module-info.java anywhere, and no Automatic-Module-Name in any manifest - Aether TUI is a
+      class-path library (enforced by Checkstyle);
+    * JDK 25 and Maven 3.9 or newer (enforced by the enforcer).
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd"
+         child.project.url.inherit.append.path="false">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>de.splatgames.aether.tui</groupId>
+    <artifactId>aether-tui</artifactId>
+    <version>0.1.0</version>
+    <packaging>pom</packaging>
+
+    <name>Aether TUI (Parent)</name>
+    <description>
+        Aether TUI is a framework for interactive terminal applications on the JVM: raw terminal access
+        through the Foreign Function &amp; Memory API, a diffing cell renderer, an event loop, views,
+        commands and widgets - with no third-party runtime dependency.
+    </description>
+    <url>https://github.com/aether-framework/aether-tui</url>
+    <inceptionYear>2026</inceptionYear>
+
+    <organization>
+        <name>Splatgames.de Software</name>
+        <url>https://splatgames.de</url>
+    </organization>
+
+    <licenses>
+        <license>
+            <name>MIT License</name>
+            <url>https://opensource.org/licenses/MIT</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
+    <developers>
+        <developer>
+            <id>SPLG-10000</id>
+            <name>Erik Pförtner</name>
+            <url>https://github.com/Splatcrafter</url>
+            <organization>Splatgames.de Software</organization>
+            <organizationUrl>https://software.splatgames.de</organizationUrl>
+            <roles>
+                <role>author</role>
+                <role>maintainer</role>
+            </roles>
+            <timezone>Europe/Berlin</timezone>
+        </developer>
+    </developers>
+
+    <!-- The modules live in one repository, so their poms name its address without a path appended. -->
+    <scm child.scm.connection.inherit.append.path="false"
+         child.scm.developerConnection.inherit.append.path="false"
+         child.scm.url.inherit.append.path="false">
+        <connection>scm:git:https://github.com/aether-framework/aether-tui.git</connection>
+        <developerConnection>scm:git:git@github.com:aether-framework/aether-tui.git</developerConnection>
+        <url>https://github.com/aether-framework/aether-tui</url>
+    </scm>
+
+    <issueManagement>
+        <system>GitHub Issues</system>
+        <url>https://github.com/aether-framework/aether-tui/issues</url>
+    </issueManagement>
+
+    <ciManagement>
+        <system>GitHub Actions</system>
+        <url>https://github.com/aether-framework/aether-tui/actions</url>
+    </ciManagement>
+
+    <modules>
+        <module>aether-tui-bom</module>
+        <module>aether-tui-terminal</module>
+        <module>aether-tui-engine</module>
+        <module>aether-tui-api</module>
+        <module>aether-tui-widgets</module>
+        <module>aether-tui-examples</module>
+    </modules>
+
+    <properties>
+        <maven.compiler.release>25</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+
+        <!-- Reproducible builds: a fixed timestamp for every archive entry. -->
+        <project.build.outputTimestamp>2026-01-01T00:00:00Z</project.build.outputTimestamp>
+
+        <!-- Shared build configuration, resolved from the reactor root. -->
+        <build.config.dir>${maven.multiModuleProjectDirectory}/build-config</build.config.dir>
+
+        <!--
+          Extra JVM arguments for the forked test JVMs, empty by default. Surefire reads this property
+          on its own; aether-tui-terminal appends its native-access flag to it rather than replacing
+          it, so `-DargLine=...` reaches the tests of every module - CI's locale job depends on that.
+        -->
+        <argLine></argLine>
+
+        <aether.failOnWarning>true</aether.failOnWarning>
+        <aether.errorprone.args></aether.errorprone.args>
+
+        <!-- Plugin versions, pinned. -->
+        <maven-compiler-plugin.version>3.13.0</maven-compiler-plugin.version>
+        <maven-surefire-plugin.version>3.5.2</maven-surefire-plugin.version>
+        <maven-jar-plugin.version>3.4.2</maven-jar-plugin.version>
+        <maven-install-plugin.version>3.1.4</maven-install-plugin.version>
+        <maven-deploy-plugin.version>3.1.4</maven-deploy-plugin.version>
+        <maven-enforcer-plugin.version>3.5.0</maven-enforcer-plugin.version>
+        <maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
+        <checkstyle.version>10.21.1</checkstyle.version>
+        <maven-javadoc-plugin.version>3.11.2</maven-javadoc-plugin.version>
+        <maven-clean-plugin.version>3.4.0</maven-clean-plugin.version>
+        <exec-maven-plugin.version>3.5.0</exec-maven-plugin.version>
+
+        <!--
+          Release-only plugins. Pinned here rather than in the profile so that every version this
+          build can resolve is visible in one place. None of them runs outside the `release`
+          profile, so an ordinary `mvn verify` never downloads them.
+        -->
+        <maven-source-plugin.version>3.4.0</maven-source-plugin.version>
+        <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
+
+        <!-- Build tooling on the compiler's processor path. -->
+        <error-prone.version>2.36.0</error-prone.version>
+        <aether-style-guard.version>0.1.1</aether-style-guard.version>
+
+        <!-- Dependency versions, pinned. -->
+        <junit.version>5.11.4</junit.version>
+        <jetbrains-annotations.version>26.1.0</jetbrains-annotations.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <!-- Reactor modules. -->
+            <dependency>
+                <groupId>de.splatgames.aether.tui</groupId>
+                <artifactId>aether-tui-terminal</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>de.splatgames.aether.tui</groupId>
+                <artifactId>aether-tui-engine</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>de.splatgames.aether.tui</groupId>
+                <artifactId>aether-tui-api</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>de.splatgames.aether.tui</groupId>
+                <artifactId>aether-tui-widgets</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+
+            <dependency>
+                <groupId>org.junit</groupId>
+                <artifactId>junit-bom</artifactId>
+                <version>${junit.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+
+            <!--
+              JetBrains annotations are `provided`: every annotation used here has CLASS retention,
+              so nothing reaches the runtime and consumers inherit no dependency. It is the only
+              third-party dependency the published modules compile against.
+            -->
+            <dependency>
+                <groupId>org.jetbrains</groupId>
+                <artifactId>annotations</artifactId>
+                <version>${jetbrains-annotations.version}</version>
+                <scope>provided</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <version>${maven-compiler-plugin.version}</version>
+                    <configuration>
+                        <showWarnings>true</showWarnings>
+                        <failOnWarning>${aether.failOnWarning}</failOnWarning>
+                        <fork>false</fork>
+                        <!--
+                            Aether Style Guard runs as an Error Prone plugin inside javac, for main and test
+                            sources. Error Prone reaches into javac internals; javac runs inside the Maven JVM
+                            (fork=false), which gets the required exports from .mvn/jvm.config. They apply to
+                            the build only, never to Aether's own code or its users.
+                        -->
+                        <compilerArgs>
+                            <arg>-XDcompilePolicy=simple</arg>
+                            <arg>--should-stop=ifError=FLOW</arg>
+                            <arg>-Xplugin:ErrorProne ${aether.errorprone.args}</arg>
+                        </compilerArgs>
+                        <annotationProcessorPaths>
+                            <path>
+                                <groupId>com.google.errorprone</groupId>
+                                <artifactId>error_prone_core</artifactId>
+                                <version>${error-prone.version}</version>
+                            </path>
+                            <path>
+                                <groupId>de.splatgames.aether.styleguard.labs</groupId>
+                                <artifactId>aether-style-guard</artifactId>
+                                <version>${aether-style-guard.version}</version>
+                            </path>
+                        </annotationProcessorPaths>
+                    </configuration>
+                    <executions>
+                        <!-- Tests carry no member JavaDoc, so the Javadoc-presence rule is off for them. -->
+                        <execution>
+                            <id>default-testCompile</id>
+                            <configuration>
+                                <compilerArgs combine.self="override">
+                                    <arg>-XDcompilePolicy=simple</arg>
+                                    <arg>--should-stop=ifError=FLOW</arg>
+                                    <arg>-Xplugin:ErrorProne -Xep:RequireJavadocPresent:OFF ${aether.errorprone.args}</arg>
+                                </compilerArgs>
+                            </configuration>
+                        </execution>
+                        <!-- JavaDoc is required on production sources only; tests are not linted. -->
+                        <execution>
+                            <id>default-compile</id>
+                            <configuration>
+                                <compilerArgs combine.children="append">
+                                    <arg>-Xdoclint:all/private</arg>
+                                    <arg>-Xmaxwarns</arg>
+                                    <arg>100000</arg>
+                                </compilerArgs>
+                            </configuration>
+                        </execution>
+                    </executions>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <version>${maven-surefire-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-jar-plugin</artifactId>
+                    <version>${maven-jar-plugin.version}</version>
+                    <configuration>
+                        <archive>
+                            <!--
+                              Identification only. There is deliberately no Automatic-Module-Name:
+                              Aether TUI is a class-path library and names no module in any form.
+                            -->
+                            <manifestEntries>
+                                <Implementation-Title>${project.artifactId}</Implementation-Title>
+                                <Implementation-Version>${project.version}</Implementation-Version>
+                                <Implementation-Vendor>Splatgames.de Software</Implementation-Vendor>
+                            </manifestEntries>
+                        </archive>
+                    </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.codehaus.mojo</groupId>
+                    <artifactId>exec-maven-plugin</artifactId>
+                    <version>${exec-maven-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-install-plugin</artifactId>
+                    <version>${maven-install-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-deploy-plugin</artifactId>
+                    <version>${maven-deploy-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-checkstyle-plugin</artifactId>
+                    <version>${maven-checkstyle-plugin.version}</version>
+                    <dependencies>
+                        <dependency>
+                            <groupId>com.puppycrawl.tools</groupId>
+                            <artifactId>checkstyle</artifactId>
+                            <version>${checkstyle.version}</version>
+                        </dependency>
+                    </dependencies>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-javadoc-plugin</artifactId>
+                    <version>${maven-javadoc-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-clean-plugin</artifactId>
+                    <version>${maven-clean-plugin.version}</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <version>${maven-enforcer-plugin.version}</version>
+                <executions>
+                    <execution>
+                        <id>enforce-project-rules</id>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <requireJavaVersion>
+                                    <version>[25,)</version>
+                                    <message>Aether TUI requires JDK 25+: the terminal module is built
+                                        on the final Foreign Function &amp; Memory API.</message>
+                                </requireJavaVersion>
+                                <requireMavenVersion>
+                                    <version>[3.9,)</version>
+                                </requireMavenVersion>
+                            </rules>
+                            <fail>true</fail>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-checkstyle-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>checkstyle-check</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                        <configuration>
+                            <configLocation>${build.config.dir}/checkstyle.xml</configLocation>
+                            <sourceDirectories>
+                                <sourceDirectory>${project.build.sourceDirectory}</sourceDirectory>
+                            </sourceDirectories>
+                            <testSourceDirectories>
+                                <testSourceDirectory>${project.build.testSourceDirectory}</testSourceDirectory>
+                            </testSourceDirectories>
+                            <includeTestSourceDirectory>true</includeTestSourceDirectory>
+                            <consoleOutput>true</consoleOutput>
+                            <violationSeverity>error</violationSeverity>
+                            <failOnViolation>true</failOnViolation>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!--
+              The javadoc goal keeps a record of its last run and skips when it decides nothing has
+              changed. That record is derived from the arguments rather than from the source text,
+              so editing a doc comment does not invalidate it. Dropping the record before every run
+              makes the gate below unconditional.
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-clean-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>drop-javadoc-stale-data</id>
+                        <phase>prepare-package</phase>
+                        <goals>
+                            <goal>clean</goal>
+                        </goals>
+                        <configuration>
+                            <excludeDefaultDirectories>true</excludeDefaultDirectories>
+                            <filesets>
+                                <fileset>
+                                    <directory>${project.build.directory}</directory>
+                                    <includes>
+                                        <include>maven-javadoc-plugin-stale-data.txt</include>
+                                    </includes>
+                                </fileset>
+                            </filesets>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!--
+              Runs the javadoc tool itself over every published module. javac's doclint already
+              checks the comments while compiling; this is the tool that builds the published
+              documentation, and it resolves every {@link} against the generated pages. A comment
+              the tool rejects would otherwise first fail inside the release job.
+
+              `missing` is excluded on purpose: Aether Style Guard owns completeness and reports it
+              per member while compiling. failOnWarnings is not optional, because doclint reports
+              as warnings and the goal would otherwise print every broken reference and succeed.
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-javadoc-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>javadoc-check</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>javadoc-no-fork</goal>
+                        </goals>
+                        <configuration>
+                            <doclint>all,-missing</doclint>
+                            <failOnWarnings>true</failOnWarnings>
+                            <quiet>true</quiet>
+                            <encoding>UTF-8</encoding>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+
+    <!--
+      ============================================================================================
+      Release.
+      ============================================================================================
+
+      Everything publication needs, and nothing an ordinary build has to carry. `mvn verify` never
+      activates this profile, never resolves these plugins and never asks for a signing key; the
+      release workflow passes `-Prelease` and nothing else does.
+
+      What Maven Central requires of every non-pom artifact, and what each plugin below is here
+      for: a sources jar, a javadoc jar, a GPG signature beside every file, and pom metadata -
+      name, description, url, license, developer, scm - all of which this pom already carries.
+
+      Nothing here uploads. `mvn deploy` has no repository to deploy to, so it publishes nothing by
+      accident; the release workflow deploys into a local directory, checks what arrived there and
+      sends it to the Central Portal, where a maintainer publishes it by hand. The examples skip the
+      deploy plugin in their own pom, which keeps them out of it.
+      ============================================================================================
+    -->
+    <profiles>
+        <profile>
+            <id>release</id>
+
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-source-plugin</artifactId>
+                        <version>${maven-source-plugin.version}</version>
+                        <executions>
+                            <execution>
+                                <id>attach-sources</id>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>jar-no-fork</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+
+                    <!--
+                      The javadoc jar. It keeps the gate's doclint setting, so the published jar
+                      cannot be built from anything `verify` would have rejected.
+                    -->
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-javadoc-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>attach-javadocs</id>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>jar</goal>
+                                </goals>
+                                <configuration>
+                                    <doclint>all,-missing</doclint>
+                                    <failOnWarnings>true</failOnWarnings>
+                                    <failOnError>true</failOnError>
+                                    <quiet>true</quiet>
+                                    <encoding>UTF-8</encoding>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+
+                    <!--
+                      Signing. The passphrase arrives in the environment variable the plugin reads
+                      by default, MAVEN_GPG_PASSPHRASE - never as a property on the command line and
+                      never from settings.xml. The loopback pinentry mode is what lets gpg take that
+                      passphrase without a terminal.
+                    -->
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-gpg-plugin</artifactId>
+                        <version>${maven-gpg-plugin.version}</version>
+                        <executions>
+                            <execution>
+                                <id>sign-artifacts</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>sign</goal>
+                                </goals>
+                                <configuration>
+                                    <gpgArguments>
+                                        <arg>--pinentry-mode</arg>
+                                        <arg>loopback</arg>
+                                    </gpgArguments>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
+</project>

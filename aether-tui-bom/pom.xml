@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Bill of materials. Consumers import this to get a consistent set of Aether TUI versions without
+  repeating <version> on every dependency. Aether family convention.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>de.splatgames.aether.tui</groupId>
+        <artifactId>aether-tui</artifactId>
+        <version>0.1.0</version>
+    </parent>
+
+    <artifactId>aether-tui-bom</artifactId>
+    <packaging>pom</packaging>
+
+    <name>Aether TUI BOM</name>
+    <description>Bill of materials for the Aether TUI artifacts.</description>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>de.splatgames.aether.tui</groupId>
+                <artifactId>aether-tui-terminal</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>de.splatgames.aether.tui</groupId>
+                <artifactId>aether-tui-engine</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>de.splatgames.aether.tui</groupId>
+                <artifactId>aether-tui-api</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>de.splatgames.aether.tui</groupId>
+                <artifactId>aether-tui-widgets</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+</project>

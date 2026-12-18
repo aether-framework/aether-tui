@@ -1,0 +1,170 @@
+name: Build
+
+on:
+  push:
+    branches: [ main, develop, 'release/**', 'hotfix/**' ]
+  pull_request:
+  workflow_dispatch:
+
+# A second push to the same branch cancels the first: CI feedback on stale commits is noise.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Batch mode, no transfer chatter, and full stack traces when a module breaks.
+  MAVEN_ARGS: -B -ntp -e
+
+jobs:
+
+  # ---------------------------------------------------------------------------------------------
+  # The main gate, on every supported operating system. For this project that is not a courtesy:
+  # aether-tui-terminal has one native backend per platform, and each backend's native tests are
+  # enabled only on the operating system it binds to. A Linux-only run skips the macOS and Windows
+  # backends entirely and reports green.
+  # ---------------------------------------------------------------------------------------------
+  build:
+    name: Build (JDK ${{ matrix.java }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    # Only a build that hangs reaches this; a healthy one takes a few minutes.
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, windows-latest, macos-latest ]
+        java: [ '25' ]
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up JDK ${{ matrix.java }}
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+          cache: maven
+
+      # `verify` runs the full chain: enforcer (Java and Maven version), Checkstyle (formatting,
+      # imports, no module-info.java), compilation under Error Prone and Aether Style Guard with
+      # every warning an error, the test suites, and the javadoc tool.
+      - name: Build and verify
+        run: mvn ${{ env.MAVEN_ARGS }} clean verify
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports-${{ matrix.os }}-jdk${{ matrix.java }}
+          path: '**/target/surefire-reports/**'
+          retention-days: 7
+
+  # ---------------------------------------------------------------------------------------------
+  # Reproducibility is a release contract: the same sources must produce byte-identical artifacts.
+  # It is a property of the build rather than of the platform, so checking it on one OS is enough.
+  #
+  # This catches the things that silently destroy reproducibility — a timestamp written into a
+  # manifest, iteration over a HashMap, an absolute path baked into an artifact — at the moment
+  # they are introduced rather than when a downstream consumer notices a hash mismatch.
+  # ---------------------------------------------------------------------------------------------
+  reproducible:
+    name: Reproducible build
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: First build
+        run: mvn ${{ env.MAVEN_ARGS }} clean package -DskipTests
+
+      - name: Record artifact hashes
+        run: find . -path '*/target/*.jar' | sort | xargs sha256sum > /tmp/first.sha256
+
+      - name: Second build
+        run: mvn ${{ env.MAVEN_ARGS }} clean package -DskipTests
+
+      - name: Compare
+        run: |
+          find . -path '*/target/*.jar' | sort | xargs sha256sum > /tmp/second.sha256
+          if diff -u /tmp/first.sha256 /tmp/second.sha256; then
+            echo "::notice::$(wc -l < /tmp/first.sha256) artifacts are byte-identical across two clean builds"
+          else
+            echo "::error::the build is not reproducible — see the diff above"
+            exit 1
+          fi
+
+  # ---------------------------------------------------------------------------------------------
+  # A non-English locale with a non-UTC timezone.
+  #
+  # Terminal output is formatted text, and formatted text is where locale assumptions hide:
+  # String.format with %,d, toUpperCase() without a Locale (the Turkish dotless-i problem), and
+  # time rendering. A developer on an English UTC machine never sees any of it.
+  # ---------------------------------------------------------------------------------------------
+  locale:
+    name: Non-default locale and timezone
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      # MAVEN_OPTS configures the Maven JVM. Surefire forks a separate JVM for the tests and does
+      # NOT inherit it, so the locale reaches that fork through argLine. aether-tui-terminal appends
+      # its native-access flag to argLine rather than replacing it, which is what lets this reach
+      # every module.
+      - name: Build under tr-TR / Asia/Tokyo
+        env:
+          TZ: Asia/Tokyo
+          MAVEN_OPTS: -Duser.language=tr -Duser.country=TR
+        run: >
+          mvn ${{ env.MAVEN_ARGS }} clean verify
+          -DargLine="-Duser.language=tr -Duser.country=TR"
+
+  # ---------------------------------------------------------------------------------------------
+  # Early warning for the next JDK. An early-access build breaking — including Error Prone not yet
+  # supporting it — is information, not a reason to block a pull request, so a failure becomes a
+  # warning on the run and the job stays green.
+  # ---------------------------------------------------------------------------------------------
+  next-jdk:
+    name: Next JDK early access (informational)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up the next JDK early access
+        id: jdk
+        continue-on-error: true
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '28-ea'
+          cache: maven
+
+      - name: Build and verify
+        id: build
+        if: steps.jdk.outcome == 'success'
+        continue-on-error: true
+        run: mvn ${{ env.MAVEN_ARGS }} clean verify
+
+      - name: Report a failure as a warning
+        if: steps.jdk.outcome != 'success' || steps.build.outcome != 'success'
+        run: echo "::warning::the next JDK's early-access build does not build this project yet; see the steps above"

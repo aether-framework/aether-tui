@@ -1,0 +1,19 @@
+# Every file is checked out with LF line endings, on Windows too, whatever core.autocrlf says: two
+# clean builds must produce byte-identical jars on every operating system. Text committed with CRLF
+# is normalized to LF.
+* text=auto eol=lf
+
+# cmd.exe expects CRLF.
+*.bat     text eol=crlf
+*.cmd     text eol=crlf
+
+# Binary content is declared rather than detected, so no tool ever converts, diffs or merges it.
+*.png     binary
+*.jpg     binary
+*.gif     binary
+*.ico     binary
+*.pdf     binary
+*.jar     binary
+*.class   binary
+*.zip     binary
+*.gz      binary
