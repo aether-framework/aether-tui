@@ -1180,6 +1180,7 @@ public final class EventLoop implements AutoCloseable {
      *
      * @param thrown the failure; must not be {@code null}
      */
+    @SuppressWarnings("ReferenceEquality")
     private void addFailure(@NotNull final Throwable thrown) {
         final Throwable primary = this.failure;
         if (primary == null) {

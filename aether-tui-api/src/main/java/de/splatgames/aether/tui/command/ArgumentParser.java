@@ -87,7 +87,7 @@ final class ArgumentParser {
                             throw new CommandException("option '" + name + "' does not take a value", path);
                         }
                         requireNotGiven(options[slot], name, path);
-                        options[slot] = Boolean.TRUE;
+                        options[slot] = true;
                     }
                     case OptionSpec.Value<?> value -> {
                         requireNotGiven(options[slot], name, path);

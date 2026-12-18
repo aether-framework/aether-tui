@@ -222,6 +222,7 @@ final class FakeTerminal implements Terminal {
         this.closed = true;
     }
 
+    @SuppressWarnings("ReferenceEquality")
     private final class Channel implements RawByteChannel {
 
         @Override

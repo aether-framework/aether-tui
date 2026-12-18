@@ -122,7 +122,7 @@ class ParsedArgsTest {
     @Test
     void constructorCopiesAndChecksSlots() {
         CommandSpec quit = Command.named("quit").option(VERBOSE).handler(HANDLER).build();
-        Object[] options = {Boolean.TRUE};
+        Object[] options = {true};
         List<Object[]> optionValues = new ArrayList<>();
         optionValues.add(options);
         ParsedArgs args = new ParsedArgs(List.of(quit), optionValues, new Object[0]);

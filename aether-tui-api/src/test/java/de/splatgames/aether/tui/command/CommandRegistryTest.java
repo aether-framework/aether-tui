@@ -110,6 +110,7 @@ class CommandRegistryTest {
         return builder.build();
     }
 
+    @SuppressWarnings("ReferenceEquality")
     private static boolean contains(@NotNull final Cmd command, @NotNull final Cmd target) {
         if (command == target) {
             return true;

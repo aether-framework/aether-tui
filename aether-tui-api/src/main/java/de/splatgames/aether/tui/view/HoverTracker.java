@@ -178,6 +178,7 @@ public final class HoverTracker {
      *                               returns {@code null}
      * @throws IllegalStateException if called from a callback of this tracker
      */
+    @SuppressWarnings("ReferenceEquality")
     @CheckReturnValue
     @NotNull
     public Cmd unregister(@NotNull final Hoverable target) {
@@ -253,6 +254,7 @@ public final class HoverTracker {
      *                               {@code null} (the message names the callback)
      * @throws IllegalStateException if called from a callback of this tracker
      */
+    @SuppressWarnings("ReferenceEquality")
     @CheckReturnValue
     @NotNull
     public DispatchResult handle(@NotNull final MouseEvent event) {
@@ -379,6 +381,7 @@ public final class HoverTracker {
      * @param target the component to look for; must not be {@code null}
      * @return the index of this exact instance, or {@code -1} if it is not registered
      */
+    @SuppressWarnings("ReferenceEquality")
     private int indexOf(@NotNull final Hoverable target) {
         for (int index = 0; index < this.targets.size(); index++) {
             if (this.targets.get(index) == target) {

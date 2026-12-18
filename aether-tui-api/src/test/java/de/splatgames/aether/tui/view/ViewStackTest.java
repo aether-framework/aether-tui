@@ -1018,7 +1018,7 @@ class ViewStackTest {
         a.renderer = s -> a.context().close();
         assertIse(RENDERING, () -> this.stack.render(screen));
         a.renderer = s -> {
-            final Cmd unused = this.stack.update(KEY);
+            final Cmd _ = this.stack.update(KEY);
         };
         assertIse(RENDERING, () -> this.stack.render(screen));
         a.renderer = s -> this.stack.render(s);
@@ -1041,7 +1041,7 @@ class ViewStackTest {
         ViewStack fresh = new ViewStack();
         RecordingView b = new RecordingView("B", this.log);
         b.renderer = s -> {
-            final Cmd unused = fresh.init();
+            final Cmd _ = fresh.init();
         };
         fresh.push(b);
         assertIse(RENDERING, () -> fresh.render(screen));

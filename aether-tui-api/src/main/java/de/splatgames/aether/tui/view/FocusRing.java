@@ -580,6 +580,7 @@ public final class FocusRing {
      * @param member the component to look for; must not be {@code null}
      * @return the index of this exact instance, or {@code -1} if it is not a member
      */
+    @SuppressWarnings("ReferenceEquality")
     private int indexOf(@NotNull final Focusable member) {
         for (int index = 0; index < this.members.size(); index++) {
             if (this.members.get(index) == member) {

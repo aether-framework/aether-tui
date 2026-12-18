@@ -105,6 +105,7 @@ class TeaViewTest {
         assertNotSame(TeaView.Next.closing("a"), TeaView.Next.closing("a"));
     }
 
+    @SuppressWarnings("NullArgumentForNonNullParameter")
     @Test
     void nextRejectsNullModel() {
         assertNpe("model", () -> TeaView.Next.of(null));
@@ -132,6 +133,7 @@ class TeaViewTest {
         assertEquals(new TeaView.Route.Update<>(new CounterMsg.Increment()), route);
     }
 
+    @SuppressWarnings("NullArgumentForNonNullParameter")
     @Test
     void routeUpdateRejectsNull() {
         assertNpe("message", () -> TeaView.Route.update(null));

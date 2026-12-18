@@ -169,6 +169,7 @@ public final class CommandRegistry implements CompletionProvider {
      *                                  conflicts with a registered command or another command of the
      *                                  source ({@code command name already registered: '<n>'})
      */
+    @SuppressWarnings("ReferenceEquality")
     public void registerAll(@NotNull final CommandSource source) {
         Objects.requireNonNull(source, "source");
         for (final Entry entry : this.entries) {
@@ -230,6 +231,7 @@ public final class CommandRegistry implements CompletionProvider {
      * @return the number of commands removed, {@code 0} for a source that registered nothing
      * @throws NullPointerException if {@code source} is {@code null}
      */
+    @SuppressWarnings("ReferenceEquality")
     @Range(from = 0, to = Integer.MAX_VALUE)
     public int unregisterAll(@NotNull final CommandSource source) {
         Objects.requireNonNull(source, "source");

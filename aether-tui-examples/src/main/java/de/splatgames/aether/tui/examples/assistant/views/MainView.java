@@ -373,6 +373,7 @@ public final class MainView implements View {
      * @param key the key; must not be {@code null}
      * @return the dispatch result; never {@code null}
      */
+    @SuppressWarnings("RefactorSwitch")
     @NotNull
     private DispatchResult handleKey(@NotNull final KeyEvent key) {
         final boolean ctrlC = key instanceof KeyEvent.CharKey(final int codePoint, final Modifiers modifiers)

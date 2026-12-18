@@ -1019,6 +1019,7 @@ public final class ViewStack implements Program {
      * @return the index of the entry holding this exact view, or {@code -1} if it is not on the
      *         stack
      */
+    @SuppressWarnings("ReferenceEquality")
     private int indexOfView(@NotNull final View view) {
         for (int index = 0; index < this.entries.size(); index++) {
             if (this.entries.get(index).view() == view) {

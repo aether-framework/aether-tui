@@ -716,6 +716,7 @@ class EventLoopTest {
         assertEquals(0, this.terminal.readTimeouts().size());
     }
 
+    @SuppressWarnings("ReferenceEquality")
     @Test
     void failureStillQueuedWhenTheLoopStopsIsCollectedDuringTeardown() throws InterruptedException {
         AssertionError first = new AssertionError("first worker failure");
