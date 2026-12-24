@@ -1,0 +1,4 @@
+UP
+character 97
+ENTER
+ESCAPE

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="limits-and-defaults" title="Limits and defaults">
+    <link-summary id="summary">Waiting times, sizes, and default settings of the event loop, the input, views, and widgets of Aether TUI, and what has no limit.</link-summary>
+    <web-summary rel="summary"/>
+    <p>These values apply if you set nothing. The builder of the event loop changes three of them.</p>
+    <chapter title="Settings of the event loop" id="settings">
+        <p>Set them on <code>EventLoop.builder(terminal)</code> before <code>build()</code>:</p>
+        <table>
+            <tr><td>Method</td><td>Default</td><td>Allowed</td><td>Effect</td></tr>
+            <tr><td><code>theme</code></td><td><code>Theme.dark()</code></td><td>any theme</td><td>what <code>AetherContext</code> gives to your drawing code</td></tr>
+            <tr><td><code>escapeTimeout</code></td><td>50 ms</td><td>0 or more</td><td>a lone Escape arrives after this time</td></tr>
+            <tr><td><code>pollInterval</code></td><td>100 ms</td><td>more than 0, up to 1 s</td><td>how late a new window size or the end of a session can be noticed</td></tr>
+        </table>
+        <p>Other values throw an <code>IllegalArgumentException</code>, such as <code>pollInterval must be positive and at most PT1S: PT2S</code>. The interval does not
+            delay keys: they are read when they arrive.</p>
+    </chapter>
+    <chapter title="Limits of a session" id="session">
+        <p>These values are fixed:</p>
+        <table>
+            <tr><td>What</td><td>Value</td></tr>
+            <tr><td>programs that one event loop runs</td><td>1</td></tr>
+            <tr><td>messages handled before the screen is drawn</td><td>up to 256</td></tr>
+            <tr><td>delay of <code>Cmd.tick</code></td><td>0 or more; longer than about 146 years counts as 146 years</td></tr>
+            <tr><td>interval of <code>Cmd.every</code></td><td>more than 0</td></tr>
+            <tr><td>mouse reports at the start</td><td>off</td></tr>
+        </table>
+        <p>Two things have no limit. The queue grows with the messages that you post, and a paste grows with the text that arrives. If messages come from people you do
+            not trust, <a href="send-messages-from-another-thread.topic" anchor="limit-the-queue">limit them before you post</a>.</p>
+    </chapter>
+    <chapter title="Threads and their names" id="threads">
+        <p>You see these names in a debugger or in the file that <code>jcmd PID Thread.dump_to_file FILE</code> writes:</p>
+        <table>
+            <tr><td>Name</td><td>Kind</td><td>Does</td></tr>
+            <tr><td><code>aether-event-loop</code></td><td>virtual</td><td>calls your program and draws</td></tr>
+            <tr><td><code>aether-input-reader</code></td><td>platform, daemon</td><td>reads keys and the window size</td></tr>
+            <tr><td><code>aether-frame-scheduler</code></td><td>virtual</td><td>waits for timers</td></tr>
+            <tr><td><code>aether-command-worker</code></td><td>virtual, one for each <code>Cmd.run</code></td><td>runs your background work</td></tr>
+            <tr><td><code>aether-terminal-restore</code></td><td>platform</td><td>resets the screen when the JVM shuts down</td></tr>
+        </table>
+        <p>The number of threads for background work has no limit. If you return <code>Cmd.run</code> for each of 1,000 files, 1,000 reads start at once.</p>
+    </chapter>
+    <chapter title="Input" id="input">
+        <p>What a terminal can send limits these values:</p>
+        <table>
+            <tr><td>Input</td><td>Limit</td></tr>
+            <tr><td>function keys</td><td>F1 to F20</td></tr>
+            <tr><td>paste in a text field</td><td>one line; no limit for its length</td></tr>
+            <tr><td>one <code>read</code> of <code>RawByteChannel</code></td><td>65,536 bytes</td></tr>
+        </table>
+        <p>All keys stand in <a href="keys-and-events.topic">Keys and their events</a>.</p>
+    </chapter>
+    <chapter title="Views and widgets" id="views-and-widgets">
+        <p>A view that overrides nothing, and a widget that you have only created, behave like this:</p>
+        <table>
+            <tr><td>Setting</td><td>Default</td></tr>
+            <tr><td><code>View.isModal()</code></td><td><code>true</code>: keys stop at this view</td></tr>
+            <tr><td><code>View.isOpaque()</code></td><td><code>true</code>: views under it are not drawn</td></tr>
+            <tr><td><code>View.mouseMode()</code></td><td><code>MouseMode.OFF</code></td></tr>
+            <tr><td><code>Spinner.Frames.DOTS</code></td><td>80 ms, used by <code>new Spinner()</code></td></tr>
+            <tr><td><code>Spinner.Frames.LINE</code></td><td>130 ms</td></tr>
+            <tr><td><code>Spinner.Frames.ELLIPSIS</code></td><td>400 ms</td></tr>
+            <tr><td>selection of an empty list or table</td><td>none; the first <code>setItems</code> or <code>setRows</code> selects the first row</td></tr>
+            <tr><td>text field</td><td>empty, no placeholder</td></tr>
+        </table>
+        <p>The library sets no smallest window size. A <a href="lay-out-a-screen.topic">layout for any size</a> is the task of your program.</p>
+    </chapter>
+    <seealso>
+        <category ref="concepts">
+            <a href="how-the-event-loop-works.topic"/>
+        </category>
+        <category ref="api">
+            <a href="%api%/de/splatgames/aether/tui/core/EventLoop.html">EventLoop</a>
+        </category>
+    </seealso>
+</topic>
