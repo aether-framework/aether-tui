@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="home" title="Aether TUI">
+    <link-summary id="summary">Build full-screen terminal applications in plain Java: start with a small program, then find the task you want to solve.</link-summary>
+    <web-summary rel="summary"/>
+    <section-starting-page>
+        <title>Aether TUI</title>
+        <description>Write terminal applications with lists, text fields, dialogs, and commands in plain Java.</description>
+        <spotlight>
+            <a href="run-your-first-program.topic" type="start" summary="A task list that reacts to keys, in one file.">Run your first program</a>
+            <a href="glossary.topic" type="learn" summary="The words that have a fixed meaning on every page.">Look up a term</a>
+        </spotlight>
+        <primary>
+            <title>Look something up</title>
+            <a href="packages-for-imports.topic" summary="The package of every class in the samples."/>
+        </primary>
+    </section-starting-page>
+</topic>

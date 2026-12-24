@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE terms SYSTEM "https://resources.jetbrains.com/writerside/1.0/glossary.dtd">
+<terms>
+    <term name="effect">Something the event loop does for your program: work in the background, a timer, or quitting. In code it is a Cmd.</term>
+    <term name="event loop">The part that reads keys, calls your program on one thread, and writes the changed part of the screen.</term>
+    <term name="message">What your program receives in its update method: a key press, a new window size, a timer, or a result.</term>
+    <term name="program">Your object that holds the state, reacts to messages, and draws the screen.</term>
+    <term name="raw mode">The state of a terminal in which every key reaches the program at once, without echo and without line editing.</term>
+</terms>
