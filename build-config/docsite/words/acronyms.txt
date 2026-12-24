@@ -1,11 +1,13 @@
 # Acronym, optionally followed by its spelled-out form.
 ANSI	American National Standards Institute, known for terminal escape sequences
 API	application programming interface
+ARM	the processor architecture
 ASCII	American Standard Code for Information Interchange
 BOM	bill of materials
 CI	continuous integration
 CLI	command-line interface
 CPU	central processing unit
+GNU	the name of the project behind common command-line tools
 HTML	Hypertext Markup Language
 HTTP	Hypertext Transfer Protocol
 I/O	input/output
@@ -20,6 +22,7 @@ JSON	JavaScript Object Notation
 JVM	Java virtual machine
 NIO	the name of the Java package for channels and buffers
 OK	the common word
+POSIX	Portable Operating System Interface
 PR	pull request
 RFC	request for comments
 RGB	red, green, blue
