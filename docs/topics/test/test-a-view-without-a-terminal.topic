@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="test-a-view-without-a-terminal" title="Test a view without a terminal">
+    <link-summary id="summary">Send keys to a view in a JUnit test, compare the drawn screen as text, and check which effect it returns, without a terminal.</link-summary>
+    <web-summary rel="summary"/>
+    <p>Put the view on a <code>ViewStack</code>, send it key presses, and compare what it draws with text. The test needs no
+        terminal and also runs on a build server. This one moves down, presses Space, and compares three rows:</p>
+    <code-block lang="java" src="regions/test-a-view-key.java"/>
+    <p><code>update</code> returns an <tooltip term="effect">effect</tooltip>, which only an event loop carries out. The
+        test has none, so <code>send</code> drops it on purpose. <code>TaskView</code> loads its titles and marks one as done with Space. The message <code>Loaded</code> takes the place of the real file.</p>
+    <code-block lang="java" src="regions/test-a-view-the-view.java" collapsible="true" collapsed-title="TaskView.java, the view under test"/>
+    <chapter title="Turn the screen into text" id="turn-the-screen-into-text">
+        <p>The library has no test kit. These two methods are enough; put them into a class <code>Screens</code> in your test sources:</p>
+        <code-block lang="java" src="regions/harness-draw.java"/>
+        <p>A view asks <code>AetherContext.current()</code> for the theme while it draws. The event loop provides that context, and in a
+            test <code>context.run</code> does. Without it, <code>render</code> throws an <code>IllegalStateException</code> with the
+            message <code>no AetherContext is bound to the current thread</code>.</p>
+        <p>The packages of all classes are listed under <a href="packages-for-imports.topic"/>.</p>
+    </chapter>
+    <chapter title="Check the effects of the view" id="check-effects">
+        <p>An effect is a value, so a test can look at it. Quitting is a <code>Cmd.Quit</code>. Background work is a <code>Cmd.Run</code>,
+            and the test calls that work itself:</p>
+        <code-block lang="java" src="regions/test-a-view-effects.java"/>
+        <p><code>resultOf</code> does the work on the thread of the test and turns the result, or the exception, into the message that the
+            view receives. Nothing runs in parallel, so the test waits for nothing.</p>
+        <p>Several effects at once arrive as a <code>Cmd.Batch</code>; its <code>commands()</code> are in the order in which the view
+            returned them. A <code>Cmd.batch</code> with one effect that does something is that effect itself.</p>
+    </chapter>
+    <chapter title="Try a small window" id="try-a-small-window">
+        <p>Draw the same view with fewer columns and rows. Text at the edge is cut off, and a window without any cell must not make the
+            view fail:</p>
+        <code-block lang="java" src="regions/test-a-view-small.java"/>
+        <p>The size in <code>draw</code> decides what <code>render</code> sees. A view that remembers the size from a
+            <code>ResizeEvent</code> also needs that message. Its order is columns, then rows.</p>
+    </chapter>
+    <chapter title="Check colors and bold text" id="check-colors">
+        <p>The text of a screen has no colors. Draw into a <code>ScreenBuffer</code> of your own and ask one cell for its style:</p>
+        <code-block lang="java" src="regions/test-a-view-style.java"/>
+        <p>One such test for each state that only a color shows is enough. Compare text everywhere else: it is easier to read when it fails.</p>
+    </chapter>
+    <chapter title="Add JUnit to the project" id="add-junit">
+        <p>If the project has no tests yet, add JUnit:</p>
+        <include from="lib.topic" element-id="add-junit"/>
+        <p>Then run <code>mvn test</code> or <code>gradle test</code>. To see that the test compares the screen, replace
+            <code>[x]</code> with <code>[ ]</code> in the expected text. The test fails and prints the expected and the actual screen.</p>
+    </chapter>
+    <seealso>
+        <category ref="tasks">
+            <a href="test-a-whole-program.topic"/>
+            <a href="write-a-view-with-an-immutable-model.topic"/>
+            <a href="run-commands-from-the-shell.topic"/>
+        </category>
+    </seealso>
+</topic>
