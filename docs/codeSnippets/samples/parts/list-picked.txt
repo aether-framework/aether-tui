@@ -1,0 +1,4 @@
+[ ] Buy milk
+[x] Call Ada
+
+Picked: Call Ada

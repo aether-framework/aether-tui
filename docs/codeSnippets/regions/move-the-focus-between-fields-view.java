@@ -1,6 +1,6 @@
 public final class FormView implements View {
 
-    private static final KeyEvent F2 = new KeyEvent.FunctionKey(2, Modifiers.NONE);
+    private static final KeyEvent F2 = new FunctionKey(2, Modifiers.NONE);
     private static final KeyEvent CTRL_C =
             new KeyEvent.CharKey('c', Modifiers.CONTROL);
 

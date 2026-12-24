@@ -4,6 +4,7 @@ import de.splatgames.aether.tui.core.AetherContext;
 import de.splatgames.aether.tui.core.Cmd;
 import de.splatgames.aether.tui.core.Msg;
 import de.splatgames.aether.tui.input.KeyEvent;
+import de.splatgames.aether.tui.input.KeyEvent.FunctionKey;
 import de.splatgames.aether.tui.input.Modifiers;
 import de.splatgames.aether.tui.render.Cell;
 import de.splatgames.aether.tui.render.ScreenBuffer;
@@ -19,7 +20,7 @@ import de.splatgames.aether.tui.widgets.TextInput;
 // @start region="move-the-focus-between-fields-view"
 public final class FormView implements View {
 
-    private static final KeyEvent F2 = new KeyEvent.FunctionKey(2, Modifiers.NONE);
+    private static final KeyEvent F2 = new FunctionKey(2, Modifiers.NONE);
     private static final KeyEvent CTRL_C =
             new KeyEvent.CharKey('c', Modifiers.CONTROL);
 

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="write-your-own-widget" title="Write a widget of your own">
+    <link-summary id="summary">Write a checkbox that takes the focus, reacts to Space, draws only into its own region, and can be tested without a screen.</link-summary>
+    <web-summary rel="summary"/>
+    <p>There is no ready checkbox, button, or progress bar. A widget is an ordinary class that holds its state, takes keys, and
+        draws itself into a region. To get the focus, it implements <code>Focusable</code>:</p>
+    <code-block lang="java" src="regions/write-your-own-widget-keys.java"/>
+    <p><code>handleKey</code> consumes only the keys that the widget uses. What it ignores goes on: Tab to the focus ring, and Enter or a
+        letter to the view. A widget that consumes every key keeps Tab as well, and nobody can leave it.</p>
+    <p>The listener returns an effect, and <code>DispatchResult.consumed</code> carries it to the event loop. If you drop it, a load that the
+        listener starts never runs, and there is no message about it.</p>
+    <chapter title="Draw only inside the region" id="draw">
+        <p>The view passes the place and the theme. The widget remembers whether it has the focus, because otherwise nobody sees where the next
+            key goes:</p>
+        <code-block lang="java" src="regions/write-your-own-widget-render.java"/>
+        <p>The label is drawn into a small buffer as wide as the region and copied from there. This cuts off a long label at the edge of the
+            region. Written to the screen directly, it would run into the part beside it.</p>
+        <p>An empty region is normal in a small window, so return without drawing. Take the colors from the theme, and the
+            widget fits into a program with other colors.</p>
+    </chapter>
+    <chapter title="Put it into a view" id="use">
+        <p>The view treats it like a widget of the library. It joins the focus ring and gets a region in <code>render</code>:</p>
+        <code-block lang="java" src="regions/write-your-own-widget-use.java"/>
+        <p>Its <code>handle</code> method passes keys to <code>focus.dispatch</code>, as for
+            <a href="move-the-focus-between-fields.topic">text fields</a>. Press Space, Tab, and Space again:</p>
+        <compare type="top-bottom" first-title="After Space" second-title="After Tab and Space">
+            <code-block lang="plain text" src="samples/parts/checkbox-first.txt"/>
+            <code-block lang="plain text" src="samples/parts/checkbox-second.txt"/>
+        </compare>
+    </chapter>
+    <chapter title="Pastes, clicks, and parts without focus" id="more">
+        <p>A widget with text also overrides <code>handlePaste</code>; the default ignores a paste. There is no such method for the mouse. Give
+            the widget one with a <code>MouseEvent</code>, remember the region of the last drawing, and call it from the view.</p>
+        <p>A part that only shows something, such as a progress bar, needs no <code>Focusable</code>. A method that draws into a region
+            is enough.</p>
+    </chapter>
+    <chapter title="Test it without a view" id="check">
+        <p>The test presses keys by calling <code>handleKey</code> and draws into a region that is too narrow for the label:</p>
+        <code-block lang="java" src="regions/write-your-own-widget-test.java"/>
+        <p><code>Screens.draw</code> is a small helper that <a href="test-a-view-without-a-terminal.topic">draws once in memory</a> and returns the
+            screen as text.</p>
+    </chapter>
+    <seealso>
+        <category ref="tasks">
+            <a href="draw-on-the-screen.topic"/>
+            <a href="show-that-work-is-in-progress.topic"/>
+        </category>
+        <category ref="api">
+            <a href="%api%/de/splatgames/aether/tui/view/Focusable.html">Focusable</a>
+        </category>
+    </seealso>
+</topic>

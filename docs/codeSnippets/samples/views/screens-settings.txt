@@ -1,0 +1,4 @@
+Settings
+[ ] Show done tasks
+
+Space: change  Esc: back

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="switch-between-screens" title="Switch between screens and tabs">
+    <link-summary id="summary">Open a settings screen, go back with Escape, let the list follow what changed, and use tabs for screens of equal rank.</link-summary>
+    <web-summary rel="summary"/>
+    <p>To open another screen, push its view onto the view stack. To go back, close it. The list keeps its state meanwhile and hears in
+        <code>onResume</code> that it is on top again:</p>
+    <code-block lang="java" src="regions/switch-between-screens-home.java"/>
+    <p>F2 opens the settings. <code>openSettings</code> pushes the same <code>SettingsView</code> each time, so its state is
+        kept as well. If each visit has to start afresh, push a new object.</p>
+    <chapter title="Go back with Escape" id="go-back">
+        <p>The settings are a view of their own with their own keys. <code>context</code> is the <code>ViewContext</code> from
+            <code>onEnter</code>:</p>
+        <code-block lang="java" src="regions/switch-between-screens-settings.java"/>
+        <p><code>context.close()</code> removes this view, wherever it is on the stack, and returns <code>false</code> if it has left already.
+            Prefer it to <code>pop()</code>, which removes whatever is on top.</p>
+        <p>Press F2, Space, and Escape. The list leaves out the done task:</p>
+        <compare type="top-bottom" first-title="After F2 and Space" second-title="After Escape">
+            <code-block lang="plain text" src="samples/views/screens-settings.txt"/>
+            <code-block lang="plain text" src="samples/views/screens-home.txt"/>
+        </compare>
+    </chapter>
+    <chapter title="Which callbacks run" id="callbacks">
+        <p>The stack has four ways to change. With the list at the bottom, they call these methods in this order:</p>
+        <table>
+            <tr><td>Call</td><td>Callbacks</td></tr>
+            <tr><td><code>push(settings)</code></td><td><code>onSuspend</code> of the list, <code>onEnter</code> of the settings</td></tr>
+            <tr><td><code>pop()</code></td><td><code>onExit</code> of the settings, <code>onResume</code> of the list</td></tr>
+            <tr><td><code>replace(about)</code></td><td><code>onExit</code> of the settings, <code>onEnter</code> of the new view</td></tr>
+            <tr><td><code>remove(list)</code> under the settings</td><td><code>onExit</code> of the list</td></tr>
+        </table>
+        <p><code>replace</code> does not resume the list, because the list stays covered. Use it for steps that follow each other, such as the
+            pages of an assistant.</p>
+        <p>When the last view leaves the stack, the program ends. A view can be on the stack only once: a second <code>push</code> throws
+            <code>view is already on the stack</code>. Change the stack from <code>handle</code> or a callback and never from
+            <code>render</code>, which fails with <code>the view stack must not change while rendering</code>.</p>
+    </chapter>
+    <chapter title="Tabs for screens of equal rank" id="tabs">
+        <p>If no screen leads back to another, show a <code>TabBar</code> and swap the content in one view. Each tab has a list of its own
+            here, so each keeps its selection:</p>
+        <code-block lang="java" src="regions/switch-between-screens-tabs.java"/>
+        <p>The hidden list leaves the focus ring, and the visible one joins it. The bar takes the first row and <code>shown</code> the rest.
+            The left and right arrow keys change the tab while the bar has the focus, and Tab moves on to the list:</p>
+        <compare type="top-bottom" first-title="At the start" second-title="After the right arrow key">
+            <code-block lang="plain text" src="samples/views/tabs-open.txt"/>
+            <code-block lang="plain text" src="samples/views/tabs-done.txt"/>
+        </compare>
+        <p>In a window too narrow for all titles, the bar scrolls until the selected one is visible. It does not start again at the
+            first tab after the last one.</p>
+    </chapter>
+    <seealso>
+        <category ref="concepts">
+            <a href="views-and-the-stack.topic"/>
+        </category>
+        <category ref="tasks">
+            <a href="ask-a-question-in-a-dialog.topic"/>
+        </category>
+        <category ref="reference">
+            <a href="widgets-and-their-keys.topic"/>
+        </category>
+    </seealso>
+</topic>

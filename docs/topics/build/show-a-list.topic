@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="show-a-list" title="Show a list to choose from">
+    <link-summary id="summary">Let the arrow keys select one of your own objects in a list, react to Enter, and keep the selection after new data.</link-summary>
+    <web-summary rel="summary"/>
+    <p>A <code>ListWidget</code> shows one row for each of your objects. The arrow keys select a row, and Enter hands the object to your
+        code. Add the list to a focus ring, or no key reaches it:</p>
+    <code-block lang="java" src="regions/show-a-list-widget.java"/>
+    <p><code>Task</code> is a record of the program with a number, a title, and a mark. The function in the constructor turns it into
+        the text of its row. It runs for each visible row in every drawing, so it must not read a file or ask a server.</p>
+    <p>Up, Down, Page Up, Page Down, Home, and End move the selection. It stops at both ends. The list scrolls so that the selected row stays
+        visible.</p>
+    <chapter title="Draw the list" id="draw">
+        <p>The view decides how much room the list gets. Here it is everything but the last row:</p>
+        <code-block lang="java" src="regions/show-a-list-render.java"/>
+        <p>An empty list stays blank, so say yourself that there is nothing to show. The selected row is drawn in the accent color
+            of the theme: reversed while the list has the focus, bold while it does not.</p>
+        <p>Each object takes exactly one row. A text that is too long is cut off at the edge, and a line break in it becomes a
+            space.</p>
+    </chapter>
+    <chapter title="Keep the selection after new data" id="new-data">
+        <p>The list remembers the number of the selected row and not the object. If a load puts a new task at the top, the same number
+            belongs to another task, and the next Enter picks the wrong one. Find the object again after <code>setItems</code>:</p>
+        <code-block lang="java" src="regions/show-a-list-refresh.java"/>
+        <p>Compare something that does not change, such as a number from your data. A title can change, or appear twice. If the task is gone, the
+            selection stays at its row number, or at the last row if the list became shorter.</p>
+        <p><code>setItems</code> copies your list. After you add a task to your own list, call it again. Neither <code>setItems</code> nor
+            <code>select</code> calls a listener; only keys and clicks do.</p>
+    </chapter>
+    <chapter title="React to the selection" id="listeners">
+        <p><code>onSubmit</code> runs for Enter. <code>onSelectionChange</code> runs when another row is selected, for example to show details beside
+            the list. Both return an effect and run on the thread of the event loop, so slow work belongs into
+            <a href="load-data-in-the-background.topic">the background</a>.</p>
+        <p>Without an <code>onSubmit</code> listener or without rows, the list ignores Enter, and your view can use it. The list also ignores all
+            letters: they are free for <a href="bind-keys-to-actions.topic">key bindings</a> of your own.</p>
+        <p>For clicks and the wheel, <code>mouseMode()</code> of the view must return <code>MouseMode.BUTTONS</code>. A click selects a row
+            and does not pick it.</p>
+    </chapter>
+    <chapter title="Check it" id="check">
+        <p>Press the down arrow key and Enter:</p>
+        <compare type="top-bottom" first-title="At the start" second-title="After the down arrow key and Enter">
+            <code-block lang="plain text" src="samples/parts/list-start.txt"/>
+            <code-block lang="plain text" src="samples/parts/list-picked.txt"/>
+        </compare>
+    </chapter>
+    <seealso>
+        <category ref="tasks">
+            <a href="show-a-table.topic"/>
+            <a href="react-to-the-mouse.topic"/>
+            <a href="write-your-own-widget.topic"/>
+        </category>
+        <category ref="reference">
+            <a href="widgets-and-their-keys.topic"/>
+        </category>
+    </seealso>
+</topic>

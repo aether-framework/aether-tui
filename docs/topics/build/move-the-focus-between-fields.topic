@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="move-the-focus-between-fields" title="Move the focus between fields">
+    <link-summary id="summary">Let Tab move from one text field to the next, start in the right field, and take a hidden field out of the order.</link-summary>
+    <web-summary rel="summary"/>
+    <p>Add your fields to a focus ring and pass it every key that the view does not need itself. The first field added gets the focus, and
+        Tab moves on to the next:</p>
+    <code-block lang="java" src="regions/move-the-focus-between-fields-view.java"/>
+    <p>The field that has the focus receives each key first. If it ignores Tab or Shift+Tab, the ring moves the focus. The order is the one in
+        which you added the fields, and it goes around both ends. A paste goes to the field with the focus as well.</p>
+    <p><code>add</code>, <code>remove</code>, and <code>focus</code> return an effect. Return it to the event loop, because a widget can start
+        something there when it gets the focus.</p>
+    <p>The check in <code>onEnter</code> matters if you open the same view twice. The ring still holds its members then, and a second
+        <code>add</code> throws <code>already a member</code>.</p>
+    <chapter title="Take hidden fields out of the ring" id="hidden-fields">
+        <p>The ring does not know what you draw. A field that you no longer render keeps the focus, and what is typed goes into it
+            unseen. Remove it when you hide it. Here F2 shows and hides a third field:</p>
+        <code-block lang="java" src="regions/move-the-focus-between-fields-hide.java"/>
+        <p>If the removed field had the focus, the next one gets it, or the first one after the end of the ring. The text stays in the
+            <code>TextInput</code> object, so it is back when the field returns. A field added later comes last in the order. To put one in the
+            middle, remove the fields behind it and add them again.</p>
+    </chapter>
+    <chapter title="Set the focus from code" id="set-the-focus">
+        <p>Call <code>focus.focus(field)</code>, for example to go back to the field with a wrong entry. The field must be in the ring;
+            otherwise the call throws <code>not a member</code>.</p>
+        <p>A click does not move the focus. After a widget has consumed a <a href="react-to-the-mouse.topic">mouse event</a>, call
+            <code>focus</code> for it yourself.</p>
+        <p>A view with a single widget works without a ring. Call <code>onFocusGained()</code> of the widget once, and pass it keys with
+            <code>handleKey</code> and pastes with <code>handlePaste</code>. Without the first call, a text field shows no cursor.</p>
+    </chapter>
+    <chapter title="Check the order" id="check">
+        <p>Type a title, press Tab, and type a name. The mark moves along:</p>
+        <compare type="top-bottom" first-title="After the title" second-title="After Tab and a name">
+            <code-block lang="plain text" src="samples/keys/form-title.txt"/>
+            <code-block lang="plain text" src="samples/keys/form-person.txt"/>
+        </compare>
+        <p>Tab again leads back to the title. Then press F2, type a note, and press F2 again. What you type next goes into
+            the title.</p>
+        <p>In a narrow window the labels keep their nine columns and the fields shrink. A long text scrolls inside its field, so the
+            cursor stays visible.</p>
+    </chapter>
+    <seealso>
+        <category ref="tasks">
+            <a href="bind-keys-to-actions.topic"/>
+            <a href="let-the-user-type-text.topic"/>
+            <a href="write-your-own-widget.topic"/>
+        </category>
+        <category ref="api">
+            <a href="%api%/de/splatgames/aether/tui/view/FocusRing.html">FocusRing</a>
+        </category>
+    </seealso>
+</topic>

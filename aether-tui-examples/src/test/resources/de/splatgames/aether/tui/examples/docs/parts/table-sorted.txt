@@ -1,0 +1,4 @@
+Task                     Person  Min
+Pay rent                 Grace     5
+Water the plants         Ada      15
+Paint the kitchen        Ada     240

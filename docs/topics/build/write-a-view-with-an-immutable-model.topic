@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="write-a-view-with-an-immutable-model" title="Write a view with an immutable model">
+    <link-summary id="summary">Replace many changing fields by one record, handle each message in one switch, and test every step without a screen.</link-summary>
+    <web-summary rel="summary"/>
+    <p>When many messages change many fields of a view, put the state into one record and write a <code>TeaView</code>. Its
+        <code>update</code> method takes the old record and a message and returns the new record. This one reloads tasks:</p>
+    <code-block lang="java" src="regions/write-a-view-with-an-immutable-model-parts.java"/>
+    <p>The record <code>Model</code> holds everything that the screen depends on. <code>Event</code> lists everything that can happen in this
+        view, in its own words and not as keys.</p>
+    <p>It pays off when the view has several states, such as loading, loaded, and failed, or when you want to test the steps
+        alone. A dialog with two answers is shorter as a plain <code>View</code>. Both kinds can be on one stack.</p>
+    <chapter title="Turn messages into a new model" id="update">
+        <p>Two methods do the work. <code>route</code> decides whether a message is for this view, and <code>update</code> computes the next
+            state:</p>
+        <code-block lang="java" src="regions/write-a-view-with-an-immutable-model-update.java"/>
+        <p>The compiler checks that <code>update</code> handles every kind of event. <code>Next.of</code> stays in the view with a new model and,
+            if needed, an effect. <code>Next.closing</code> closes the view. <code>Route.handled</code> consumes a message without a new
+            model, as for Ctrl+C.</p>
+        <p>A second r while the file loads changes nothing. After a failure the old tasks stay on the screen, with the reason beside
+            them.</p>
+    </chapter>
+    <chapter title="Draw the model and open the view" id="open">
+        <p><code>init</code> returns the first model and can start work. <code>render</code> gets the model and draws it:</p>
+        <code-block lang="java" src="regions/write-a-view-with-an-immutable-model-render.java"/>
+        <p>A <code>TeaViewHost</code> makes a view for the stack from it. The first view on a new stack is pushed like this:</p>
+        <code-block lang="java" src="regions/write-a-view-with-an-immutable-model-host.java"/>
+        <p>Give each host a <code>TeaView</code> of its own. After the view has closed, <code>host.model()</code> still returns the last
+            model, so the view behind it can read the outcome in <code>onResume</code>.</p>
+        <p>A <code>TeaView</code> is modal and opaque unless you override the two methods, exactly like
+            <a href="views-and-the-stack.topic" anchor="modal-and-opaque">any other view</a>.</p>
+    </chapter>
+    <chapter title="Where results arrive" id="results">
+        <p>The result of an effect comes back only to the view that returned it. A plain view is different: there, every view on the stack is
+            offered the result. If the <code>TeaView</code> has closed before the work ends, its result is dropped.</p>
+        <p>So a <code>TeaView</code> cannot send its answer to the list with an effect. Pass a
+            <a href="ask-a-question-in-a-dialog.topic">callback</a> to its constructor, or read the model as described.</p>
+    </chapter>
+    <chapter title="Keep widgets beside the model" id="widgets">
+        <p>A <code>TextInput</code> or a <code>ListWidget</code> changes in place and does not belong into the record. Keep it in a field of the
+            view, and give it keys in <code>route</code>: <code>Route.from(focus.dispatch(event))</code> turns the answer of the focus ring into a
+            route.</p>
+    </chapter>
+    <chapter title="Test a step without a screen" id="check">
+        <p>Because <code>update</code> returns its result, a test needs no terminal and no event loop:</p>
+        <code-block lang="java" src="regions/write-a-view-with-an-immutable-model-test.java"/>
+        <p>The test covers the path that is hard to produce by hand: a load that fails while old tasks are on the screen.</p>
+    </chapter>
+    <seealso>
+        <category ref="tasks">
+            <a href="load-data-in-the-background.topic"/>
+            <a href="test-a-view-without-a-terminal.topic"/>
+        </category>
+        <category ref="api">
+            <a href="%api%/de/splatgames/aether/tui/view/TeaView.html">TeaView</a>
+            <a href="%api%/de/splatgames/aether/tui/view/TeaViewHost.html">TeaViewHost</a>
+        </category>
+    </seealso>
+</topic>
