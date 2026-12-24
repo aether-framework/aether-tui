@@ -62,8 +62,8 @@
         <p>Suppose <code>update</code> reads a file from a network drive when the user presses r, and the read takes five seconds. The user presses
             r, the down arrow twice, and Ctrl+C.</p>
         <p>For five seconds nothing moves. Ctrl+C does not end the program either, because it is a key press that waits in the queue like the
-            others. Then the read returns, and <code>update</code> receives both arrows and Ctrl+C one after the other. The user might see the list jump by two
-            rows, or only the program end. The keys are not lost, they are late.</p>
+            others. Then the read returns, and <code>update</code> receives both arrows and Ctrl+C one after the other. The keys are not lost,
+            they are late.</p>
         <p>Return <code>Cmd.run</code> with the read instead, and <code>update</code> is finished at once: the
             arrows move the selection while the file loads, and Ctrl+C quits. A read in <code>render</code> is worse still, because it is repeated
             after every key.</p>
