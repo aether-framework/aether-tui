@@ -56,7 +56,7 @@
         <p>Do the same for the constants of an enum. The message of <code>valueOf</code> contains the full class name, and only the exact
             spelling of the constant is accepted.</p>
         <p>A converter must not return <code>null</code>. It is the place for checks on one value. Checks that need other data, such as
-            whether task 7 exists, belong into the handler.</p>
+            whether task 7 exists, belong in the handler.</p>
     </chapter>
     <chapter title="Values that start with a dash" id="dashes">
         <p>An option takes the next word as its value, whatever it is. <code>-m -5</code> is therefore minus five, but
