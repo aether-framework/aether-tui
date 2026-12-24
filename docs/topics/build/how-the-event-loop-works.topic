@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="how-the-event-loop-works" title="How the event loop runs your program">
+    <link-summary id="summary">Who calls init, update, and render, on which thread, when the screen is drawn, and why no key arrives while your code waits.</link-summary>
+    <web-summary rel="summary"/>
+    <p>One thread calls all methods of your program, one after the other. It passes a message to <code>update</code>, draws with
+        <code>render</code>, and waits for the next message. While your code waits for a file or a server, no key is handled and the
+        screen stands still.</p>
+    <chapter title="Order of the calls" id="order-of-the-calls">
+        <p>This <a href="%api%/de/splatgames/aether/tui/core/Program.html"><code>Program</code></a> counts tasks and writes down each call it receives.
+            <code>TaskAdded</code> is a message of its own, a record that implements
+            <a href="%api%/de/splatgames/aether/tui/core/Msg.html"><code>Msg</code></a>:</p>
+        <code-block lang="java" collapsible="true" collapsed-title="TracedTasks.java" src="regions/how-the-event-loop-works-program.java"/>
+        <p>Two tasks are posted before the event loop starts, so both messages are already waiting:</p>
+        <code-block lang="java" src="regions/how-the-event-loop-works-post.java"/>
+        <p>After the second <code>render</code>, somebody presses q. The program has written these lines:</p>
+        <code-block lang="plain text" src="samples/loop/trace.txt"/>
+        <p>Three things in this order matter for your own program:</p>
+        <list>
+            <li><p><code>init</code> runs before the size of the window is known. The size arrives as the first message, a
+                <code>ResizeEvent</code>.</p></li>
+            <li><p>Messages that are already waiting share one <code>render</code>. The user never sees the screen with one task.</p></li>
+            <li><p>After <code>Cmd.quit()</code> the program is not called again, and nothing more is drawn.</p></li>
+        </list>
+    </chapter>
+    <chapter title="From a key to the screen" id="from-a-key-to-the-screen">
+        <p>The user presses Space to mark a task as done. This happens until the mark is visible:</p>
+        <list type="decimal">
+            <li><p>A separate thread reads the bytes from the terminal, turns them into a <code>KeyEvent</code>, and puts it into a queue.</p></li>
+            <li><p>The event loop takes the key from the queue and calls <code>update</code>. Your program changes its fields.</p></li>
+            <li><p><code>update</code> returns an <tooltip term="effect">effect</tooltip>, a <code>Cmd</code>, and the event loop executes it. For
+                a mark it is <code>Cmd.none()</code>: nothing else to do.</p></li>
+            <li><p>If more messages wait, the event loop handles them in the same way, up to a limit.</p></li>
+            <li><p>The event loop clears its buffer and calls <code>render</code>, which draws the whole screen from the fields.</p></li>
+            <li><p>The event loop compares the result with what the terminal shows, and writes the cells that differ.</p></li>
+        </list>
+        <p>You never tell the event loop that something changed. It calls <code>render</code> after every message, also after one that
+            your program ignores. If the drawing is the same as before, nothing is written to the terminal.</p>
+        <p>Because the buffer is empty at the start of each <code>render</code>, a line that you do not draw again disappears. Keep what the
+            screen shows in fields, never in the buffer. After a change of the window size, the whole screen is written again.</p>
+        <p>The number of messages for one <code>render</code> has a limit, so a flood of messages cannot stop the drawing. The number stands in
+            the <a href="limits-and-defaults.topic">limits and defaults</a>.</p>
+    </chapter>
+    <chapter title="What each thread can do" id="threads">
+        <p>One thread owns the state, so the fields of a program need no lock and no <code>volatile</code>. The price is a rule: only this
+            thread reads or changes them. The table shows where a piece of code belongs:</p>
+        <table>
+            <tr><td>Code in</td><td>Runs on</td><td>Can change fields</td><td>Can wait</td></tr>
+            <tr><td><code>init</code>, <code>update</code></td><td>the event loop</td><td>yes</td><td>no</td></tr>
+            <tr><td><code>render</code></td><td>the event loop</td><td>only to draw</td><td>no</td></tr>
+            <tr><td>the work of <code>Cmd.run</code></td><td>a thread of its own</td><td>no, it returns a value</td><td>yes</td></tr>
+            <tr><td>the functions that turn a result into a message</td><td>the event loop</td><td>better in <code>update</code></td><td>no</td></tr>
+            <tr><td>a thread you started</td><td>that thread</td><td>no, it posts a message</td><td>yes</td></tr>
+        </table>
+        <p>A result comes back as a message. <a href="load-data-in-the-background.topic">Loading data in the background</a> shows this for a file.
+            A thread of your own calls <code>post</code>, as described in
+            <a href="send-messages-from-another-thread.topic">Send messages from another thread</a>.</p>
+    </chapter>
+    <chapter title="What a blocked program looks like" id="blocked">
+        <p>Suppose <code>update</code> reads a file from a network drive when the user presses r, and the read takes five seconds. The user presses
+            r, the down arrow twice, and Ctrl+C.</p>
+        <p>For five seconds nothing moves. Ctrl+C does not end the program either, because it is a key press that waits in the queue like the
+            others. Then the read returns, and <code>update</code> receives both arrows and Ctrl+C one after the other. The user might see the list jump by two
+            rows, or only the program end. The keys are not lost, they are late.</p>
+        <p>Return <code>Cmd.run</code> with the read instead, and <code>update</code> is finished at once: the
+            arrows move the selection while the file loads, and Ctrl+C quits. A read in <code>render</code> is worse still, because it is repeated
+            after every key.</p>
+    </chapter>
+    <chapter title="When your code fails" id="failures">
+        <p>An exception in <code>init</code>, <code>update</code>, or <code>render</code> ends the session. The event loop restores the terminal, and
+            <a href="%api%/de/splatgames/aether/tui/core/EventLoop.html"><code>EventLoop.run</code></a> throws that same exception to its caller. Returning
+            <code>null</code> instead of an effect counts as a failure too: <code>update returned null</code>.</p>
+        <p>An <code>EventLoop</code> runs one program once. A second call of <code>run</code> throws an <code>IllegalStateException</code> with the message
+            <code>an EventLoop runs only once</code>. Build a new one on the same terminal instead.</p>
+    </chapter>
+    <seealso>
+        <category ref="tasks">
+            <a href="quit-a-program.topic"/>
+            <a href="update-the-screen-on-a-timer.topic"/>
+        </category>
+        <category ref="concepts">
+            <a href="views-and-the-stack.topic"/>
+        </category>
+    </seealso>
+</topic>

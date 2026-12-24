@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="load-data-in-the-background" title="Load data in the background">
+    <link-summary id="summary">Read a file or call a server with Cmd.run while the screen keeps reacting to keys, and show the result or the reason of a failure.</link-summary>
+    <web-summary rel="summary"/>
+    <p>Return <code>Cmd.run</code> with the slow work. The screen keeps reacting to keys, and the result arrives in <code>update</code> as a
+        message when it is ready.</p>
+    <p>The program needs one message for the result and one for a failure:</p>
+    <code-block lang="java" src="regions/load-data-in-the-background-messages.java"/>
+    <p><code>init</code> starts the work. In this program, <code>source</code> is the function that reads the file, and <code>titles</code> and
+        <code>status</code> are the fields that <code>render</code> draws:</p>
+    <code-block lang="java" src="regions/load-data-in-the-background-program.java"/>
+    <p>The caller decides what is loaded:</p>
+    <code-block lang="java" src="regions/load-data-in-the-background-main.java"/>
+    <p><a href="%api%/de/splatgames/aether/tui/core/Cmd.html"><code>Cmd.run</code></a> takes three functions. The first does the work on a virtual thread
+        of its own. The other two turn its value or its exception into a message, on the thread of the event loop.</p>
+    <p>You can return the same effect from <code>update</code>, for example after a key press. To load several things at once, combine the effects with
+        <code>Cmd.batch</code>. Each one gets its own thread, and the results arrive in any order.</p>
+    <chapter title="Return a value from the work" id="return-a-value">
+        <p>The work runs beside your program. It must not read or change the fields of the program, because <code>update</code> and
+            <code>render</code> use them at the same time without a lock.</p>
+        <p>Copy what the work needs into local variables before you create the effect, and return the result. Only <code>update</code> puts it into a
+            field. A result that nobody changes afterwards, such as a list from <code>List.copyOf</code>, is safe to pass on.</p>
+    </chapter>
+    <chapter title="Show the result or the failure" id="show-the-result">
+        <p>Start the program in a folder with a <path>tasks.txt</path> of two lines. Until the file is read, the first line says so:</p>
+        <compare type="top-bottom" first-title="While the file loads" second-title="After the result arrived">
+            <code-block lang="plain text" src="samples/background/loading.txt"/>
+            <code-block lang="plain text" src="samples/background/loaded.txt"/>
+        </compare>
+        <p>A small local file is read so fast that you might not see the first screen. To check it, let the work sleep for two seconds before it reads.
+            Press q during that time: the program ends at once.</p>
+        <p>If the file is missing, the program goes on, and the user reads the reason:</p>
+        <code-block lang="plain text" src="samples/background/failed.txt"/>
+        <p>Show the exception itself or a sentence of your own. For a missing file, <code>getMessage()</code> returns only the path.</p>
+    </chapter>
+    <chapter title="Ignore an answer that is too old" id="ignore-old-answers">
+        <p>Work that has started cannot be canceled by an effect. If the user presses r twice, two requests are on their way, and the answer to the
+            first can arrive last. Number the requests, and show only the answer to the latest one:</p>
+        <code-block lang="java" src="regions/load-data-in-the-background-reload.java"/>
+        <p><code>update</code> returns <code>load()</code> for the key, and calls <code>show</code> for the message. Compare the number of a failure in the
+            same way. Otherwise an old error hides a new result.</p>
+    </chapter>
+    <chapter title="When the program ends first" id="when-the-program-ends">
+        <p>If the user quits while the work is running, the event loop interrupts its thread and drops the result. Neither function is called
+            anymore. Blocking calls that react to an interrupt end early. A long calculation checks <code>Thread.isInterrupted()</code> itself.</p>
+        <warning><p>Do not save data in an effect that you return together with <code>Cmd.quit()</code>: the write can be interrupted halfway. Save after
+            <code>run</code> has returned, and only if the data was loaded completely.</p></warning>
+        <p>The order for this is in <a href="quit-a-program.topic" anchor="save-before-the-end">Save before the program ends</a>.</p>
+        <p>An <code>Exception</code> from the work becomes your failure message. An <code>Error</code>, such as <code>OutOfMemoryError</code>, ends the session,
+            and <code>EventLoop.run</code> throws it. The same happens if one of the two other functions throws or returns <code>null</code>.</p>
+    </chapter>
+    <seealso>
+        <category ref="tasks">
+            <a href="show-that-work-is-in-progress.topic"/>
+            <a href="send-messages-from-another-thread.topic"/>
+        </category>
+        <category ref="concepts">
+            <a href="how-the-event-loop-works.topic"/>
+        </category>
+    </seealso>
+</topic>
