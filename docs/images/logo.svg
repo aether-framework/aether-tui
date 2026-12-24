@@ -1,4 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Aether TUI">
-  <!-- A plain placeholder until the project has a logo. -->
-  <rect x="4" y="4" width="24" height="24" rx="5" fill="#8a8a8a"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 296 296" role="img" aria-label="Aether TUI">
+  <defs>
+    <linearGradient id="tcD" x1="0.2" y1="0.2" x2="0.8" y2="0.8"><stop offset="0" stop-color="#327d53"/><stop offset="1" stop-color="#1f6c44"/></linearGradient>
+    <linearGradient id="tcF" x1="0.2" y1="0.2" x2="0.8" y2="0.8"><stop offset="0" stop-color="#b2f89b"/><stop offset="1" stop-color="#a1e589"/></linearGradient>
+    <linearGradient id="tcM" x1="0.2" y1="0.2" x2="0.8" y2="0.8"><stop offset="0" stop-color="#52ab69"/><stop offset="1" stop-color="#409a59"/></linearGradient>
+    <linearGradient id="tcL" x1="0.2" y1="0.2" x2="0.8" y2="0.8"><stop offset="0" stop-color="#82e67d"/><stop offset="1" stop-color="#70d46c"/></linearGradient>
+    <linearGradient id="tcK" x1="0.2" y1="0.2" x2="0.8" y2="0.8"><stop offset="0" stop-color="#184731"/><stop offset="1" stop-color="#053923"/></linearGradient>
+    <clipPath id="tcc1"><path d="M20 90A22 22 0 0 1 42 68L254 68A22 22 0 0 1 276 90L276 206A22 22 0 0 1 254 228L42 228A22 22 0 0 1 20 206Z"/></clipPath>
+  </defs>
+  <!-- The screen with two lines. -->
+  <path d="M20 90A22 22 0 0 1 42 68L254 68A22 22 0 0 1 276 90L276 206A22 22 0 0 1 254 228L42 228A22 22 0 0 1 20 206Z" fill="url(#tcD)"/>
+  <path d="M50 119A13 13 0 0 1 63 106L125 106A13 13 0 0 1 138 119L138 119A13 13 0 0 1 125 132L63 132A13 13 0 0 1 50 119Z" fill="url(#tcF)"/>
+  <path d="M50 177A13 13 0 0 1 63 164L97 164A13 13 0 0 1 110 177L110 177A13 13 0 0 1 97 190L63 190A13 13 0 0 1 50 177Z" fill="url(#tcM)"/>
+  <!-- The cursor, larger than the screen. -->
+  <path d="M166 38A18 18 0 0 1 184 20L216 20A18 18 0 0 1 234 38L234 258A18 18 0 0 1 216 276L184 276A18 18 0 0 1 166 258Z" fill="url(#tcL)"/>
+  <path d="M166 38A18 18 0 0 1 184 20L216 20A18 18 0 0 1 234 38L234 258A18 18 0 0 1 216 276L184 276A18 18 0 0 1 166 258Z" fill="url(#tcK)" clip-path="url(#tcc1)"/>
 </svg>

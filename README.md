@@ -1,14 +1,25 @@
 <div align="center">
 
+<img src="docs/images/logo.svg" width="96" alt="Aether TUI">
+
 <h1>Aether TUI</h1>
 
-<p><strong>Interactive terminal applications for the JVM — on the JDK's own Foreign Function &amp; Memory API, and nothing else.</strong></p>
+<p><strong>Interactive terminal applications for the JVM,<br>
+on the JDK's own Foreign Function &amp; Memory API, and nothing else.</strong></p>
 
 <p>
-  <a href="https://central.sonatype.com/artifact/de.splatgames.aether.tui/aether-tui-api"><img src="https://img.shields.io/maven-central/v/de.splatgames.aether.tui/aether-tui-api?label=Maven%20Central&color=7A5CFF" alt="Maven Central"></a>
+  <a href="https://central.sonatype.com/artifact/de.splatgames.aether.tui/aether-tui-api"><img src="https://img.shields.io/maven-central/v/de.splatgames.aether.tui/aether-tui-api?label=Maven%20Central&color=0B7A3C" alt="Maven Central"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
   <a href="https://openjdk.org/projects/jdk/25/"><img src="https://img.shields.io/badge/Java-25%2B-orange" alt="Java 25+"></a>
   <a href="https://github.com/aether-framework/aether-tui/actions/workflows/build.yml"><img src="https://github.com/aether-framework/aether-tui/actions/workflows/build.yml/badge.svg" alt="Build"></a>
+  <a href="https://docs.splatgames.de/user/aether/tui"><img src="https://img.shields.io/badge/docs-docs.splatgames.de-0B7A3C" alt="Documentation"></a>
+</p>
+
+<p>
+  <a href="#-quick-start">Quick start</a> ·
+  <a href="https://docs.splatgames.de/user/aether/tui">Documentation</a> ·
+  <a href="https://docs.splatgames.de/java/aether/tui">JavaDoc</a> ·
+  <a href="https://github.com/aether-framework/aether-tui/releases">Releases</a>
 </p>
 
 </div>
