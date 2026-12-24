@@ -8,7 +8,7 @@ public DispatchResult handle(Msg msg) {
             yield DispatchResult.consumed();
         }
         case Msg.Input(var event) -> focus.dispatch(event);
-        case Loaded(List<String> loaded) -> {
+        case Loaded(List<Task> loaded) -> {
             tasks.clear();
             tasks.addAll(loaded);
             list.setItems(tasks);

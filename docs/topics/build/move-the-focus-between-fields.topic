@@ -5,13 +5,10 @@
        id="move-the-focus-between-fields" title="Move the focus between fields">
     <link-summary id="summary">Let Tab move from one text field to the next, start in the right field, and take a hidden field out of the order.</link-summary>
     <web-summary rel="summary"/>
-    <p>Add your fields to a focus ring and pass it every key that the view does not need itself. The first field added gets the focus, and
-        Tab moves on to the next:</p>
+    <p>The field that receives the keys has the focus. A focus ring remembers which one it is: add your fields to it, and pass it every key that the view does not need itself. Tab moves on to the next field:</p>
     <code-block lang="java" src="regions/move-the-focus-between-fields-view.java"/>
-    <p>The field that has the focus receives each key first. If it ignores Tab or Shift+Tab, the ring moves the focus. The order is the one in
-        which you added the fields, and it goes around both ends. A paste goes to the field with the focus as well.</p>
-    <p><code>add</code>, <code>remove</code>, and <code>focus</code> return an <tooltip term="effect">effect</tooltip>. Return it to the event loop, because a widget can start
-        something there when it gets the focus.</p>
+    <p>The class is a view, and <a href="views-and-the-stack.topic">a view stack</a> runs it. The first field added gets the focus. The field with the focus receives each key first, and if it ignores Tab or Shift+Tab, the ring moves on. The order is the one in which you added the fields, and it goes around both ends.</p>
+    <p>A paste goes to the field with the focus as well. <code>add</code>, <code>remove</code>, and <code>focus</code> return an <tooltip term="effect">effect</tooltip>. Return it to the event loop, because work that a widget starts when it gets the focus never runs otherwise.</p>
     <p>The check in <code>onEnter</code> matters if you open the same view twice. The ring still holds its members then, and a second
         <code>add</code> throws <code>already a member</code>.</p>
     <chapter title="Take hidden fields out of the ring" id="hidden-fields">
@@ -38,7 +35,7 @@
         </compare>
         <p>Tab again leads back to the title. Then press F2, type a note, and press F2 again. What you type next goes into
             the title.</p>
-        <p>In a narrow window the labels keep their nine columns and the fields shrink. A long text scrolls inside its field, so the
+        <p>In a narrow window of at least 10 columns, the labels keep their nine columns and the fields shrink. A long text scrolls inside its field, so the
             cursor stays visible.</p>
     </chapter>
     <seealso>

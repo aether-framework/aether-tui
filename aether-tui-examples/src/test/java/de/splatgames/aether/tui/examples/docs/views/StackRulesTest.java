@@ -2,6 +2,7 @@ package de.splatgames.aether.tui.examples.docs.views;
 
 import de.splatgames.aether.tui.core.Cmd;
 import de.splatgames.aether.tui.core.Msg;
+import de.splatgames.aether.tui.examples.docs.harness.ProgramRun;
 import de.splatgames.aether.tui.examples.docs.harness.Screens;
 import de.splatgames.aether.tui.input.KeyEvent;
 import de.splatgames.aether.tui.input.Modifiers;
@@ -151,6 +152,59 @@ final class StackRulesTest {
                 callsOf(() -> assertEquals(Cmd.none(), send(new Result("loaded")))));
         assertEquals(List.of("list.handle", "dialog.handle"),
                 callsOf(() -> assertEquals(Cmd.none(), send(new Msg.Input(new ResizeEvent(80, 24))))));
+    }
+
+    @Test
+    void aViewPushedLaterGetsNoResizeEventButCanAskForTheSize() {
+        List<Integer> columns = new ArrayList<>();
+        final class Asking implements View {
+            @Override
+            public Cmd onEnter(ViewContext context) {
+                columns.add(context.columns());
+                return Cmd.none();
+            }
+
+            @Override
+            public DispatchResult handle(Msg msg) {
+                calls.add("asking.handle");
+                return DispatchResult.ignored();
+            }
+
+            @Override
+            public void render(ScreenBuffer screen) {
+            }
+        }
+        stack.push(new Asking());
+        assertEquals(Cmd.none(), stack.init());
+        assertEquals(List.of("asking.handle"),
+                callsOf(() -> assertEquals(Cmd.none(), send(new Msg.Input(new ResizeEvent(80, 24))))));
+        assertEquals(List.of(), callsOf(() -> stack.push(new Asking())));
+        assertEquals(List.of(0, 80), columns);
+    }
+
+    @Test
+    void quittingDoesNotCallOnExit() {
+        stack.push(new View() {
+            @Override
+            public DispatchResult handle(Msg msg) {
+                return DispatchResult.consumed(Cmd.quit());
+            }
+
+            @Override
+            public Cmd onExit() {
+                calls.add("onExit");
+                return Cmd.none();
+            }
+
+            @Override
+            public void render(ScreenBuffer screen) {
+            }
+        });
+        try (ProgramRun run = ProgramRun.start(stack, 10, 3)) {
+            run.type("x");
+            run.awaitEnd();
+        }
+        assertEquals(List.of(), calls);
     }
 
     @Test

@@ -34,12 +34,13 @@ public final class PanesView implements View {
         tasks.setItems(List.of("Buy milk", "Water the plants"));
     }
 
+    // @start region="lay-out-a-screen-resize"
     @Override
     public Cmd onEnter(ViewContext context) {
-        return focus.isEmpty() ? focus.add(tasks) : Cmd.none();
+        Cmd added = focus.contains(tasks) ? Cmd.none() : focus.add(tasks);
+        return Cmd.batch(added, resized(context.columns()));
     }
 
-    // @start region="lay-out-a-screen-resize"
     private Cmd resized(int columns) {
         if (columns < TWO_PANES) {
             return focus.remove(people);

@@ -22,7 +22,7 @@
             widget fits into a program with other colors.</p>
     </chapter>
     <chapter title="Put it into a view" id="use">
-        <p>The view treats it like a widget of the library. It joins the focus ring and gets a region in <code>render</code>:</p>
+        <p>A class that implements <code>View</code> treats it like a widget of the library. It joins the focus ring and gets a region in <code>render</code>:</p>
         <code-block lang="java" src="regions/write-your-own-widget-use.java"/>
         <p>Its <code>handle</code> method passes keys to <code>focus.dispatch</code>, as for
             <a href="move-the-focus-between-fields.topic">text fields</a>. Press Space, Tab, and Space again:</p>
@@ -32,8 +32,7 @@
         </compare>
     </chapter>
     <chapter title="Pastes, clicks, and parts without focus" id="more">
-        <p>A widget with text also overrides <code>handlePaste</code>; the default ignores a paste. There is no such method for the mouse. Give
-            the widget one with a <code>MouseEvent</code>, remember the region of the last drawing, and call it from the view.</p>
+        <p>A widget with text also overrides <code>handlePaste</code>; the default ignores a paste. There is no such method for the mouse. Give the widget one with a <code>MouseEvent</code> and call it from the view. Remember the region of the last drawing, so that you can tell whether <a href="react-to-the-mouse.topic">the click</a> is inside.</p>
         <p>A part that only shows something, such as a progress bar, needs no <code>Focusable</code>. A method that draws into a region
             is enough.</p>
     </chapter>

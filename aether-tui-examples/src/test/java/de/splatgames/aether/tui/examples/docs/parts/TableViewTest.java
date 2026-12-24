@@ -71,6 +71,12 @@ final class TableViewTest {
     }
 
     @Test
+    void aNumberThatIsTooLongLosesItsLastDigits() {
+        assertTrue(Screens.draw(36, 2, new TableView(List.of(new Task("Paint", "Ada", 12345)))::render)
+                .endsWith(" 1234\n"));
+    }
+
+    @Test
     void fillColumnsShareTheRest() {
         Table<String> table = new Table<>(List.of(
                 new Column<>("two parts", ColumnWidth.fill(2), row -> row),

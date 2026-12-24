@@ -7,12 +7,16 @@ import de.splatgames.aether.tui.input.KeyEvent;
 import de.splatgames.aether.tui.input.Modifiers;
 import de.splatgames.aether.tui.view.Keymap;
 import de.splatgames.aether.tui.view.ViewStack;
+import de.splatgames.aether.tui.widgets.ListWidget;
+import de.splatgames.aether.tui.widgets.TextInput;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -53,6 +57,29 @@ final class ShortcutsViewTest {
             run.type(CTRL_N + "abc" + CTRL_C);
             run.awaitEnd();
         }
+    }
+
+    @Test
+    void theFieldNeedsDigitsSpaceAndEnterAndTheListDoesNot() {
+        KeyEvent digit = new KeyEvent.CharKey('1', Modifiers.NONE);
+        KeyEvent space = new KeyEvent.CharKey(' ', Modifiers.NONE);
+        KeyEvent enter = new KeyEvent.SpecialKey(KeyEvent.SpecialKeyType.ENTER, Modifiers.NONE);
+        KeyEvent escape = new KeyEvent.SpecialKey(KeyEvent.SpecialKeyType.ESCAPE, Modifiers.NONE);
+        TextInput field = new TextInput();
+        ListWidget<String> list = new ListWidget<>(task -> task);
+        list.setItems(List.of("Buy milk"));
+        for (KeyEvent key : List.of(digit, space)) {
+            assertTrue(field.handleKey(key).isConsumed());
+            assertFalse(list.handleKey(key).isConsumed());
+        }
+        assertFalse(field.handleKey(enter).isConsumed());
+        assertFalse(list.handleKey(enter).isConsumed());
+        field.onSubmit(text -> Cmd.none());
+        list.onSubmit(task -> Cmd.none());
+        assertTrue(field.handleKey(enter).isConsumed());
+        assertTrue(list.handleKey(enter).isConsumed());
+        assertFalse(field.handleKey(escape).isConsumed());
+        assertFalse(list.handleKey(escape).isConsumed());
     }
 
     @Test

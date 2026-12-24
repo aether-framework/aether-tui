@@ -1,9 +1,11 @@
 private void askToDelete() {
     list.selectedItem().ifPresent(task -> context.stack().push(
-            new ConfirmView("Delete \"" + task + "\"?", () -> delete(task))));
+            new ConfirmView("Delete \"" + task.title() + "\"?",
+                    () -> delete(task.id()))));
 }
 
-private void delete(String task) {
-    tasks.remove(task);
+private Cmd delete(int id) {
+    tasks.removeIf(task -> task.id() == id);
     list.setItems(tasks);
+    return Cmd.none();
 }

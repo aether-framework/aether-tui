@@ -8,10 +8,11 @@
     <p>A <code>Table</code> is a list with columns. Each column has a header, a width, and a function that returns the text of its
         cell. Give the numbers a fixed width and let the names take the rest:</p>
     <code-block lang="java" src="regions/show-a-table-columns.java"/>
+    <p>These are parts of <code>TableView</code>, a class that implements <code>View</code> and runs on <a href="views-and-the-stack.topic">a view stack</a>. In <code>handle</code>, pass keys to <code>focus.dispatch</code>, as for the list.</p>
     <p>The header takes the first row of the <tooltip term="region">region</tooltip> and stays there while the rows scroll. The keys, the listeners, and the selection are those of
         <a href="show-a-list.topic">a list</a>; the method for new data is called <code>setRows</code>.</p>
     <p>Text starts at the left of its cell. To align numbers at the right, format them to the width of the column, as
-        <code>"%4d"</code> does, and put spaces before the header.</p>
+        <code>"%4d"</code> does, and put spaces before the header. Make the column wide enough for the largest number: a longer one loses its last digits, and 12345 would read 1234.</p>
     <chapter title="How the width is divided" id="widths">
         <p>One column stays free between two columns. Then <code>ColumnWidth.fixed</code> columns get their width, from left to right.
             <code>ColumnWidth.fill</code> columns share what is left: <code>fill(2)</code> gets twice as much as <code>fill(1)</code>.</p>
@@ -27,12 +28,11 @@
             <code>Table</code> and pass it the same rows.</p>
     </chapter>
     <chapter title="Sort the rows" id="sort">
-        <p>The table shows the rows in the order in which you pass them, and a click on the header does nothing. Bind a key, sort the rows
-            yourself, and select the same row again:</p>
+        <p>The table shows the rows in the order in which you pass them, and a click on the header does nothing. Bind a key, here s, to a method like this one. It sorts the rows and selects the same one again:</p>
         <code-block lang="java" src="regions/show-a-table-sort.java"/>
-        <p>Without the last step the selection stays at its row number, which then belongs to another task. <code>indexOf</code> compares with
+        <p>Without the last step the selection stays at its position, which then belongs to another task. <code>indexOf</code> compares with
             <code>equals</code>, so of two equal rows it finds the first.</p>
-        <p>Press the key for sorting, s in this program, and the shortest task moves to the top:</p>
+        <p>Press s, and the shortest task moves to the top:</p>
         <code-block lang="plain text" src="samples/parts/table-sorted.txt"/>
     </chapter>
     <seealso>

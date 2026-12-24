@@ -21,8 +21,12 @@ import java.util.List;
 /** A task list that asks before it deletes a task. */
 public final class TasksView implements View {
 
+    /** One task; the number stays the same when the title changes. */
+    public record Task(int id, String title) {
+    }
+
     /** Another part of the program has loaded the tasks again. */
-    public record Loaded(List<String> tasks) implements Msg {
+    public record Loaded(List<Task> tasks) implements Msg {
     }
 
     private static final KeyEvent CTRL_C =
@@ -30,9 +34,9 @@ public final class TasksView implements View {
     private static final KeyEvent DELETE =
             new KeyEvent.SpecialKey(KeyEvent.SpecialKeyType.DELETE, Modifiers.NONE);
 
-    private final List<String> tasks =
-            new ArrayList<>(List.of("Buy milk", "Call Ada", "Water the plants"));
-    private final ListWidget<String> list = new ListWidget<>(task -> task);
+    private final List<Task> tasks = new ArrayList<>(List.of(
+            new Task(1, "Buy milk"), new Task(2, "Call Ada"), new Task(3, "Water the plants")));
+    private final ListWidget<Task> list = new ListWidget<>(Task::title);
     private final FocusRing focus = new FocusRing();
     private ViewContext context;
 
@@ -54,7 +58,7 @@ public final class TasksView implements View {
                 yield DispatchResult.consumed();
             }
             case Msg.Input(var event) -> focus.dispatch(event);
-            case Loaded(List<String> loaded) -> {
+            case Loaded(List<Task> loaded) -> {
                 tasks.clear();
                 tasks.addAll(loaded);
                 list.setItems(tasks);
@@ -68,12 +72,14 @@ public final class TasksView implements View {
     // @start region="ask-a-question-in-a-dialog-open"
     private void askToDelete() {
         list.selectedItem().ifPresent(task -> context.stack().push(
-                new ConfirmView("Delete \"" + task + "\"?", () -> delete(task))));
+                new ConfirmView("Delete \"" + task.title() + "\"?",
+                        () -> delete(task.id()))));
     }
 
-    private void delete(String task) {
-        tasks.remove(task);
+    private Cmd delete(int id) {
+        tasks.removeIf(task -> task.id() == id);
         list.setItems(tasks);
+        return Cmd.none();
     }
     // @end
 

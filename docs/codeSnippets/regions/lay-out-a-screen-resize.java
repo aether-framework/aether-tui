@@ -1,3 +1,9 @@
+@Override
+public Cmd onEnter(ViewContext context) {
+    Cmd added = focus.contains(tasks) ? Cmd.none() : focus.add(tasks);
+    return Cmd.batch(added, resized(context.columns()));
+}
+
 private Cmd resized(int columns) {
     if (columns < TWO_PANES) {
         return focus.remove(people);

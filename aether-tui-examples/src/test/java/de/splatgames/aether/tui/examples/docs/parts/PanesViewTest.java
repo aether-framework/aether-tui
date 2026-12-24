@@ -1,7 +1,12 @@
 package de.splatgames.aether.tui.examples.docs.parts;
 
+import de.splatgames.aether.tui.core.Cmd;
+import de.splatgames.aether.tui.core.Msg;
 import de.splatgames.aether.tui.examples.docs.harness.ProgramRun;
 import de.splatgames.aether.tui.examples.docs.harness.Screens;
+import de.splatgames.aether.tui.input.KeyEvent;
+import de.splatgames.aether.tui.input.Modifiers;
+import de.splatgames.aether.tui.input.ResizeEvent;
 import de.splatgames.aether.tui.view.Align;
 import de.splatgames.aether.tui.view.Layout;
 import de.splatgames.aether.tui.view.Region;
@@ -9,10 +14,13 @@ import de.splatgames.aether.tui.view.ViewStack;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class PanesViewTest {
 
@@ -32,6 +40,28 @@ final class PanesViewTest {
         }
     }
     // @end
+
+    @Test
+    void bothPanesTakeTheFocusIfTheViewIsOpenedLater() {
+        ViewStack stack = new ViewStack();
+        stack.push(new TableView(List.of()));
+        assertEquals(Cmd.none(), stack.init());
+        assertEquals(Cmd.none(), stack.update(new Msg.Input(new ResizeEvent(45, 5))));
+        stack.push(new PanesView());
+        assertFalse(peopleHaveTheFocus(stack));
+        assertEquals(Cmd.none(), stack.update(new Msg.Input(
+                new KeyEvent.SpecialKey(KeyEvent.SpecialKeyType.TAB, Modifiers.NONE))));
+        assertTrue(peopleHaveTheFocus(stack));
+    }
+
+    private static boolean peopleHaveTheFocus(ViewStack stack) {
+        AtomicBoolean reversed = new AtomicBoolean();
+        Screens.draw(45, 5, screen -> {
+            stack.render(screen);
+            reversed.set(screen.get(0, 1).style().reverse());
+        });
+        return reversed.get();
+    }
 
     @Test
     void anySizeCanBeDrawn() {

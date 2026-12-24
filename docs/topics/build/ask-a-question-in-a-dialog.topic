@@ -8,16 +8,17 @@
     <p>To show a popup, called a dialog here, push a second <tooltip term="view">view</tooltip> on top of the list. It takes all keys until it closes and returns
         the answer through a callback. In the view with the list, Delete calls <code>askToDelete()</code>:</p>
     <code-block lang="java" src="regions/ask-a-question-in-a-dialog-open.java"/>
-    <p>The field <code>context</code> is the <code>ViewContext</code> that the view received in <code>onEnter</code>.</p>
-    <p>The dialog gets the task itself and not its position. A load that finishes behind the dialog can insert a task before it, and the
-        same position then holds another one. If the task is gone by then, nothing is deleted.</p>
+    <p>These are methods of <code>TasksView</code>, a class that implements <code>View</code>. The field <code>context</code> is the <code>ViewContext</code> from <code>onEnter</code>, and <code>Task</code> is a record with a number and a title.</p>
+    <p>The answer deletes by the number of the task. A load that finishes behind the dialog can move the task or change its title, and the number still finds it. A position would then belong to another task, and <code>tasks.remove(task)</code> would not find a changed one. If the task is gone, nothing is deleted.</p>
     <chapter title="Take the answer" id="answer">
-        <p>The library has no ready dialog, but a small view is enough. This one has a <a href="bind-keys-to-actions.topic">key binding</a> for each
-            answer:</p>
+        <p>The library has no ready dialog, but a small view is enough. The class <code>ConfirmView</code> implements <code>View</code> and has a <a href="bind-keys-to-actions.topic">key binding</a> for each answer:</p>
         <code-block lang="java" src="regions/ask-a-question-in-a-dialog-keys.java"/>
-        <p>It closes first and then runs the callback, so <code>onYes</code> can open the next view. Only y deletes. Enter does
+        <p>It closes first and then runs the callback, so <code>onYes</code> can open the next view. Only y deletes, and n does the same as Escape. Enter does
             nothing, because a key pressed out of habit must not delete a task.</p>
-        <p>The dialog binds Ctrl+C itself. While it is open, the list receives no key, and the binding there does not help. Messages
+        <p>The callback returns an <tooltip term="effect">effect</tooltip>, and <code>close</code> passes it on to the event loop. To save or reload
+            <a href="load-data-in-the-background.topic">in the background</a> after the answer, return that effect from <code>delete</code> instead of
+            <code>Cmd.none()</code>. An effect that is not returned never runs, and a save that is still running when the program quits is interrupted.</p>
+        <p>The dialog binds Ctrl+C itself, because the list receives no key while it is open. If nothing has to be asked before the end, <a href="quit-a-program.topic" anchor="control-c">wrap the program once</a> instead. Messages
             that are not keys are ignored here, so that a finished load still reaches the list.</p>
     </chapter>
     <chapter title="Keep the list visible" id="keep-the-list-visible">

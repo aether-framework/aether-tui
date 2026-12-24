@@ -1,12 +1,17 @@
 package de.splatgames.aether.tui.examples.docs.views;
 
+import de.splatgames.aether.tui.core.Cmd;
+import de.splatgames.aether.tui.core.Msg;
 import de.splatgames.aether.tui.examples.docs.harness.ProgramRun;
 import de.splatgames.aether.tui.examples.docs.harness.Screens;
+import de.splatgames.aether.tui.examples.docs.views.TasksView.Task;
 import de.splatgames.aether.tui.view.ViewStack;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -17,6 +22,9 @@ final class ConfirmViewTest {
     private static final String DOWN = "\u001b[B";
     private static final String ESCAPE = "\u001b";
     private static final String CTRL_C = "\u0003";
+
+    private record Saved(String result) implements Msg {
+    }
 
     private static ProgramRun start(int columns, int rows) {
         ViewStack stack = new ViewStack();
@@ -52,15 +60,45 @@ final class ConfirmViewTest {
     }
 
     @Test
-    void aLoadBehindTheDialogDoesNotDeleteAnotherTask() {
+    void theRightTaskIsDeletedAfterALoadBehindTheDialog() {
         try (ProgramRun run = start(36, 7)) {
             run.type(DELETE);
             run.await("y: yes");
-            run.loop().post(new TasksView.Loaded(List.of("Pay rent", "Buy milk", "Call Ada")));
-            run.await("Pay rent");
+            run.loop().post(new TasksView.Loaded(List.of(
+                    new Task(4, "Buy milk"), new Task(1, "Buy oat milk"), new Task(2, "Call Ada"))));
+            run.await("oat");
             run.type("y");
             String shown = awaitClosed(run);
-            assertEquals("Pay rent\nCall Ada\n", shown.substring(0, 18));
+            assertTrue(shown.startsWith("Buy milk\nCall Ada\n\n"), shown);
+        }
+    }
+
+    @Test
+    void nothingIsDeletedIfTheTaskIsGone() {
+        try (ProgramRun run = start(36, 7)) {
+            run.type(DELETE);
+            run.await("y: yes");
+            run.loop().post(new TasksView.Loaded(List.of(new Task(2, "Call Ada"))));
+            run.await(shown -> !shown.contains("Water"), "the new tasks");
+            run.type("y");
+            assertTrue(awaitClosed(run).startsWith("Call Ada\n"));
+        }
+    }
+
+    @Test
+    void anEffectOfTheAnswerRuns() throws InterruptedException {
+        CountDownLatch saved = new CountDownLatch(1);
+        ViewStack stack = new ViewStack();
+        stack.push(new TasksView());
+        stack.push(new ConfirmView("Save?", () -> Cmd.run(() -> {
+            saved.countDown();
+            return "saved";
+        }, Saved::new, e -> new Saved(String.valueOf(e.getMessage())))));
+        try (ProgramRun run = ProgramRun.start(stack, 36, 7)) {
+            run.await("Save?");
+            run.type("y");
+            awaitClosed(run);
+            assertTrue(saved.await(10, TimeUnit.SECONDS));
         }
     }
 

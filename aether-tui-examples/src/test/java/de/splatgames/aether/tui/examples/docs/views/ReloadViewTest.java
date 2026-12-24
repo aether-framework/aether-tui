@@ -3,6 +3,7 @@ package de.splatgames.aether.tui.examples.docs.views;
 import de.splatgames.aether.tui.core.Cmd;
 import de.splatgames.aether.tui.core.Msg;
 import de.splatgames.aether.tui.examples.docs.harness.ProgramRun;
+import de.splatgames.aether.tui.examples.docs.harness.Screens;
 import de.splatgames.aether.tui.examples.docs.views.ReloadView.Event;
 import de.splatgames.aether.tui.examples.docs.views.ReloadView.Model;
 import de.splatgames.aether.tui.input.KeyEvent;
@@ -61,7 +62,7 @@ final class ReloadViewTest {
     // @end
 
     @Test
-    void theFailureReachesTheScreen() {
+    void theFailureReachesTheScreen() throws IOException {
         AtomicBoolean broken = new AtomicBoolean();
         ReloadView view = new ReloadView(() -> {
             if (broken.get()) {
@@ -73,7 +74,7 @@ final class ReloadViewTest {
             run.await("Buy milk");
             broken.set(true);
             run.type("r");
-            assertEquals("Tasks  no file\nBuy milk\n", run.await("no file"));
+            assertEquals(Screens.expected("views/reload-failed.txt"), run.await("no file"));
             run.type("q");
             run.awaitEnd();
         }

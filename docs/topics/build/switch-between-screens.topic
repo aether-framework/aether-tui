@@ -5,14 +5,12 @@
        id="switch-between-screens" title="Switch between screens and tabs">
     <link-summary id="summary">Open a settings screen, go back with Escape, let the list follow what changed, and use tabs for screens of equal rank.</link-summary>
     <web-summary rel="summary"/>
-    <p>To open another screen, push its view onto the <tooltip term="view stack">view stack</tooltip>. To go back, close it. The list keeps its state meanwhile and hears in
-        <code>onResume</code> that it is on top again:</p>
+    <p>To open another screen, push its view onto the <tooltip term="view stack">view stack</tooltip>. To go back, close it. The list keeps its state meanwhile and gets a call of <code>onResume</code> when it is on top again:</p>
     <code-block lang="java" src="regions/switch-between-screens-home.java"/>
     <p>F2 opens the settings. <code>openSettings</code> pushes the same <code>SettingsView</code> each time, so its state is
-        kept as well. If each visit has to start afresh, push a new object.</p>
+        kept as well. If each visit has to start afresh, push a new object. In both views, <code>handle</code> passes each key to <code>Keymap.dispatch(keys, key)</code>, as in <a href="bind-keys-to-actions.topic" anchor="order">bind keys to actions</a>.</p>
     <chapter title="Go back with Escape" id="go-back">
-        <p>The settings are a view of their own with their own keys. <code>context</code> is the <code>ViewContext</code> from
-            <code>onEnter</code>:</p>
+        <p>The settings are a view of their own with their own keys. The sample leaves out <code>handle</code>, <code>render</code>, and <code>onEnter</code>, which stores its <code>ViewContext</code> in <code>context</code>:</p>
         <code-block lang="java" src="regions/switch-between-screens-settings.java"/>
         <p><code>context.close()</code> removes this view, wherever it is on the stack, and returns <code>false</code> if it has left already.
             Prefer it to <code>pop()</code>, which removes whatever is on top.</p>
@@ -31,8 +29,7 @@
             <tr><td><code>replace(about)</code></td><td><code>onExit</code> of the settings, <code>onEnter</code> of the new view</td></tr>
             <tr><td><code>remove(list)</code> under the settings</td><td><code>onExit</code> of the list</td></tr>
         </table>
-        <p><code>replace</code> does not resume the list, because the list stays covered. Use it for steps that follow each other, such as the
-            pages of an assistant.</p>
+        <p><code>replace</code> does not resume the list, because the list stays covered. Use it for screens that follow each other, such as the steps of a setup wizard.</p>
         <p>When the last view leaves the stack, the program ends. A view can be on the stack only once: a second <code>push</code> throws
             <code>view is already on the stack</code>. Change the stack from <code>handle</code> or a callback and never from
             <code>render</code>, which fails with <code>the view stack must not change while rendering</code>.</p>
@@ -42,7 +39,7 @@
             here, so each keeps its selection:</p>
         <code-block lang="java" src="regions/switch-between-screens-tabs.java"/>
         <p>The hidden list leaves the focus ring, and the visible one joins it. The bar takes the first row and <code>shown</code> the rest.
-            The left and right arrow keys change the tab while the bar has the focus, and Tab moves on to the list:</p>
+            The left and right arrow keys change the tab while the bar has the focus, and Tab moves on to the list. The terminal shows the selected title reversed or bold; the text here has no colors:</p>
         <compare type="top-bottom" first-title="At the start" second-title="After the right arrow key">
             <code-block lang="plain text" src="samples/views/tabs-open.txt"/>
             <code-block lang="plain text" src="samples/views/tabs-done.txt"/>

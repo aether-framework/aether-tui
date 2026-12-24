@@ -8,13 +8,13 @@
     <p>Compute the place of every part in <code>render</code>, from the width and height of the screen you get there. The next drawing after
         a change of the window then fits by itself:</p>
     <code-block lang="java" src="regions/lay-out-a-screen-render.java"/>
+    <p>The method belongs to <code>PanesView</code>, a class that implements <code>View</code> and runs on <a href="views-and-the-stack.topic">a view stack</a>. <code>people</code> and <code>tasks</code> are two <code>ListWidget</code> fields, and <code>TWO_PANES</code> is 40.</p>
     <p>A <code>Region</code> is a rectangle in columns and rows, counted from 0 at the top left. Each widget draws into the region that
-        you pass and leaves the rest alone. There is no layout manager that divides the window: the arithmetic is yours.</p>
+        you pass and leaves the rest alone. There is no layout manager that divides the window: the arithmetic is yours. <code>height - 2</code> leaves one row for the header and one for the footer.</p>
     <p>In a window with at least 40 columns, the people take the left third, one column stays free, and the tasks get the remaining width. In
         a narrower one <code>left</code> is 0. A widget with an empty region draws nothing.</p>
     <chapter title="Prepare for a window that is too small" id="too-small">
-        <p>The user of your program can make the window as small as they like. <code>height - 2</code> is then negative, and a negative
-            size throws <code>width must not be negative: -1</code> or the same for the height, which ends the program.</p>
+        <p>The user of your program can make the window as small as they like. <code>height - 2</code> is then negative. A region with a negative size throws <code>height must not be negative: -1</code>, which ends the program.</p>
         <p>Decide on a smallest size, as the check at the beginning does, and draw one line instead. If your view stays useful in any size,
             write <code>Math.max(0, height - 2)</code>. Text that you draw past the edge is cut off and does no harm.</p>
     </chapter>
@@ -23,19 +23,19 @@
             narrow window and must <a href="move-the-focus-between-fields.topic" anchor="hidden-fields">leave the focus ring</a>. The new size arrives
             as a <code>ResizeEvent</code>:</p>
         <code-block lang="java" src="regions/lay-out-a-screen-resize.java"/>
-        <p>The first of these events comes right after the start, so the view needs no other way to learn the size. In
-            <code>onEnter</code> it is not known yet: <code>context.columns()</code> returns 0 there when the program starts.</p>
+        <p>The call in <code>onEnter</code> and the one for the event are both needed. When the program starts, <code>context.columns()</code> still returns 0 in <code>onEnter</code>, and the first event follows right
+            after. A view that you open later gets no event until the window changes, but <code>context.columns()</code> already returns the real width there.</p>
+        <p><code>render</code> and <code>resized</code> compare with the same constant. If they differ, keys go to a list that nobody sees.</p>
         <p>All views on the stack get the event, also those behind a dialog.</p>
     </chapter>
     <chapter title="Center a part or align it to an edge" id="center">
-        <p><code>Layout</code> computes the place of a part whose size you know. <code>Layout.center(area, 20, 4)</code> returns the region in
-            the middle, and <code>Layout.place</code> takes an <code>Align</code> for each direction:</p>
+        <p><code>Layout</code> computes the place of a part whose size you know. <code>Layout.center</code> returns the region in the middle, and <code>Layout.place</code> takes an <code>Align</code> for each direction. Here <code>window</code> is <code>new Region(0, 0, 80, 24)</code>:</p>
         <table>
-            <tr><td>Call for a window of 80 by 24</td><td>Region (x, y, width, height)</td></tr>
+            <tr><td>Call</td><td>Region (x, y, width, height)</td></tr>
             <tr><td><code>center(window, 20, 4)</code></td><td>30, 10, 20, 4</td></tr>
             <tr><td><code>place(window, 20, 4, END, START)</code></td><td>60, 0, 20, 4</td></tr>
         </table>
-        <p>If the part is larger than the area, the region is as large as the area. It never starts outside.</p>
+        <p>If the part is larger than the window, the region is as large as the window. It never starts outside.</p>
     </chapter>
     <chapter title="Test it in two sizes" id="check">
         <p>Drag the edge of the window until the left pane disappears. The tasks move to the left edge:</p>
