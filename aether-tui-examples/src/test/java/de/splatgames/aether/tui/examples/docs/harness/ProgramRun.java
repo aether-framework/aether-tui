@@ -1,5 +1,6 @@
 package de.splatgames.aether.tui.examples.docs.harness;
 
+// @start region="harness-program-run"
 import de.splatgames.aether.tui.core.Cmd;
 import de.splatgames.aether.tui.core.EventLoop;
 import de.splatgames.aether.tui.core.Msg;
@@ -10,7 +11,6 @@ import java.time.Duration;
 import java.util.function.Predicate;
 
 /** Runs a program on the real event loop with a {@link MemoryTerminal}. */
-// @start region="harness-program-run"
 public final class ProgramRun implements AutoCloseable {
 
     /** Long, because it only ends a test that hangs. */

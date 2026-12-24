@@ -3,21 +3,34 @@
 <topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
        xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
        id="terminal-is-broken" title="The terminal is broken after a crash">
-    <link-summary id="summary">Get the shell back after a killed terminal program: type stty sane or reset, then remove a leftover screen, cursor, or mouse mode.</link-summary>
+    <link-summary id="summary">Get the shell back after a killed or frozen terminal program: type stty sane or reset, then remove a leftover screen, cursor, or mouse mode.</link-summary>
     <web-summary rel="summary"/>
-    <p>Type <code>stty sane</code> and press Enter, even if you see nothing while you type. If the window still looks wrong, type
-        <code>reset</code> and press Enter.</p>
-    <chapter title="Nothing appears when I type" id="nothing-appears">
-        <p>The program was killed while the terminal was in <tooltip term="raw mode">raw mode</tooltip>, in which typed characters are
-            not shown. Type this without seeing it:</p>
+    <p>On Windows, close the window and open a new one. On Linux and macOS, type <code>stty sane</code> and press Enter, even if you see
+        nothing while you type. If the window still looks wrong, type <code>reset</code> and press Enter.</p>
+    <chapter title="Nothing appears when I type, or output runs diagonally" id="nothing-appears">
+        <p>The program was killed while the terminal was in <tooltip term="raw mode">raw mode</tooltip>. Type this, even without seeing it:</p>
         <code-block lang="shell">stty sane</code-block>
-        <p>If Enter has no effect, use Ctrl+J in its place: press it once, type the command again, and press it a second time. In raw mode, Enter sends a character that not every
-            shell takes as the end of a line. Afterwards typed text appears again, and Ctrl+C ends commands again.</p>
-        <p>On Windows, close the window and open a new one.</p>
+        <p>If Enter has no effect, press Ctrl+J instead to end what you typed so far. Type <code>stty sane</code> again, and press
+            Ctrl+J once more. Afterwards typed text appears, output starts at the left edge, and Ctrl+C ends commands.</p>
+        <p>What you see before that depends on the shell. After <code>kill -9</code> in tests on Linux, bash had repaired these settings itself. In
+            zsh, typed text appeared, but each line of output started where the last one ended, and Ctrl+C ended nothing. Other shells can show
+            nothing of what you type.</p>
+        <p>No shell of these tests brought back the first screen or the cursor. The entries about the last screen and the cursor do that.</p>
+    </chapter>
+    <chapter title="The program is frozen and does not end" id="frozen">
+        <p>While the program runs, Ctrl+C is a key press like any other, and a program that waits for something does not handle it. Open a
+            second window. On Linux and macOS, find the number of the process and end it:</p>
+        <code-block lang="shell"><![CDATA[jcmd -l
+kill PID]]></code-block>
+        <p>Replace <code>PID</code> with the number in front of your main class. <code>kill</code> lets Java shut down, and a shutdown hook
+            resets the terminal. What was not saved is lost. On Windows, close the window of the program.</p>
+        <p>Use <code>kill -9 PID</code> only if the process is still there after some seconds, and then type <code>reset</code> in the first
+            window. Why the program froze is a question for <a href="screen-and-key-problems.topic" anchor="screen-stands-still">Screen and key
+            problems</a>.</p>
     </chapter>
     <chapter title="The last screen of the program stays" id="screen-stays">
-        <p>The program drew on a second screen of the terminal, and nobody switched back. <code>stty</code> does not change that, because
-            the terminal window itself holds this state. Clear it:</p>
+        <p>The program drew on a second screen of the terminal and was killed before it switched back. <code>stty</code> does not change that,
+            because the terminal window itself holds this state. Clear it:</p>
         <code-block lang="shell">reset</code-block>
         <p><code>reset</code> can also delete the text that you could scroll back to. To keep it, switch back to the first screen only:</p>
         <code-block lang="shell"><![CDATA[printf '\033[?1049l']]></code-block>
@@ -39,24 +52,25 @@
         <p>Many shells turn this mode on for themselves and hide the marks. There you do not notice it.</p>
     </chapter>
     <chapter title="It happens again after every run" id="it-happens-again">
-        <p>A program gives the terminal back when <code>run</code> returns or throws, and when the Java process shuts down in order. Ask the
-            shell how the program ended, directly after it:</p>
+        <p>The event loop resets the terminal when <code>run</code> returns or throws, and on JVM shutdown through a shutdown hook. A JVM that
+            is killed cannot restore anything. Ask the shell how the program ended, directly after it:</p>
         <code-block lang="shell"><![CDATA[echo $?]]></code-block>
-        <p>The number separates the causes:</p>
+        <p>On Linux and macOS, the number separates the causes:</p>
         <table>
-            <tr><td>Exit code</td><td>What ended the program</td><td>Terminal</td></tr>
-            <tr><td>137</td><td><code>kill -9</code>, or the system because memory ran out</td><td>not restored</td></tr>
-            <tr><td>143, 130, 129</td><td><code>kill</code>, an interrupt from outside, a closed connection</td><td>restored</td></tr>
-            <tr><td>1</td><td>an exception that left <code>main</code></td><td>restored</td></tr>
+            <tr><td>Exit code</td><td>What ended the program</td><td>What resets the terminal</td></tr>
+            <tr><td>137</td><td><code>kill -9</code>, or the system because memory ran out</td><td>nothing</td></tr>
+            <tr><td>134</td><td>a crash of Java itself, with a file <path>hs_err_pid*.log</path></td><td>nothing</td></tr>
+            <tr><td>143, 130, 129</td><td><code>kill</code>, <code>kill -INT</code>, <code>kill -HUP</code></td><td>the shutdown hook</td></tr>
+            <tr><td>1</td><td>an exception that left <code>main</code></td><td>the event loop, when <code>run</code> throws</td></tr>
         </table>
-        <p>No program can clean up after <code>kill -9</code>. Use <code>kill</code> without a number in scripts, and give the program a
-            moment to end. <code>Runtime.halt</code> in your own code restores nothing either; use <code>Cmd.quit()</code>.</p>
+        <p>Use <code>kill</code> without a number in scripts, and give the program a moment to end. <code>Runtime.halt</code> in your own code
+            skips the shutdown hook, whatever its exit code is; use <code>Cmd.quit()</code>.</p>
         <p>If the program ended by itself and the terminal is broken, look at <code>main</code>. It must open the <code>Terminal</code> and
             the event loop in one <code>try</code> statement, the terminal first.</p>
     </chapter>
     <chapter title="It happens when an SSH connection breaks" id="connection-breaks">
-        <p>The program on the server restores its side there, but its last output cannot reach your window any more. Type <code>reset</code>
-            in your own shell after the connection is gone. Your work on the server is a different question:
+        <p>The last output of the program on the server cannot reach your window any more. Type <code>reset</code> in your own shell after the
+            connection is gone. Your work on the server is a different question:
             <a href="run-over-ssh-and-in-containers.topic" anchor="keep-running">keep a program running without the connection</a>.</p>
     </chapter>
     <seealso>

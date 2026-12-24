@@ -7,7 +7,7 @@
     <web-summary rel="summary"/>
     <section-starting-page>
         <title>Test and diagnose</title>
-        <description>Test your program without a terminal, and find the cause when it does not start or looks wrong.</description>
+        <description>Test your program without a terminal, find out why it does not start, and repair a broken terminal.</description>
         <spotlight>
             <a href="program-does-not-start.topic" type="tools" summary="Find your message, such as: file descriptor 0 is not a terminal.">The program does not start</a>
             <a href="terminal-is-broken.topic" type="settings" summary="Typed text is invisible, the cursor is gone, or the mouse prints characters.">The terminal is broken</a>

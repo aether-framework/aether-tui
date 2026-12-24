@@ -5,8 +5,8 @@
        id="screen-and-key-problems" title="Screen and key problems">
     <link-summary id="summary">Find out why a running terminal program freezes, ignores a key, stays empty, or draws shifted columns, and what corrects it.</link-summary>
     <web-summary rel="summary"/>
-    <p>Start from what you see. The program runs, but a part of it looks or reacts wrong. Each entry has a check that shows
-        whether it is your case.</p>
+    <p>Search the headings for what you see. If the program does not react at all, work that waits in <code>update</code> or
+        <code>render</code> is the usual cause.</p>
     <chapter title="The screen stays empty" id="screen-stays-empty">
         <p>Check that <code>render</code> draws in every state, also before the data is loaded. An empty list draws nothing, so draw a text
             such as "Loading".</p>
@@ -15,15 +15,18 @@
         <p>Some environments create a terminal without a size, and then nothing fits. <code>stty size</code> prints <code>0 0</code> there, and
             <code>stty rows 24 cols 80</code> sets one. The <a href="lay-out-a-screen.topic">layout of a screen</a> has more cases.</p>
     </chapter>
-    <chapter title="The screen stands still, and keys arrive late" id="screen-stands-still">
+    <chapter title="The program freezes, or keys arrive late" id="screen-stands-still">
         <p>Something waits in <code>update</code>, <code>handle</code>, or <code>render</code>. While it waits, no key is handled, Ctrl+C
             included. During that time, ask Java from a second window what the
             <tooltip term="event loop">event loop</tooltip> is doing:</p>
         <code-block lang="shell"><![CDATA[jcmd -l
 jcmd PID Thread.dump_to_file threads.txt
 grep -A 8 aether-event-loop threads.txt]]></code-block>
-        <p>Replace <code>PID</code> with the number from the first command. The lines under the thread name the method of your program that
-            waits. Move that work into <code>Cmd.run</code>:
+        <p>Replace <code>PID</code> with the number from the first command. Java writes the file into the folder where the program was started
+            and prints its full path; use that path in the last command.</p>
+        <p>To get out, type <code>kill PID</code> in the second window on Linux and macOS, or close the window on Windows. What was not saved is
+            lost.</p>
+        <p>The lines under the thread name the method of your program that waits. Move that work into <code>Cmd.run</code>:
             <a href="load-data-in-the-background.topic">load data in the background</a>.</p>
     </chapter>
     <chapter title="A result never arrives, or a spinner stands still" id="result-never-arrives">
@@ -31,8 +34,9 @@ grep -A 8 aether-event-loop threads.txt]]></code-block>
             program returns it. Search for calls whose result nobody uses. Return several effects together with
             <code>Cmd.batch</code>.</p>
         <p>If a clock stops after one step, it uses <code>Cmd.every</code>, which sends one message. Return it again when that message
-            arrives: <a href="update-the-screen-on-a-timer.topic">update the screen on a timer</a>. A spinner also needs every message that is
-            not yours in its <code>handle</code>.</p>
+            arrives: <a href="update-the-screen-on-a-timer.topic">update the screen on a timer</a>. </p>
+        <p>A spinner turns only if it gets its own messages. Pass each message that your <code>switch</code> does not know to
+            <code>spinner.handle</code>, and return its result from your <code>handle</code>.</p>
     </chapter>
     <chapter title="Letters are missing in a text field" id="letters-are-missing">
         <p>Type the letters of your own key bindings into the field. If exactly those are missing, or if they start an action, the view asks its
@@ -40,10 +44,10 @@ grep -A 8 aether-event-loop threads.txt]]></code-block>
             Ctrl can stay in front: <a href="bind-keys-to-actions.topic">bind keys to actions</a>.</p>
     </chapter>
     <chapter title="A key does nothing" id="key-does-nothing">
-        <p>Find out first whether it arrives. Write each message into a log file at the start of <code>update</code>, and press the key:
-            <a href="log-without-breaking-the-screen.topic">log without breaking the screen</a>.</p>
+        <p>Find out first whether it arrives. Write each message into a log file at the start of <code>update</code>, and press the key.</p>
         <list>
-            <li><p>No line appears: the terminal or the window system keeps the key, or a terminal cannot send it.</p></li>
+            <li><p>No line appears: the terminal or the window system keeps the key, or no terminal can send it. Try the key in another
+                terminal.</p></li>
             <li><p>Another key appears: Ctrl with <code>i</code> is Tab, and Ctrl with <code>m</code> is Enter.</p></li>
             <li><p>The right key appears: another view or widget takes it, or your code compares other modifiers.</p></li>
         </list>
@@ -52,7 +56,7 @@ grep -A 8 aether-event-loop threads.txt]]></code-block>
     </chapter>
     <chapter title="Ctrl+C does not end the program" id="ctrl-c-does-nothing">
         <p>While the program runs, Ctrl+C is a key press like any other. If no view reacts to it, nothing happens. To get out, end the program
-            from a second window with <code>kill PID</code>; the terminal is restored.</p>
+            from a second window: with <code>kill PID</code> on Linux and macOS. On Windows, close the window.</p>
         <p>Then bind it in every view that takes all keys, dialogs included: <a href="quit-a-program.topic">quit a program</a>.</p>
     </chapter>
     <chapter title="The list disappears when a dialog opens" id="list-disappears">
@@ -61,15 +65,15 @@ grep -A 8 aether-event-loop threads.txt]]></code-block>
             <a href="ask-a-question-in-a-dialog.topic">ask a question in a dialog</a>.</p>
     </chapter>
     <chapter title="Parts of the screen have another background" id="another-background">
-        <p>Widgets fill their own area with the background of the theme. Cells that nobody draws keep the color of the terminal. Fill the whole
-            screen at the start of <code>render</code>: <a href="choose-colors-and-a-theme.topic">choose colors and a theme</a>.</p>
+        <p>Widgets fill their own area with the background of the theme. Cells that nobody draws keep the color of the terminal. Call
+            <code>screen.fill</code> for the whole screen at the start of <code>render</code>: <a href="choose-colors-and-a-theme.topic">choose colors and a theme</a>.</p>
         <p>If all colors look wrong in one terminal only, it probably has fewer colors than the program uses. The library reports the number
             of colors and does not convert them.</p>
     </chapter>
-    <chapter title="Text from another place stands in the picture" id="foreign-text">
+    <chapter title="Printed text or a log line appears in the middle of the screen" id="foreign-text">
         <p>Something printed to the terminal while the program was drawing: <code>System.out</code>, <code>System.err</code>, a log line, or a
             child process. Change the size of the window. The program then draws everything again, and the foreign text is gone until the next
-            line is printed. Send that output to a file.</p>
+            line is printed. Send that output to a file: <a href="log-without-breaking-the-screen.topic">log without breaking the screen</a>.</p>
     </chapter>
     <chapter title="� appears in a text" id="replacement-character">
         <p>The text holds a tab, a line break, or another control character. The screen shows each of them as one � (<code>U+FFFD</code>). Split the text into

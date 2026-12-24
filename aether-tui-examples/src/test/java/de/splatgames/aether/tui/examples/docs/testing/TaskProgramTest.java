@@ -1,6 +1,11 @@
 package de.splatgames.aether.tui.examples.docs.testing;
 
 import de.splatgames.aether.tui.examples.docs.harness.ProgramRun;
+
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+// @start region="test-a-program-imports"
 import de.splatgames.aether.tui.view.ViewStack;
 import org.junit.jupiter.api.Test;
 
@@ -8,8 +13,7 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+// @end
 
 final class TaskProgramTest {
 

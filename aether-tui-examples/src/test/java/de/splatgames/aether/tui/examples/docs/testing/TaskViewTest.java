@@ -1,9 +1,11 @@
 package de.splatgames.aether.tui.examples.docs.testing;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+// @start region="test-a-view-imports"
 import de.splatgames.aether.tui.core.AetherContext;
 import de.splatgames.aether.tui.core.Cmd;
 import de.splatgames.aether.tui.core.Msg;
-import de.splatgames.aether.tui.examples.docs.harness.Screens;
 import de.splatgames.aether.tui.input.KeyEvent;
 import de.splatgames.aether.tui.input.KeyEvent.SpecialKeyType;
 import de.splatgames.aether.tui.input.Modifiers;
@@ -20,8 +22,8 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+// @end
 
 final class TaskViewTest {
 

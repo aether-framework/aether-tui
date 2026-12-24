@@ -8,7 +8,7 @@
     <p>Depend on <code>%widgets%</code> for a complete application: it brings the three other modules with it. All artifacts have the group
         <code>%group%</code>.</p>
     <table id="modules">
-        <tr><td>Artifact</td><td>Contains</td><td>Brings with it</td></tr>
+        <tr><td>Artifact</td><td>Contains</td><td>Depends directly on</td></tr>
         <tr><td><code>%terminal%</code></td><td><code>Terminal</code>, raw mode, size, color detection, reading and writing bytes</td><td>nothing</td></tr>
         <tr><td><code>%engine%</code></td><td><code>EventLoop</code>, <code>Program</code>, <code>Cmd</code>, key and mouse events, <code>ScreenBuffer</code>, styles, text width</td><td><code>%terminal%</code></td></tr>
         <tr><td><code>%api-module%</code></td><td><code>View</code>, <code>ViewStack</code>, <code>FocusRing</code>, <code>Keymap</code>, <code>Layout</code>, commands and their help</td><td><code>%engine%</code></td></tr>
@@ -29,7 +29,7 @@
             <tr><td>compiling and running your program</td><td>Java %java% or newer</td></tr>
             <tr><td>building the library from its sources</td><td>JDK %java% and Maven %maven% or newer</td></tr>
         </table>
-        <p>The library is made for the class path. It has no <code>module-info.java</code> and no automatic module name. The systems and processors
+        <p>The library is made for the class path. It has no <code>module-info.java</code> and sets no <code>Automatic-Module-Name</code>. The systems and processors
             are listed under <a href="platforms-and-terminals.topic"/>.</p>
     </chapter>
     <chapter title="What a new version can change" id="what-can-change">

@@ -1,3 +1,19 @@
+import de.splatgames.aether.tui.terminal.ColorDepth;
+import de.splatgames.aether.tui.terminal.RawByteChannel;
+import de.splatgames.aether.tui.terminal.RawModeHandle;
+import de.splatgames.aether.tui.terminal.Terminal;
+import de.splatgames.aether.tui.terminal.TerminalCapabilities;
+import de.splatgames.aether.tui.terminal.TerminalSize;
+
+import java.io.ByteArrayOutputStream;
+import java.nio.ByteBuffer;
+import java.nio.channels.ClosedChannelException;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+
+/** A terminal in memory: a test types into it and reads what the program wrote. */
 public final class MemoryTerminal implements Terminal, RawByteChannel {
 
     private static final byte[] END = new byte[0];

@@ -20,7 +20,6 @@ public final class Screens {
     private Screens() {
     }
 
-    // @start region="harness-draw"
     /** Draws once, without an event loop, and returns the screen as text. */
     public static String draw(int columns, int rows, Consumer<ScreenBuffer> drawing) {
         var capabilities = new TerminalCapabilities(ColorDepth.TRUE_COLOR);
@@ -37,7 +36,6 @@ public final class Screens {
                 .collect(Collectors.joining("\n"))
                 .stripTrailing() + "\n";
     }
-    // @end
 
     /** Reads a file below {@code docs} in the test resources, such as {@code start/first-screen.txt}. */
     public static String expected(String path) throws IOException {

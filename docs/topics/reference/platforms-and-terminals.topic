@@ -8,15 +8,17 @@
     <p>%product% runs on Java %java% or newer, on Linux, macOS, and Windows, for the processors in this table. On every other combination,
         <code>Terminal.open()</code> throws an <code>UnsupportedOperationException</code>.</p>
     <table id="operating-systems">
-        <tr><td>System</td><td>Processor (<code>os.arch</code>)</td><td>Interface</td><td>Interactive check by hand</td></tr>
-        <tr><td>Linux</td><td><code>amd64</code>, <code>aarch64</code></td><td><code>termios</code></td><td>yes, in real terminals</td></tr>
-        <tr><td>macOS</td><td><code>aarch64</code>, <code>x86_64</code></td><td><code>termios</code></td><td>no</td></tr>
-        <tr><td>Windows</td><td><code>amd64</code></td><td>Win32 console</td><td>no</td></tr>
+        <tr><td>System</td><td>Processor (<code>os.arch</code>)</td><td>Interactive check by hand</td></tr>
+        <tr><td>Linux</td><td><code>amd64</code>, <code>aarch64</code></td><td>yes, in real terminals</td></tr>
+        <tr><td>macOS</td><td><code>aarch64</code>, <code>x86_64</code></td><td>no</td></tr>
+        <tr><td>Windows</td><td><code>amd64</code></td><td>no</td></tr>
     </table>
     <p>Windows on Arm is not supported. Commands, tests without a terminal, and drawing into a <code>ScreenBuffer</code> need no native access
         and work wherever Java %java% runs.</p>
     <chapter title="What has been tested" id="what-has-been-tested">
-        <p>The automated tests run on Linux, Windows, and macOS for each change. On each system they call its own functions for the terminal. Interactive use
+        <p>The automated tests run on Linux, Windows, and macOS for each change. On each system they call its own functions for the terminal. They run on one kind of processor per system, so they
+            do not cover each processor of the table.</p>
+        <p>Interactive use
             has been checked by hand on Linux only. In the terminal windows of macOS and Windows, that has not been done for version
             %version%.</p>
         <p>The tests on Linux run on Ubuntu, which uses <code>glibc</code>. Distributions with another C library, such as Alpine, are not part of
@@ -36,7 +38,8 @@
         </table>
         <p>Newer keyboard protocols, such as the one of kitty, and reports about the focus of the window are not decoded. Key combinations that
             only they can express do not arrive.</p>
-        <p>On Windows, the console must accept virtual terminal output. The library turns it on, together with UTF-8, and puts the
+        <p>On Windows, the console must accept virtual terminal output, as Windows Terminal does. <code>Terminal.open()</code> refuses any other with
+            <code>the console does not support virtual terminal output</code>. The library turns the output mode on, together with UTF-8, and puts the
             old settings back when the terminal is closed.</p>
     </chapter>
     <chapter title="Color detection" id="color-detection">

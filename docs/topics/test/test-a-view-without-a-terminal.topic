@@ -8,16 +8,27 @@
     <p>Put the view on a <a href="%api%/de/splatgames/aether/tui/view/ViewStack.html"><code>ViewStack</code></a>, send it key presses, and compare what it draws with text. The test needs no
         terminal and also runs on a build server. This one moves down, presses Space, and compares three rows:</p>
     <code-block lang="java" src="regions/test-a-view-key.java"/>
+    <p>The code is the body of a class <code>TaskViewTest</code> in <path>src/test/java</path>. It needs JUnit (see the last chapter), the
+        class <code>Screens</code> from the next chapter, and the view. Put all of them into the same package. These imports belong to the tests
+        of a view:</p>
+    <code-block lang="java" src="regions/test-a-view-imports.java" collapsible="true" collapsed-title="Imports of TaskViewTest.java"/>
     <p><code>update</code> returns an <tooltip term="effect">effect</tooltip>, which only an event loop carries out. The
-        test has none, so <code>send</code> drops it on purpose. <code>TaskView</code> loads its titles and marks one as done with Space. The message <code>Loaded</code> takes the place of the real file.</p>
+        test has none, so <code>send</code> drops it on purpose. <code>TaskView</code> normally loads the titles from its source. The test sends the message
+        <code>Loaded</code> itself, so it needs no file.</p>
     <code-block lang="java" src="regions/test-a-view-the-view.java" collapsible="true" collapsed-title="TaskView.java, the view under test"/>
     <chapter title="Turn the screen into text" id="turn-the-screen-into-text">
-        <p>The library has no test kit. These two methods are enough; put them into a class <code>Screens</code> in your test sources:</p>
-        <code-block lang="java" src="regions/harness-draw.java"/>
+        <p>The library has no test kit. This class is enough; copy it into your test sources:</p>
+        <code-block lang="java" src="regions/test-a-view-screens.java" collapsible="true" collapsed-title="Screens.java"/>
         <p>A view asks <code>AetherContext.current()</code> for the theme while it draws. The event loop provides that context, and in a
             test <code>context.run</code> does. Without it, <code>render</code> throws an <code>IllegalStateException</code> with the
             message <code>no AetherContext is bound to the current thread</code>.</p>
-        <p>The packages of all classes are listed under <a href="packages-for-imports.topic"/>.</p>
+    </chapter>
+    <chapter title="Test a program without views" id="test-a-program-without-views">
+        <p>A class that implements <code>Program</code> itself needs no <code>ViewStack</code>. Call its <code>update</code>, and draw with its
+            <code>render</code>. This file tests <a href="run-your-first-program.topic">the first program</a>, whose class <code>Tasks</code> has
+            no package, so the test and <code>Screens</code> have none either:</p>
+        <code-block lang="java" src="regions/test-a-view-program.java"/>
+        <p>Run <code>mvn test</code>. The test passes, and with <code>[ ]</code> in place of <code>[x]</code> it fails and prints the screen.</p>
     </chapter>
     <chapter title="Check the effects of the view" id="check-effects">
         <p>An effect is a value, so a test can look at it. Quitting is a <code>Cmd.Quit</code>. Background work is a <code>Cmd.Run</code>,
@@ -33,7 +44,7 @@
             view fail:</p>
         <code-block lang="java" src="regions/test-a-view-small.java"/>
         <p>The size in <code>draw</code> decides what <code>render</code> sees. A view that remembers the size from a
-            <code>ResizeEvent</code> also needs that message. Its order is columns, then rows.</p>
+            <code>ResizeEvent</code> also needs that message. <code>new ResizeEvent(24, 3)</code> means 24 columns and 3 rows.</p>
     </chapter>
     <chapter title="Check colors and bold text" id="check-colors">
         <p>The text of a screen has no colors. Draw into a <a href="%api%/de/splatgames/aether/tui/render/ScreenBuffer.html"><code>ScreenBuffer</code></a> of your own and ask one cell for its style:</p>

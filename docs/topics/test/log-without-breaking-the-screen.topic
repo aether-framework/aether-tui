@@ -5,11 +5,11 @@
        id="log-without-breaking-the-screen" title="Log without breaking the screen">
     <link-summary id="summary">Write log lines and printed text of a terminal program to a file, read them in a second window, and attach a debugger.</link-summary>
     <web-summary rel="summary"/>
-    <p>Send the log to a file before you open the terminal, and read it in a second window. A line that is printed while the program
-        runs lands in the middle of the screen.</p>
+    <p>Send the log to a file before you open the terminal, and read it in a second window. A line from
+        <code>System.out.println</code> or from a logger lands in the middle of the screen.</p>
     <p>This <code>main</code> gives <code>java.util.logging</code> a file and removes its console output:</p>
     <code-block lang="java" src="regions/log-to-a-file-main.java"/>
-    <p>The program is called <code>LoggedTasks</code> here. With another logging library, configure a file and no console in the same way.
+    <p>Put your own program in the place of <code>LoggedTasks</code>. With another logging library, configure a file and no console in the same way.
         A second program that runs at the same time in the same folder writes to <path>tasks.log.1</path>.</p>
     <chapter title="Why printed text stays on the screen" id="why-printed-text-stays">
         <p>The event loop remembers what it drew and writes only the cells that changed. It does not know about text from
@@ -19,7 +19,9 @@
             readable in the shell, because the screen from before the start is back by then.</p>
     </chapter>
     <chapter title="Log a failure and show it" id="log-a-failure">
-        <p>A failure in the background does not end the program. Show a short sentence on the screen, and put the exception into the log:</p>
+        <p>A failure in the background does not end the program. Show a short sentence on the screen, and put the exception into the log. This is a part of
+            <code>LoggedTasks</code>; <code>Loaded</code> and <code>Failed</code> are its own messages, and <code>render</code> draws the text in
+            <code>status</code>:</p>
         <code-block lang="java" src="regions/log-to-a-file-failure.java"/>
         <p>Without that log line nobody learns the reason. An exception in <code>update</code> or <code>render</code> is different: it ends
             the program. <code>run</code> throws it, and the stack trace appears in the shell after the terminal is restored.</p>
@@ -31,7 +33,7 @@
                 <code-block lang="shell">tail -f tasks.log</code-block>
             </tab>
             <tab title="Windows" group-key="windows">
-                <code-block lang="shell">Get-Content tasks.log -Wait</code-block>
+                <code-block lang="shell">Get-Content tasks.log -Wait -Encoding utf8</code-block>
             </tab>
         </tabs>
         <p>To check the setup, start the program without a file <path>tasks.txt</path>. The screen shows the short sentence, and the log shows
@@ -43,6 +45,7 @@
         <p>A library that prints to standard output needs a change in the program, because standard output must stay a terminal. Replace the
             Java streams while the event loop runs:</p>
         <code-block lang="java" src="regions/log-to-a-file-print.java"/>
+        <p>In <code>main</code>, call <code>runQuietly(loop, program, Path.of("tasks.out"))</code> in place of <code>loop.run(program)</code>.</p>
         <p>The event loop does not write through <code>System.out</code>, so the screen is not affected. Output of a child process or of
             native code does not pass through these streams either. Redirect a child process with <code>ProcessBuilder</code>.</p>
     </chapter>
