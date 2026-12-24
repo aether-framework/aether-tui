@@ -3,6 +3,8 @@ package de.splatgames.aether.tui.examples.docs.quit;
 import de.splatgames.aether.tui.examples.docs.harness.ProgramRun;
 import de.splatgames.aether.tui.examples.docs.harness.Screens;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -17,7 +19,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 final class QuitTest {
 
@@ -61,8 +62,8 @@ final class QuitTest {
     }
 
     @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = "Windows has no POSIX permissions")
     void aPrivateFileStaysPrivateAndALinkStaysALink(@TempDir Path folder) throws IOException {
-        assumeTrue(folder.getFileSystem().supportedFileAttributeViews().contains("posix"));
         Path file = Files.write(folder.resolve("real.txt"), List.of("Buy milk"));
         Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-------"));
         Path link = Files.createSymbolicLink(folder.resolve("tasks.txt"), file);
