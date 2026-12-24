@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -44,6 +45,17 @@ final class PostTest {
             watcher.interrupt();
             watcher.join();
         }
+    }
+
+    @Test
+    void aFailedWatcherStaysVisibleAfterTheLoad(@TempDir Path folder) throws Exception {
+        Path file = Files.write(folder.resolve("tasks.txt"), List.of("Buy milk"));
+        WatchTasks program = new WatchTasks(file);
+        program.init();
+        program.update(new WatchTasks.WatchFailed(new IOException("no watch")));
+        program.update(new WatchTasks.Loaded(1, List.of("Buy milk")));
+        assertEquals("Tasks: 1 (not watched: java.io.IOException: no watch)\n[ ] Buy milk\n",
+                Screens.draw(60, 3, program::render));
     }
 
     @Test

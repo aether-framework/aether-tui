@@ -28,6 +28,7 @@
     <chapter title="Show a failure of your thread" id="show-a-failure">
         <p>A failure in your own thread does not reach the event loop. Catch it and post it as a message, as the watcher does, or the screen shows old
             data and nobody knows why.</p>
+        <p>Keep this failure in a field of its own. In a field that <code>Loaded</code> also sets, the next result would hide it.</p>
     </chapter>
     <chapter title="Limit what can wait in the queue" id="limit-the-queue">
         <p>The queue has no limit. A thread that posts faster than <code>update</code> works makes it grow until the memory is used up.</p>

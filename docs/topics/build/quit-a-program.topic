@@ -18,7 +18,7 @@
     <chapter title="Save before the program ends" id="save-before-the-end">
         <p>The program only remembers the answer in the field <code>save</code>. The file is written in <code>main</code>, after <code>run</code> has returned:</p>
         <code-block lang="java" src="regions/quit-a-program-main.java"/>
-        <p>The tasks go into a second file in the same folder, which then takes the place of the old one. If the process ends in the middle of the write, the old file is still complete.</p>
+        <p>The tasks go into a second file in the same folder, which then takes the place of the old one. If the process ends in the middle of the write, the old file is still complete. An unfinished <path>tasks.txt.new</path> can stay behind, and the next save overwrites it.</p>
         <p>The session is over at this point, so the event loop interrupts nothing here. A closed terminal window or a <code>kill</code> can. The JVM then ends before these lines or in the middle of them, and unsaved changes are lost.</p>
         <p>An effect is no place for this last save. Effects returned after <code>Cmd.quit()</code> in a batch are skipped, and work that is still running is interrupted.</p>
         <warning><p>Save only data that was loaded completely. If the user quits while the file is still loading, the list is empty, and saving it

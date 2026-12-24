@@ -33,6 +33,7 @@ public final class WatchTasks implements Program {
     private final Path file;
     private List<String> titles = List.of();
     private String status = "Loading";
+    private String watchProblem = "";
     private int lastRequest;
 
     WatchTasks(Path file) {
@@ -71,7 +72,7 @@ public final class WatchTasks implements Program {
                 yield Cmd.none();
             }
             case WatchFailed(Exception cause) -> {
-                status = "Problem: " + cause;
+                watchProblem = " (not watched: " + cause + ")";
                 yield Cmd.none();
             }
             case Msg.Input(KeyEvent.CharKey(int key, Modifiers modifiers))
@@ -82,7 +83,7 @@ public final class WatchTasks implements Program {
 
     @Override
     public void render(ScreenBuffer screen) {
-        screen.putString(0, 0, status, Style.DEFAULT.withBold(true));
+        screen.putString(0, 0, status + watchProblem, Style.DEFAULT.withBold(true));
         for (int row = 0; row < titles.size(); row++) {
             screen.putString(0, row + 1, "[ ] " + titles.get(row), Style.DEFAULT);
         }
