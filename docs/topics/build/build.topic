@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="build" title="Build an application">
+    <link-summary id="summary">Find the task you want to solve: keep the screen alive while work runs, ask a question, switch screens, show a list, or quit cleanly.</link-summary>
+    <web-summary rel="summary"/>
+    <section-starting-page>
+        <title>Build an application</title>
+        <description>Build a program that keeps reacting to keys, shows more than one screen, and gives the terminal back.</description>
+        <spotlight>
+            <a href="how-the-event-loop-works.topic" type="learn" summary="Who calls your code, when the screen is drawn, and why it must not wait.">How the event loop runs your program</a>
+            <a href="ask-a-question-in-a-dialog.topic" type="start" summary="Ask before something is deleted, and get the answer back.">Ask a question in a dialog</a>
+        </spotlight>
+        <primary>
+            <title>Something takes time</title>
+            <a href="load-data-in-the-background.topic" summary="Read a file or call a server while the keys still work."/>
+            <a href="update-the-screen-on-a-timer.topic" summary="A clock, a refresh, or a message that disappears."/>
+            <a href="send-messages-from-another-thread.topic" summary="A file watcher or a connection updates the screen."/>
+        </primary>
+        <secondary>
+            <title>The program ends</title>
+            <a href="quit-a-program.topic" summary="Ctrl+C, unsaved changes, exit codes, and an editor in between."/>
+            <a href="how-the-terminal-is-restored.topic" summary="What a crash, a signal, or a kill leaves in the shell."/>
+        </secondary>
+        <misc>
+            <links narrow="true">
+                <group>
+                    <title>Screens and keys</title>
+                    <a href="views-and-the-stack.topic" summary="Which view gets a key, and what is drawn."/>
+                    <a href="switch-between-screens.topic" summary="Open a settings page and come back."/>
+                    <a href="bind-keys-to-actions.topic" summary="Ctrl+S, and letters beside a text field."/>
+                    <a href="lay-out-a-screen.topic" summary="Header, body, footer, and small windows."/>
+                </group>
+                <group>
+                    <title>Lists and widgets</title>
+                    <a href="show-a-list.topic" summary="Let somebody pick an item."/>
+                    <a href="show-a-table.topic" summary="Name, size, and date side by side."/>
+                    <a href="write-your-own-widget.topic" summary="A checkbox, for example."/>
+                </group>
+            </links>
+        </misc>
+    </section-starting-page>
+</topic>
