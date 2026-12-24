@@ -63,8 +63,8 @@ java --enable-native-access=ALL-UNNAMED `
         <p>In <code>build</code>, also set <code>finalName</code> to <code>tasks</code> for a short file name. After
             <code>mvn package</code>, this is all it takes:</p>
         <code-block lang="shell">java -jar target/tasks.jar</code-block>
-        <p>The jar looks for <path>lib</path> in its own folder. Copy both together, or the start fails with
-            <code>Could not find or load main class Tasks</code>.</p>
+        <p>The jar looks for <path>lib</path> in its own folder. Copy both together, or the start fails with a
+            <code>NoClassDefFoundError</code> that names a class of <code>de/splatgames/aether/tui</code>.</p>
         <p>With Gradle, the plugin <code>application</code> writes a start script for each system. The script contains the option from
             <code>applicationDefaultJvmArgs</code>:</p>
         <code-block lang="kotlin"><![CDATA[application {

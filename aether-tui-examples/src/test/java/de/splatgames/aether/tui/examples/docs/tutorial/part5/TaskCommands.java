@@ -43,8 +43,13 @@ public final class TaskCommands {
         return registry;
     }
 
-    private Cmd add(CommandContext context) {
-        tasks.add(String.join(" ", context.args().values(TITLE)));
+    private Cmd add(CommandContext context) throws CommandException {
+        String title = String.join(" ", context.args().values(TITLE));
+        if (title.isBlank()) {
+            throw new CommandException(
+                    "the title is empty", context.args().path());
+        }
+        tasks.add(title);
         answer.accept("Added task " + tasks.all().size());
         return Cmd.none();
     }

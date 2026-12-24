@@ -33,7 +33,8 @@
             <a href="https://github.com/aether-framework/aether-tui/blob/main/SECURITY.md">repository</a> and verify the file:</p>
         <code-block lang="shell" ignore-vars="false"><![CDATA[gpg --import KEYS
 gpg --verify %widgets%-%version%.jar.asc %widgets%-%version%.jar]]></code-block>
-        <p>Compare the fingerprint that <code>gpg</code> prints with the one in <path>SECURITY.md</path>.</p>
+        <p>Whoever replaces the files can replace <path>KEYS</path> too. Compare the fingerprint that <code>gpg</code> prints with a source outside the
+            repository, such as the key on <code>keyserver.ubuntu.com</code>. <path>SECURITY.md</path> shows the command.</p>
     </chapter>
     <seealso>
         <category ref="next">

@@ -19,7 +19,8 @@
         <code-block lang="java" src="regions/tutorial-4-task.java"/>
         <p>The new class <path>TaskFile.java</path> reads and writes all lines:</p>
         <code-block lang="java" src="regions/tutorial-4-file.java"/>
-        <p>If writing fails halfway, <path>tasks.txt</path> is still the old, complete file.</p>
+        <p>If the program ends while it writes, <path>tasks.txt</path> is still the old, complete file. A <path>tasks.txt.new</path> can be left over, and only
+            the next save replaces it.</p>
     </chapter>
     <chapter title="Remember whether the tasks are loaded" id="loaded">
         <p>An empty list can mean two things: there are no tasks, or they are not there yet. In <code>TaskList</code>, replace the constructor with
@@ -50,7 +51,7 @@
         <code-block lang="java" src="regions/tutorial-4-submit.java"/>
         <p>The text stays in the field, and the last row says why. Press Enter again after the load. If the file cannot be read, the row names the
             reason. Nothing can be added then, and the file is not overwritten.</p>
-        <p>The new <code>render</code> draws the spinner in place of the list, and the notice in place of the keys:</p>
+        <p>Replace <code>render</code> and <code>hint</code>. The spinner is drawn in place of the list, and the notice in place of the keys:</p>
         <code-block lang="java" src="regions/tutorial-4-render.java"/>
     </chapter>
     <chapter title="Try it" id="try-it">

@@ -55,6 +55,12 @@ final class CommandsTest {
         assertEquals(2, shell("done", "7"));
         assertEquals("Error: there is no task 7\n", text(err));
         assertEquals("", text(out));
+        assertEquals(2, shell("add", ""));
+        assertEquals("Error: the title is empty\n", text(err));
+        assertEquals(2, shell("a\u001b[2Jb\nc".repeat(90)));
+        assertEquals("Error: ".length() + 200 + 1, text(err).length());
+        assertFalse(text(err).contains("\u001b"));
+        assertEquals(1, text(err).lines().count());
         assertEquals(2, shell("remove"));
         assertEquals("Error: unknown command 'remove'\n", text(err));
         assertFalse(Files.exists(folder.resolve("tasks.txt")));
@@ -75,6 +81,12 @@ final class CommandsTest {
             run.await(shown -> shown.contains("+ /done 7") && shown.contains("Error: there is no task 7"), "an error");
             run.type("\u0015/list\r");
             run.await("2 of 3 tasks are open");
+            run.type("/add don't forget\r");
+            run.await("Error: unterminated quote");
+            run.type("\u0015/add \"don't forget\"\r");
+            run.await("[ ] don't forget");
+            run.type("/add -- -x\r");
+            run.await("[ ] -x");
         }
     }
 }

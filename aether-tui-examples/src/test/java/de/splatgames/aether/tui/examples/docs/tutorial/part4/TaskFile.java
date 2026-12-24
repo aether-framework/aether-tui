@@ -26,11 +26,11 @@ public final class TaskFile {
                 .toList();
     }
 
-    /** Writes a second file and then renames it: no half file is left. */
+    /** Writes a second file, which then takes the place of the first. */
     public void write(List<Task> tasks) throws IOException {
         Path next = path.resolveSibling(path.getFileName() + ".new");
         Files.write(next, tasks.stream().map(Task::line).toList());
-        Files.move(next, path, StandardCopyOption.REPLACE_EXISTING);
+        Files.move(next, path, StandardCopyOption.ATOMIC_MOVE);
     }
 }
 // @end

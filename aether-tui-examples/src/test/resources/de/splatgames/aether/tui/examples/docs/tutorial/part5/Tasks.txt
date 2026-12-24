@@ -14,12 +14,18 @@ public final class Tasks {
     private Tasks() {
     }
 
-    public static void main(String[] args) throws IOException {
+    public static void main(String[] args) {
         TaskFile file = new TaskFile(Path.of("tasks.txt"));
-        if (args.length > 0) {
-            System.exit(runCommand(file, List.of(args), System.out, System.err));
+        try {
+            if (args.length > 0) {
+                System.exit(runCommand(
+                        file, List.of(args), System.out, System.err));
+            }
+            runScreen(file);
+        } catch (IOException e) {
+            report(System.err, e.toString());
+            System.exit(1);
         }
-        runScreen(file);
     }
 
     static int runCommand(TaskFile file, List<String> args,
@@ -31,13 +37,19 @@ public final class Tasks {
             Cmd ignored = TaskCommands.create(tasks, out::println)
                     .execute(args, out, err);
         } catch (CommandException e) {
-            err.println("Error: " + e.getMessage());
+            report(err, e.getMessage());
             return 2;
         }
         if (tasks.isChanged()) {
             file.write(tasks.all());
         }
         return 0;
+    }
+
+    /** Prints one line of plain text with at most 200 characters. */
+    private static void report(PrintStream err, String message) {
+        String line = message.replaceAll("[\\p{C}\\p{Zl}\\p{Zp}]", " ");
+        err.println("Error: " + line.substring(0, Math.min(200, line.length())));
     }
 
     private static void runScreen(TaskFile file) throws IOException {

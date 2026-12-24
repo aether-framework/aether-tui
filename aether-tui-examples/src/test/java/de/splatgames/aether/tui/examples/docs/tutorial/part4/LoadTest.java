@@ -69,7 +69,7 @@ final class LoadTest {
             run.type("\tBuy bread\r");
             run.await(shown -> shown.contains("+ Buy bread") && shown.contains("Still loading"), "the notice");
             slowDisk.countDown();
-            run.await("[x] Buy milk");
+            run.await(shown -> shown.contains("[x] Buy milk") && !shown.contains("Still loading"), "the tasks");
             run.type("\t");
             run.await("Space: done");
             assertFalse(tasks.isChanged());

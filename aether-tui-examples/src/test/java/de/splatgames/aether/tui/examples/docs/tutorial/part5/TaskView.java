@@ -91,6 +91,7 @@ public final class TaskView implements View {
             case Msg.Input(InputEvent event) -> focus.dispatch(event);
             case Loaded(List<Task> read) -> {
                 spinner.stop();
+                status = "";
                 tasks.load(read);
                 list.setItems(tasks.all());
                 yield DispatchResult.consumed();

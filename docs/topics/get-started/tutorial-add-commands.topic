@@ -18,6 +18,8 @@
         <code-block lang="java" src="regions/tutorial-5-commands.java"/>
         <p><code>TITLE</code> takes all remaining words, so a title needs no quotes. <code>NUMBER</code> takes one word and turns it into a number.
             The handler reads both with the same constants.</p>
+        <p>Two titles need care. In the text field, put one with an apostrophe into double quotes. Before a word that starts with
+            <code>-</code>, write <code>--</code>.</p>
         <p>A handler does not know where its answer appears, so it passes the text to <code>answer</code>. The other two handlers and a
             brace complete the class:</p>
         <code-block lang="java" src="regions/tutorial-5-done-list.java"/>
@@ -30,7 +32,10 @@
         <code-block lang="java" src="regions/tutorial-5-main.java"/>
         <p><code>execute</code> also gives both streams to the handlers. These use <code>answer</code> instead, because it works in the program
             too.</p>
-        <p>The exit code tells a script whether the command was understood: 0 for yes, and 2 for no. The library does not set one itself.</p>
+        <p>The exit code tells a script what happened. It is 0 if the command did its work, 2 if the command was wrong, and 1 if the
+            file cannot be read or written. The library does not set one itself.</p>
+        <p><code>report</code> replaces control characters and limits the length, because this text goes to the shell and not through the
+            screen. <a href="show-text-you-do-not-trust.topic" anchor="outside-the-screen">Show text you do not trust</a> has a class for it.</p>
     </chapter>
     <chapter title="Run them in the text field" id="field">
         <p>The view gets the same commands with another place for the answer, the last row. Add a field <code>commands</code> of the type
