@@ -1,6 +1,14 @@
 term	type	page
-effect	core.Cmd	run-your-first-program.topic
-event loop	core.EventLoop	run-your-first-program.topic
-message	core.Msg	run-your-first-program.topic
-program	core.Program	run-your-first-program.topic
+command	command.Command	run-your-first-program.topic
+dialog	view.ViewStack	run-your-first-program.topic
+effect	core.Cmd	how-the-event-loop-works.topic
+event loop	core.EventLoop	how-the-event-loop-works.topic
+focus	view.FocusRing	run-your-first-program.topic
+key binding	view.KeyBinding	bind-keys-to-actions.topic
+message	core.Msg	how-the-event-loop-works.topic
+program	core.Program	how-the-event-loop-works.topic
 raw mode	terminal.RawModeHandle	run-your-first-program.topic
+region	view.Region	run-your-first-program.topic
+view	view.View	run-your-first-program.topic
+view stack	view.ViewStack	run-your-first-program.topic
+widget	widgets.ListWidget	run-your-first-program.topic

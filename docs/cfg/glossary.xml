@@ -1,9 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE terms SYSTEM "https://resources.jetbrains.com/writerside/1.0/glossary.dtd">
 <terms>
+    <term name="command">A named action with options, run from the shell or typed into the program.</term>
+    <term name="dialog">A view on top of another one that takes all input until it closes.</term>
     <term name="effect">Something the event loop does for your program: work in the background, a timer, or quitting. In code it is a Cmd.</term>
     <term name="event loop">The part that reads keys, calls your program on one thread, and writes the changed part of the screen.</term>
+    <term name="focus">The mark for the one part of a view that receives the keys, such as one of two text fields.</term>
+    <term name="key binding">A key together with the action it starts and a short description for the user.</term>
     <term name="message">What your program receives in its update method: a key press, a new window size, a timer, or a result.</term>
     <term name="program">Your object that holds the state, reacts to messages, and draws the screen.</term>
     <term name="raw mode">The state of a terminal in which every key reaches the program at once, without echo and without line editing.</term>
+    <term name="region">A rectangle of the screen, given by its corner, its width, and its height.</term>
+    <term name="view">One layer of an application, with its own drawing and its own keys.</term>
+    <term name="view stack">The pile of open views. The top one receives input first, and all visible ones are drawn from the bottom up.</term>
+    <term name="widget">A ready-made part of a screen, such as a list, a table, or a text field.</term>
 </terms>
