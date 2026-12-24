@@ -19,10 +19,12 @@
     </chapter>
     <chapter title="The program is frozen and does not end" id="frozen">
         <p>While the program runs, Ctrl+C is a key press like any other, and a program that waits for something does not handle it. Open a
-            second window. On Linux and macOS, find the number of the process and end it:</p>
+            second window; if the program runs on a server, connect to that server there. On Linux and macOS, find the number of the process and end it:</p>
         <code-block lang="shell"><![CDATA[jcmd -l
 kill PID]]></code-block>
-        <p>Replace <code>PID</code> with the number in front of your main class. <code>kill</code> lets Java shut down, and a shutdown hook
+        <p>Replace <code>PID</code> with the number in front of your main class. If <code>jcmd</code> is missing, <code>ps -ef | grep java</code>
+            shows the number in the second column.</p>
+        <p><code>kill</code> lets Java shut down, and a shutdown hook
             resets the terminal. What was not saved is lost. On Windows, close the window of the program.</p>
         <p>Use <code>kill -9 PID</code> only if the process is still there after some seconds, and then type <code>reset</code> in the first
             window. Why the program froze is a question for <a href="screen-and-key-problems.topic" anchor="screen-stands-still">Screen and key
@@ -69,7 +71,8 @@ kill PID]]></code-block>
             the event loop in one <code>try</code> statement, the terminal first.</p>
     </chapter>
     <chapter title="It happens when an SSH connection breaks" id="connection-breaks">
-        <p>The last output of the program on the server cannot reach your window any more. Type <code>reset</code> in your own shell after the
+        <p>The last output of the program on the server cannot reach your window any more. If the window still hangs, press Enter and
+            type <code>~.</code>, which usually ends <code>ssh</code>. Type <code>reset</code> in your own shell after the
             connection is gone. Your work on the server is a different question:
             <a href="run-over-ssh-and-in-containers.topic" anchor="keep-running">keep a program running without the connection</a>.</p>
     </chapter>

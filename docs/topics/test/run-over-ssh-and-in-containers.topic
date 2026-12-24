@@ -57,6 +57,7 @@ ENTRYPOINT ["java", "--enable-native-access=ALL-UNNAMED", \
         <p>tmux keeps some keys for itself: Ctrl+B is its command key by default. It also waits after Escape on its own. If Escape reacts late in
             tmux only, your version is probably older than 3.5, which waits longer. Shorten the time in <path>~/.tmux.conf</path>:</p>
         <code-block lang="shell">set -sg escape-time 10</code-block>
+        <p>A running tmux reads the file again after <code>tmux source-file ~/.tmux.conf</code>.</p>
         <p>If arrow keys act as Escape in tmux over a slow connection, set a higher number there instead, such as 200.</p>
     </chapter>
     <chapter title="Without a terminal: cron, services, build servers" id="without-a-terminal">

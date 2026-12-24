@@ -66,6 +66,7 @@ test -t 1; echo "output: $?"]]></code-block>
             <code>--illegal-native-access=deny</code> without a permission. Look for it in the start command and in the variables that Java
             reads:</p>
         <code-block lang="shell"><![CDATA[echo "$JAVA_TOOL_OPTIONS $JDK_JAVA_OPTIONS"]]></code-block>
+        <p>In PowerShell, write <code>$env:JAVA_TOOL_OPTIONS</code> and <code>$env:JDK_JAVA_OPTIONS</code> instead.</p>
         <p>Add <code>--enable-native-access=ALL-UNNAMED</code>. It grants native access to the whole class path, not only to
             %product%.</p>
     </chapter>
