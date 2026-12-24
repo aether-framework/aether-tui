@@ -11,6 +11,8 @@
     <p><code>TasksCli.run</code> is the <a href="run-commands-from-the-shell.topic">part for the shell</a>. The other way loads the same file and starts the event loop with a view:</p>
     <code-block lang="java" src="regions/add-an-interactive-mode-screen.java"/>
     <p><code>TasksView</code> is the view from <a href="run-typed-commands.topic"/>. Any other view or program works in its place.</p>
+    <p>The screen calls the operating system, so the script that starts your tool passes <code>--enable-native-access=ALL-UNNAMED</code> to
+        Java. The commands alone do not need it. All ways to start are in <a href="start-a-program.topic"/>.</p>
     <chapter title="When there is no terminal" id="no-terminal">
         <p>In a pipe, in a scheduled job, or on a build server, <code>Terminal.open()</code> throws an <code>IOException</code>. Only this call
             stands in the <code>try</code> block, so an error while the program runs is not reported as a missing terminal.</p>
