@@ -1,3 +1,18 @@
+import de.splatgames.aether.tui.core.AetherContext;
+import de.splatgames.aether.tui.core.Cmd;
+import de.splatgames.aether.tui.core.Msg;
+import de.splatgames.aether.tui.input.KeyEvent;
+import de.splatgames.aether.tui.input.KeyEvent.SpecialKeyType;
+import de.splatgames.aether.tui.input.Modifiers;
+import de.splatgames.aether.tui.render.Cell;
+import de.splatgames.aether.tui.render.ScreenBuffer;
+import de.splatgames.aether.tui.render.Style;
+import de.splatgames.aether.tui.render.TextWidth;
+import de.splatgames.aether.tui.view.DispatchResult;
+import de.splatgames.aether.tui.view.Layout;
+import de.splatgames.aether.tui.view.View;
+import de.splatgames.aether.tui.view.ViewContext;
+
 public final class ConfirmDialog implements View {
 
     private static final KeyEvent Y = new KeyEvent.CharKey('y', Modifiers.NONE);

@@ -1,5 +1,6 @@
 package de.splatgames.aether.tui.examples.docs.tutorial.part5;
 
+// @start region="tutorial-5-test"
 import de.splatgames.aether.tui.core.Msg;
 import de.splatgames.aether.tui.input.KeyEvent;
 import de.splatgames.aether.tui.input.KeyEvent.SpecialKeyType;
@@ -11,7 +12,6 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-// @start region="tutorial-5-test"
 final class TaskViewTest {
 
     private final TaskList tasks = new TaskList();

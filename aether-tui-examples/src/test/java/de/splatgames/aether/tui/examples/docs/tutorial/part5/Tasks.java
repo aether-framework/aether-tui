@@ -1,5 +1,6 @@
 package de.splatgames.aether.tui.examples.docs.tutorial.part5;
 
+// @start region="tutorial-5-main"
 import de.splatgames.aether.tui.command.CommandException;
 import de.splatgames.aether.tui.core.Cmd;
 import de.splatgames.aether.tui.core.EventLoop;
@@ -11,7 +12,6 @@ import java.io.PrintStream;
 import java.nio.file.Path;
 import java.util.List;
 
-// @start region="tutorial-5-main"
 public final class Tasks {
 
     private Tasks() {

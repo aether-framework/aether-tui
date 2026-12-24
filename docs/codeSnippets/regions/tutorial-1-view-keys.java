@@ -1,3 +1,17 @@
+import de.splatgames.aether.tui.core.AetherContext;
+import de.splatgames.aether.tui.core.Cmd;
+import de.splatgames.aether.tui.core.Msg;
+import de.splatgames.aether.tui.input.KeyEvent;
+import de.splatgames.aether.tui.input.Modifiers;
+import de.splatgames.aether.tui.render.Cell;
+import de.splatgames.aether.tui.render.ScreenBuffer;
+import de.splatgames.aether.tui.render.Style;
+import de.splatgames.aether.tui.render.Theme;
+import de.splatgames.aether.tui.view.DispatchResult;
+import de.splatgames.aether.tui.view.Region;
+import de.splatgames.aether.tui.view.View;
+import de.splatgames.aether.tui.widgets.ListWidget;
+
 public final class TaskView implements View {
 
     static final KeyEvent CTRL_C = new KeyEvent.CharKey('c', Modifiers.CONTROL);

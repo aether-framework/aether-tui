@@ -33,7 +33,7 @@ public final class TaskList {
         tasks.add(new Task(title, false));
     }
 
-    public void remove(int index) {
-        tasks.remove(index);
+    public void remove(Task task) {
+        tasks.remove(task);
     }
 }

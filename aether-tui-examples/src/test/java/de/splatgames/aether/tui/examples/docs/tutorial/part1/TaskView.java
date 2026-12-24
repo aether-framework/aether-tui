@@ -1,5 +1,6 @@
 package de.splatgames.aether.tui.examples.docs.tutorial.part1;
 
+// @start region="tutorial-1-view-keys"
 import de.splatgames.aether.tui.core.AetherContext;
 import de.splatgames.aether.tui.core.Cmd;
 import de.splatgames.aether.tui.core.Msg;
@@ -14,7 +15,6 @@ import de.splatgames.aether.tui.view.Region;
 import de.splatgames.aether.tui.view.View;
 import de.splatgames.aether.tui.widgets.ListWidget;
 
-// @start region="tutorial-1-view-keys"
 public final class TaskView implements View {
 
     static final KeyEvent CTRL_C = new KeyEvent.CharKey('c', Modifiers.CONTROL);

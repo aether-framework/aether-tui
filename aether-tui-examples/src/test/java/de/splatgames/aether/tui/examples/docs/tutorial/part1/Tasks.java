@@ -1,5 +1,6 @@
 package de.splatgames.aether.tui.examples.docs.tutorial.part1;
 
+// @start region="tutorial-1-main"
 import de.splatgames.aether.tui.core.EventLoop;
 import de.splatgames.aether.tui.terminal.Terminal;
 import de.splatgames.aether.tui.view.ViewStack;
@@ -7,7 +8,6 @@ import de.splatgames.aether.tui.view.ViewStack;
 import java.io.IOException;
 import java.util.List;
 
-// @start region="tutorial-1-main"
 public final class Tasks {
 
     private Tasks() {

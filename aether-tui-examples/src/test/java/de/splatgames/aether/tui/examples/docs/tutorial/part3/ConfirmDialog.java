@@ -1,5 +1,6 @@
 package de.splatgames.aether.tui.examples.docs.tutorial.part3;
 
+// @start region="tutorial-3-dialog"
 import de.splatgames.aether.tui.core.AetherContext;
 import de.splatgames.aether.tui.core.Cmd;
 import de.splatgames.aether.tui.core.Msg;
@@ -15,7 +16,6 @@ import de.splatgames.aether.tui.view.Layout;
 import de.splatgames.aether.tui.view.View;
 import de.splatgames.aether.tui.view.ViewContext;
 
-// @start region="tutorial-3-dialog"
 public final class ConfirmDialog implements View {
 
     private static final KeyEvent Y = new KeyEvent.CharKey('y', Modifiers.NONE);

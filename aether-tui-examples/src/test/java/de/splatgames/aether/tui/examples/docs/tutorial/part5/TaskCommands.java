@@ -1,5 +1,6 @@
 package de.splatgames.aether.tui.examples.docs.tutorial.part5;
 
+// @start region="tutorial-5-commands"
 import de.splatgames.aether.tui.command.Command;
 import de.splatgames.aether.tui.command.CommandContext;
 import de.splatgames.aether.tui.command.CommandException;
@@ -10,7 +11,6 @@ import de.splatgames.aether.tui.core.Cmd;
 import java.util.List;
 import java.util.function.Consumer;
 
-// @start region="tutorial-5-commands"
 public final class TaskCommands {
 
     private static final PositionalSpec.Rest<String> TITLE = PositionalSpec.rest("title")

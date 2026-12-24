@@ -1,3 +1,14 @@
+import de.splatgames.aether.tui.core.Msg;
+import de.splatgames.aether.tui.input.KeyEvent;
+import de.splatgames.aether.tui.input.KeyEvent.SpecialKeyType;
+import de.splatgames.aether.tui.input.Modifiers;
+import de.splatgames.aether.tui.view.ViewStack;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 final class TaskViewTest {
 
     private final TaskList tasks = new TaskList();

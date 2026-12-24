@@ -1,12 +1,12 @@
 package de.splatgames.aether.tui.examples.docs.tutorial.part4;
 
+// @start region="tutorial-4-file"
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.List;
 
-// @start region="tutorial-4-file"
 public final class TaskFile {
 
     private final Path path;

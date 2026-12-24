@@ -1,3 +1,3 @@
-public void remove(int index) {
-    tasks.remove(index);
+public void remove(Task task) {
+    tasks.remove(task);
 }

@@ -1,3 +1,13 @@
+import de.splatgames.aether.tui.command.Command;
+import de.splatgames.aether.tui.command.CommandContext;
+import de.splatgames.aether.tui.command.CommandException;
+import de.splatgames.aether.tui.command.CommandRegistry;
+import de.splatgames.aether.tui.command.PositionalSpec;
+import de.splatgames.aether.tui.core.Cmd;
+
+import java.util.List;
+import java.util.function.Consumer;
+
 public final class TaskCommands {
 
     private static final PositionalSpec.Rest<String> TITLE = PositionalSpec.rest("title")

@@ -1,9 +1,9 @@
 package de.splatgames.aether.tui.examples.docs.tutorial.part1;
 
+// @start region="tutorial-1-task-list"
 import java.util.ArrayList;
 import java.util.List;
 
-// @start region="tutorial-1-task-list"
 public final class TaskList {
 
     private final List<Task> tasks = new ArrayList<>();

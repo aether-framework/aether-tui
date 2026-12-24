@@ -25,8 +25,8 @@ public final class TaskList {
     }
 
     // @start region="tutorial-3-remove"
-    public void remove(int index) {
-        tasks.remove(index);
+    public void remove(Task task) {
+        tasks.remove(task);
     }
     // @end
 }

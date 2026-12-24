@@ -1,8 +1,8 @@
 private void askToDelete() {
-    list.selectedIndex().ifPresent(index -> {
-        String question = "Delete \"" + tasks.all().get(index).title() + "\"?";
+    list.selectedItem().ifPresent(task -> {
+        String question = "Delete \"" + task.title() + "\"?";
         context.stack().push(new ConfirmDialog(question, () -> {
-            tasks.remove(index);
+            tasks.remove(task);
             list.setItems(tasks.all());
         }));
     });
