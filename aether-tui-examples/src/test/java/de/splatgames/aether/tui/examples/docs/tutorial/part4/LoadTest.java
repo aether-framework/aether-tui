@@ -122,7 +122,7 @@ final class LoadTest {
 
     @Test
     void theSlowVariantLoadsToo() throws IOException {
-        try (ProgramRun run = ProgramRun.start(stackOf(SlowTasks.view(tasks, saved())), 46, 7)) {
+        try (ProgramRun run = ProgramRun.start(SlowTasks.start(tasks, saved()), 46, 7)) {
             run.await("[x] Buy milk");
         }
     }

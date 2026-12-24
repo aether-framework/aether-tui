@@ -53,7 +53,7 @@
     <chapter title="Try it" id="try-it">
         <p>Build and start the program, add two tasks, and press Tab and q. Then look at <path>tasks.txt</path> in the current folder. At the next
             start, both tasks are back.</p>
-        <p>To see the spinner, let the load take three seconds. In <path>Tasks.java</path>, write this in place of <code>file::read</code>:</p>
+        <p>To see the spinner, let the load take three seconds. In <path>Tasks.java</path>, replace the line with <code>stack.push</code>:</p>
         <code-block lang="java" src="regions/tutorial-4-slow.java"/>
         <p>Start the program and press q while the spinner turns. <path>tasks.txt</path> still holds both tasks. Start it again, press Tab, type a
             task, and press Enter before and after the load. Take the delay out afterwards.</p>
