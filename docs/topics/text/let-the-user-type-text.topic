@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="let-the-user-type-text" title="Let the user type a line of text">
+    <link-summary id="summary">Show a text field with a hint, check the text when Enter is pressed, show what is wrong, and clear the field for the next text.</link-summary>
+    <web-summary rel="summary"/>
+    <p>Use a <code>TextInput</code>. It handles typing, the cursor, and paste, and calls you when the text changes or Enter is pressed. These are
+        the field, its listeners, and the check of a new task:</p>
+    <code-block lang="java" src="regions/let-the-user-type-text-field.java"/>
+    <p><code>tasks</code> is the list of titles. After Enter, the task appears and the field is empty again. With an empty field, Enter shows what
+        is missing:</p>
+    <compare type="top-bottom" first-title="After a title and Enter" second-title="After Enter in the empty field">
+        <code-block lang="plain text" src="samples/typing/added.txt"/>
+        <code-block lang="plain text" src="samples/typing/problem.txt"/>
+    </compare>
+    <p>Three things to know about the listeners:</p>
+    <list>
+        <li><p>Both return an <tooltip term="effect">effect</tooltip>. Return <code>Cmd.none()</code> if there is nothing to do, and not <code>null</code>.</p></li>
+        <li><p>The field keeps its text after Enter. <code>setText("")</code> clears it, and calls no listener.</p></li>
+        <li><p>They run on the thread of the event loop. Save the task with <a href="load-data-in-the-background.topic">work in the
+            background</a>, or the screen stands still.</p></li>
+    </list>
+    <chapter title="Pass keys to the field and draw it" id="keys-and-drawing">
+        <p>A field receives keys only through the view that contains it. Add it to a <code>FocusRing</code>, and give the ring every input that the
+            view does not use itself. <code>CTRL_C</code> is the key press for Ctrl+C:</p>
+        <code-block lang="java" src="regions/let-the-user-type-text-view.java"/>
+        <p>The label is ordinary text. <code>putString</code> returns the column after it, and the field gets the rest of the row:</p>
+        <code-block lang="java" src="regions/let-the-user-type-text-render.java"/>
+        <p>The hint in the empty field is the placeholder. It is not part of <code>text()</code>. With a second field, Tab moves between them,
+            see <a href="move-the-focus-between-fields.topic">Move the focus between fields</a>.</p>
+        <p>If a letter does not appear in the field, a <a href="bind-keys-to-actions.topic">key binding</a> took it first.</p>
+    </chapter>
+    <chapter title="Long text" id="long-text">
+        <p>The field has no maximum length. A text that is wider than the field scrolls, and the cursor stays visible. In a window with
+            24 columns, the end of "Water the plants on the balcony" remains:</p>
+        <code-block lang="plain text" src="samples/typing/long.txt"/>
+        <p>If your data has a limit, check it in <code>onSubmit</code> like the empty title, and say how long the text can be. <code>text().length()</code> counts
+            <code>char</code> values, which are <a href="how-wide-text-is.topic">not the characters on the screen</a>.</p>
+        <p>One press of Backspace deletes one visible character, also an emoji that consists of several code points.</p>
+    </chapter>
+    <chapter title="Pasted text" id="paste">
+        <p>A paste is inserted at the cursor as one change, so <code>onChange</code> runs once. Each line break and each tab becomes a space, and
+            other control characters are removed. <code>onSubmit</code> is not called for a paste.</p>
+        <p>What the field holds is still text from outside. <a href="show-text-you-do-not-trust.topic">Check it before you store it or pass it on</a>.</p>
+    </chapter>
+    <chapter title="What a text field cannot do" id="limits">
+        <p>It has one line, and it shows what is typed. Plan another way for these cases:</p>
+        <deflist type="medium">
+            <def title="Passwords" id="passwords"><p>There is no hidden input. Read the secret from a file or an environment variable.</p></def>
+            <def title="Several lines" id="several-lines"><p>Offer one field for each line, or write a
+                <a href="write-your-own-widget.topic">widget of your own</a>.</p></def>
+            <def title="Earlier inputs" id="earlier-inputs"><p>There is no history. The field ignores the up and down arrows, so your view can
+                use them to call <code>setText</code>.</p></def>
+        </deflist>
+    </chapter>
+    <chapter title="Check the field" id="check">
+        <p>Type a title and press Enter: the list grows by one line, and the hint is back. Press Enter again, and the message appears. Type one letter,
+            and it is gone.</p>
+    </chapter>
+    <seealso>
+        <category ref="reference">
+            <a href="widgets-and-their-keys.topic"/>
+        </category>
+        <category ref="tasks">
+            <a href="run-typed-commands.topic"/>
+        </category>
+        <category ref="api">
+            <a href="%api%/de/splatgames/aether/tui/widgets/TextInput.html">TextInput</a>
+        </category>
+    </seealso>
+</topic>
