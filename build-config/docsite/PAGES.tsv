@@ -23,8 +23,7 @@ BU-focus	build	Views	100	build/move-the-focus-between-fields.topic	howto	Move th
 BU-shortcuts	build	Views	110	build/bind-keys-to-actions.topic	howto	Bind keys to actions	B03	todo	-	200	900	-	-	BU-focus
 BU-layout	build	Views	120	build/lay-out-a-screen.topic	howto	Lay out a screen that can be resized	B03	todo	-	200	900	-	-	-
 BU-tea	build	Views	130	build/write-a-view-with-an-immutable-model.topic	howto	Write a view with an immutable model	B03	todo	-	200	900	-	-	BU-views
-BU-list	build	Widgets	140	build/show-a-list.topic	howto	Show a list	B03	todo	-	200	900	-	-	-
-BU-table	build	Widgets	145	build/show-a-table.topic	howto	Show a table with columns	B03	todo	-	200	900	-	-	BU-list
+BU-list	build	Widgets	140	build/show-a-list.topic	howto	Show a list to choose from	B03	todo	-	200	900	-	-	-
 BU-table	build	Widgets	145	build/show-a-table.topic	howto	Show a table with columns	B03	todo	-	200	900	-	-	-
 BU-widget	build	Widgets	150	build/write-your-own-widget.topic	howto	Write a widget of your own	B03	todo	-	200	900	-	-	BU-focus
 BU-spinner	build	Widgets	160	build/show-that-work-is-in-progress.topic	howto	Show that work is in progress	B02	todo	-	200	900	-	-	-
