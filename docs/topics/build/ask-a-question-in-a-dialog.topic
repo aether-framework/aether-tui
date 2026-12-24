@@ -5,7 +5,7 @@
        id="ask-a-question-in-a-dialog" title="Ask a question in a dialog">
     <link-summary id="summary">Open a popup over the list, ask whether to delete a task, and get the answer back while the list stays visible.</link-summary>
     <web-summary rel="summary"/>
-    <p>To show a popup, called a dialog here, push a second view on top of the list. It takes all keys until it closes and returns
+    <p>To show a popup, called a dialog here, push a second <tooltip term="view">view</tooltip> on top of the list. It takes all keys until it closes and returns
         the answer through a callback. In the view with the list, Delete calls <code>askToDelete()</code>:</p>
     <code-block lang="java" src="regions/ask-a-question-in-a-dialog-open.java"/>
     <p>The field <code>context</code> is the <code>ViewContext</code> that the view received in <code>onEnter</code>.</p>

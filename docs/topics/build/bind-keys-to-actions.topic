@@ -11,7 +11,7 @@
     <p>Function keys belong into <code>everywhere</code> too. The names <code>list</code> and <code>field</code> stand for a
         <code>ListWidget</code> with the tasks and a <code>TextInput</code>. Both are members of the <code>FocusRing</code> named
         <code>focus</code>.</p>
-    <p>An action is a <code>Supplier&lt;Cmd&gt;</code>. It changes the state and returns an effect, which is work for the event loop, or
+    <p>An action is a <code>Supplier&lt;Cmd&gt;</code>. It changes the state and returns an <tooltip term="effect">effect</tooltip>, which is work for the event loop, or
         <code>Cmd.none()</code>.</p>
     <chapter title="Ask the keymaps in the right order" id="order">
         <p>The method <code>handle</code> of the view passes each key on until something consumes it:</p>

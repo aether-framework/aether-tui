@@ -10,7 +10,7 @@
     <code-block lang="java" src="regions/move-the-focus-between-fields-view.java"/>
     <p>The field that has the focus receives each key first. If it ignores Tab or Shift+Tab, the ring moves the focus. The order is the one in
         which you added the fields, and it goes around both ends. A paste goes to the field with the focus as well.</p>
-    <p><code>add</code>, <code>remove</code>, and <code>focus</code> return an effect. Return it to the event loop, because a widget can start
+    <p><code>add</code>, <code>remove</code>, and <code>focus</code> return an <tooltip term="effect">effect</tooltip>. Return it to the event loop, because a widget can start
         something there when it gets the focus.</p>
     <p>The check in <code>onEnter</code> matters if you open the same view twice. The ring still holds its members then, and a second
         <code>add</code> throws <code>already a member</code>.</p>

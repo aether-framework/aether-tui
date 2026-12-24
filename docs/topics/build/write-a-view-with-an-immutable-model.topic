@@ -17,7 +17,7 @@
             state:</p>
         <code-block lang="java" src="regions/write-a-view-with-an-immutable-model-update.java"/>
         <p>The compiler checks that <code>update</code> handles every kind of event. <code>Next.of</code> stays in the view with a new model and,
-            if needed, an effect. <code>Next.closing</code> closes the view. <code>Route.handled</code> consumes a message without a new
+            if needed, an <tooltip term="effect">effect</tooltip>. <code>Next.closing</code> closes the view. <code>Route.handled</code> consumes a message without a new
             model, as for Ctrl+C.</p>
         <p>A second r while the file loads changes nothing. After a failure the old tasks stay on the screen, with the reason beside
             them.</p>

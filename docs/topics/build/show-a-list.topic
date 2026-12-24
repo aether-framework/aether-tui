@@ -6,7 +6,7 @@
     <link-summary id="summary">Let the arrow keys select one of your own objects in a list, react to Enter, and keep the selection after new data.</link-summary>
     <web-summary rel="summary"/>
     <p>A <code>ListWidget</code> shows one row for each of your objects. The arrow keys select a row, and Enter hands the object to your
-        code. Add the list to a focus ring, or no key reaches it:</p>
+        code. Add the list to a <tooltip term="focus">focus ring</tooltip>, or no key reaches it:</p>
     <code-block lang="java" src="regions/show-a-list-widget.java"/>
     <p><code>Task</code> is a record of the program with a number, a title, and a mark. The function in the constructor turns it into
         the text of its row. It runs for each visible row in every drawing, so it must not read a file or ask a server.</p>
@@ -31,7 +31,7 @@
     </chapter>
     <chapter title="React to the selection" id="listeners">
         <p><code>onSubmit</code> runs for Enter. <code>onSelectionChange</code> runs when another row is selected, for example to show details beside
-            the list. Both return an effect and run on the thread of the event loop, so slow work belongs into
+            the list. Both return an <tooltip term="effect">effect</tooltip> and run on the thread of the event loop, so slow work belongs into
             <a href="load-data-in-the-background.topic">the background</a>.</p>
         <p>Without an <code>onSubmit</code> listener or without rows, the list ignores Enter, and your view can use it. The list also ignores all
             letters: they are free for <a href="bind-keys-to-actions.topic">key bindings</a> of your own.</p>

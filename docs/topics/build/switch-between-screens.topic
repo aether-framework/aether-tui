@@ -5,7 +5,7 @@
        id="switch-between-screens" title="Switch between screens and tabs">
     <link-summary id="summary">Open a settings screen, go back with Escape, let the list follow what changed, and use tabs for screens of equal rank.</link-summary>
     <web-summary rel="summary"/>
-    <p>To open another screen, push its view onto the view stack. To go back, close it. The list keeps its state meanwhile and hears in
+    <p>To open another screen, push its view onto the <tooltip term="view stack">view stack</tooltip>. To go back, close it. The list keeps its state meanwhile and hears in
         <code>onResume</code> that it is on top again:</p>
     <code-block lang="java" src="regions/switch-between-screens-home.java"/>
     <p>F2 opens the settings. <code>openSettings</code> pushes the same <code>SettingsView</code> each time, so its state is

@@ -6,11 +6,11 @@
     <link-summary id="summary">Write a checkbox that takes the focus, reacts to Space, draws only into its own region, and can be tested without a screen.</link-summary>
     <web-summary rel="summary"/>
     <p>There is no ready checkbox, button, or progress bar. A widget is an ordinary class that holds its state, takes keys, and
-        draws itself into a region. To get the focus, it implements <code>Focusable</code>:</p>
+        draws itself into a <tooltip term="region">region</tooltip>. To get the focus, it implements <code>Focusable</code>:</p>
     <code-block lang="java" src="regions/write-your-own-widget-keys.java"/>
     <p><code>handleKey</code> consumes only the keys that the widget uses. What it ignores goes on: Tab to the focus ring, and Enter or a
         letter to the view. A widget that consumes every key keeps Tab as well, and nobody can leave it.</p>
-    <p>The listener returns an effect, and <code>DispatchResult.consumed</code> carries it to the event loop. If you drop it, a load that the
+    <p>The listener returns an <tooltip term="effect">effect</tooltip>, and <code>DispatchResult.consumed</code> carries it to the event loop. If you drop it, a load that the
         listener starts never runs, and there is no message about it.</p>
     <chapter title="Draw only inside the region" id="draw">
         <p>The view passes the place and the theme. The widget remembers whether it has the focus, because otherwise nobody sees where the next

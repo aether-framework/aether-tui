@@ -21,8 +21,7 @@
         <p>No widget consumes Tab, Shift+Tab, Escape, Insert, or a function key. These are always free for
             <a href="bind-keys-to-actions.topic">key bindings</a> of your view.</p>
     </chapter>
-    <chapter id="text-input">
-        <title><code>TextInput</code></title>
+    <chapter title="TextInput" id="text-input">
         <p>The field consumes every character without Ctrl or Alt, and these keys:</p>
         <table>
             <tr><td>Key</td><td>Effect in the field</td></tr>
@@ -54,12 +53,12 @@
             <tr><td>Wheel</td><td>selects the row before or after</td></tr>
         </table>
         <p>Characters and pastes are ignored. The selection stops at both ends, and the key is consumed there too. A click on the header of
-            a table is consumed and does nothing. The class <code>Table</code> has its own page about
+            a table is consumed and does nothing.</p>
+        <p>The class <code>Table</code> has its own page about
             <a href="show-a-table.topic">columns and sorting</a>. Rows and new data are explained for
             <a href="show-a-list.topic">the list</a>.</p>
     </chapter>
-    <chapter id="tab-bar">
-        <title><code>TabBar</code></title>
+    <chapter title="TabBar" id="tab-bar">
         <p>The bar works from left to right and does not start again after the last tab:</p>
         <table>
             <tr><td>Input</td><td>Effect</td></tr>
@@ -71,8 +70,7 @@
         <p>The listener receives the number of the tab, counted from 0. Enter is ignored. An example is in
             <a href="switch-between-screens.topic" anchor="tabs">tabs for screens of equal rank</a>.</p>
     </chapter>
-    <chapter id="spinner">
-        <title><code>Spinner</code></title>
+    <chapter title="Spinner" id="spinner">
         <p>A spinner takes no keys and no clicks. It moves only if the event loop gets the effect of <code>start()</code> and the spinner gets the
             messages for it through <code>handle</code>. See <a href="show-that-work-is-in-progress.topic">show that work is in progress</a>.</p>
     </chapter>
