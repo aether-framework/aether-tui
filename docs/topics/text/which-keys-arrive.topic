@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="which-keys-arrive" title="Which keys a program receives">
+    <link-summary id="summary">Why Shift+Enter, Ctrl+I, and a lone Escape behave differently in a terminal, and how to see which key events reach your program.</link-summary>
+    <web-summary rel="summary"/>
+    <p>A terminal sends characters, not keys. If two keys send the same characters, your program cannot tell them apart. Keys in the same row
+        of this table arrive as the same event:</p>
+    <table>
+        <tr><td>Your user presses</td><td>Your program receives</td></tr>
+        <tr><!-- gate: allow word-first-person - Ctrl+I is the name of a key --><td>Tab, or Ctrl+I</td><td><code>TAB</code> without a modifier</td></tr>
+        <tr><td>Enter, or Ctrl+M</td><td><code>ENTER</code> without a modifier</td></tr>
+        <tr><td>Shift+Enter or Ctrl+Enter, in most terminals</td><td>the same <code>ENTER</code></td></tr>
+        <tr><td>Ctrl+S, or Ctrl+Shift+S in most terminals</td><td>the letter <code>s</code> with <code>control</code></td></tr>
+        <tr><td>Ctrl+H, in many terminals also Ctrl+Backspace</td><td><code>BACKSPACE</code> with <code>control</code></td></tr>
+        <tr><td>Alt+X, or Escape and then x at once</td><td>the letter <code>x</code> with <code>alt</code></td></tr>
+    </table>
+    <p>Do not give two actions to keys from the same row. The arrow keys, Home, End, Page Up, Page Down, Insert, Delete, and the
+        function keys have sequences of their own. They can carry
+        Shift, Ctrl, and Alt, so Ctrl+Left and Left are two different keys. <a href="keys-and-events.topic">Keys and their events</a> lists
+        all of them.</p>
+    <chapter title="See what your terminal sends" id="see-what-arrives">
+        <p>Terminals differ, and many people change their settings. This program shows every event that reaches it, the latest one first:</p>
+        <code-block lang="java" src="regions/which-keys-arrive-show-events.java" collapsible="true" collapsed-title="ShowEvents.java"/>
+        <p>Here somebody typed Shift+A, Tab, Ctrl+Left, and Alt+X, clicked, and pasted two words:</p>
+        <code-block lang="plain text" src="samples/events/events.txt"/>
+        <p>Run it when a key seems to do nothing. If no new line appears, the key never reached your program. If a line appears, compare its name and
+            its modifiers with the ones that your code expects.</p>
+    </chapter>
+    <chapter title="Shift is part of the character" id="shift">
+        <p>Shift+A arrives as the character <code>A</code>, without the modifier <code>shift</code>. The same holds for <code>?</code>
+            and every other character. Compare with the character that you want, not with a key and Shift: where a character is depends on
+            the keyboard.</p>
+        <p>Ctrl with a letter always arrives as the small letter. With Alt, the case is kept: Alt+X and Alt+Shift+X are different.</p>
+    </chapter>
+    <chapter title="Check the modifiers, too" id="check-the-modifiers">
+        <p>A comparison of the character alone matches too much. <code>key == 'q'</code> is also true for Ctrl+Q and Alt+Q. This method accepts
+            q and Ctrl+C, and nothing else:</p>
+        <code-block lang="java" src="regions/which-keys-arrive-check-modifiers.java"/>
+        <p>Ctrl+C does not end the program by itself. In <tooltip term="raw mode">raw mode</tooltip> it is a key press like any other. So
+            are Ctrl+Z, Ctrl+S, and Ctrl+Q. A <a href="bind-keys-to-actions.topic">key binding</a> compares the modifiers for you.</p>
+    </chapter>
+    <chapter title="Escape arrives a little later" id="escape">
+        <p>The Escape key sends one character, and every arrow key sends a sequence that begins with the same one. After it, the
+            <tooltip term="event loop">event loop</tooltip> waits 50 milliseconds for more. If nothing follows, your program receives
+            <code>ESCAPE</code>.</p>
+        <p>If the rest of an arrow key takes longer than that, for example over a slow connection, the key falls apart. Your program then
+            receives <code>ESCAPE</code> and two characters such as <code>[</code> and <code>A</code>. Set a longer time when you build the
+            event loop, with <code>escapeTimeout</code>. The price is that the Escape key reacts later.</p>
+        <p>Holding Alt sends the same first character and then the key. That is why Escape followed by x within the waiting time is Alt+X.</p>
+    </chapter>
+    <chapter title="One character can be several key presses" id="several-key-presses">
+        <p>Your program receives one <code>CharKey</code> for each Unicode code point, not for each character that is visible. The letter ä and a simple
+            emoji are one code point. A family emoji consists of three people and two invisible joiners, so it arrives as five key presses.</p>
+        <p>A <a href="let-the-user-type-text.topic">text field</a> puts them together again. If you collect text yourself, append every code point
+            with <code>StringBuilder.appendCodePoint</code>, and do not cast it to <code>char</code>.</p>
+    </chapter>
+    <chapter title="Keys that never arrive" id="keys-that-never-arrive">
+        <p>These need another way to do the same thing, because no code in your program can receive them:</p>
+        <list>
+            <li><p>Releasing a key, and pressing Shift, Ctrl, or Alt alone. A key that is held down arrives as repeated presses.</p></li>
+            <li><p>Keys that the terminal keeps for itself, often Ctrl+Shift+C, Ctrl+Plus, F11, or Shift+Page Up.</p></li>
+            <li><p>Keys that the desktop or a program such as tmux takes first, often Alt+Tab, Alt+F4, or Ctrl+B.</p></li>
+            <li><p>Sequences of keyboard protocols that go beyond those of xterm. Aether TUI does not switch them on, and drops their
+                sequences if a terminal sends them anyway.</p></li>
+        </list>
+        <p>Letters, Enter, Tab, Escape, the arrow keys, and Ctrl with most letters work nearly everywhere. Give every important action one of
+            these. Use function keys and combinations with Alt only as a second way.</p>
+    </chapter>
+    <seealso>
+        <category ref="tasks">
+            <a href="screen-and-key-problems.topic"/>
+            <a href="run-over-ssh-and-in-containers.topic"/>
+        </category>
+    </seealso>
+</topic>
