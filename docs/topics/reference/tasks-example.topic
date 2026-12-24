@@ -24,12 +24,13 @@
     <chapter title="Keys and commands" id="keys">
         <p>What a key does depends on the part that has the focus. Tab moves between the list and the text field:</p>
         <table>
-            <tr><td>Focus</td><td>Key</td><td>Effect</td></tr>
-            <tr><td>list</td><td>up and down arrow</td><td>selects a task</td></tr>
-            <tr><td>the list again</td><td>Space</td><td>marks the task as done, or as open</td></tr>
-            <tr><td>also the list</td><td>d</td><td>asks before the task is deleted</td></tr>
-            <tr><td>text field</td><td>Enter</td><td>adds a task, or runs a command that starts with /</td></tr>
-            <tr><td>dialog</td><td>y, n, or Escape</td><td>deletes the task, or keeps it</td></tr>
+            <tr><td>Key</td><td>Works in</td><td>Effect</td></tr>
+            <tr><td>up and down arrow</td><td>list</td><td>select a task</td></tr>
+            <tr><td>Space</td><td>list</td><td>marks the task as done, or as open</td></tr>
+            <tr><td>d</td><td>list</td><td>asks before the task is deleted</td></tr>
+            <tr><td>Enter</td><td>text field</td><td>adds a task, or runs a command that starts with /</td></tr>
+            <tr><td>y</td><td>dialog</td><td>deletes the task</td></tr>
+            <tr><td>n or Escape</td><td>dialog</td><td>keeps the task</td></tr>
         </table>
         <p>q quits while the list has the focus. In the text field it is a letter. Ctrl+C quits everywhere. The commands <code>add</code>, <code>done</code>, and
             <code>list</code> give their answer in the last row:</p>

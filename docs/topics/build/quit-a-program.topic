@@ -7,7 +7,7 @@
     <web-summary rel="summary"/>
     <p>Return <code>Cmd.quit()</code> from <code>update</code>. The event loop gives the terminal back, <code>run</code> returns, and
         you save data after that.</p>
-    <p>In this task list, q and Ctrl+C ask first if a task was added:</p>
+    <p>In this <code>Program</code>, q and Ctrl+C ask first if a task was added:</p>
     <code-block lang="java" src="regions/quit-a-program-keys.java"/>
     <p>Ctrl+C is a key like any other: without this code, it does nothing. While the question is visible, y saves, n discards, and any other key goes back to the list. Ctrl+C discards too. A program that
         only asks again leaves an impatient user without a way out.</p>

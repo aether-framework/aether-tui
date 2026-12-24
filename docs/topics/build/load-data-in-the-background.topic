@@ -9,14 +9,14 @@
         message when it is ready.</p>
     <p>The program needs one message for the result and one for a failure:</p>
     <code-block lang="java" src="regions/load-data-in-the-background-messages.java"/>
-    <p><code>init</code> starts the work. In this program, <code>source</code> is the function that reads the file, and <code>titles</code> and
-        <code>status</code> are the fields that <code>render</code> draws:</p>
+    <p>These two methods belong to <code>LoadTasks</code>, a class that implements <code>Program</code>. Its constructor stores <code>source</code>, the
+        function that reads the file. <code>render</code> draws the fields <code>titles</code> and <code>status</code>:</p>
     <code-block lang="java" src="regions/load-data-in-the-background-program.java"/>
-    <p>The caller decides what is loaded:</p>
+    <p><code>main</code> decides what is loaded:</p>
     <code-block lang="java" src="regions/load-data-in-the-background-main.java"/>
     <p><a href="%api%/de/splatgames/aether/tui/core/Cmd.html"><code>Cmd.run</code></a> takes three functions. The first does the work on a virtual thread
         of its own. The other two turn its value or its exception into a message, on the thread of the event loop.</p>
-    <p>You can return the same effect from <code>update</code>, for example after a key press. To load several things at once, combine the effects with
+    <p>You can return the same effect from <code>update</code>, or from <code>onEnter</code> and <code>handle</code> of a view, for example after a key press. To load several things at once, combine the effects with
         <code>Cmd.batch</code>. Each one gets its own thread, and the results arrive in any order.</p>
     <chapter title="Return a value from the work" id="return-a-value">
         <p>The work runs beside your program. It must not read or change the fields of the program, because <code>update</code> and

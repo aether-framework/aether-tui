@@ -7,10 +7,11 @@
     <web-summary rel="summary"/>
     <p>Return <code>Cmd.every</code> for a clock or a refresh, and <code>Cmd.tick</code> to do something once after a delay. To repeat, return the
         timer again after each message.</p>
-    <p>This clock draws the field <code>time</code> in <code>render</code>:</p>
+    <p>This <code>Program</code> draws its field <code>time</code> in <code>render</code>:</p>
     <code-block lang="java" src="regions/update-the-screen-on-a-timer-clock.java"/>
     <p>The first timer starts in <code>init</code>. Each <code>Second</code> updates the text and starts the next timer. No thread waits in your
-        program, so keys are handled as before.</p>
+        program, so keys are handled as before. <code>zone</code> is a <code>ZoneId</code> and <code>TIME</code> a <code>DateTimeFormatter</code>.
+        <a href="run-your-first-program.topic">The first program</a> shows the <code>main</code> method.</p>
     <chapter title="Return the timer only for its own message" id="own-message">
         <p>A timer that you do not return again stops after one message. That is also how you end it: return <code>Cmd.none()</code>.</p>
         <p>Return it in the branch of its own message and nowhere else. If <code>update</code> returned <code>nextSecond()</code> for a key press too, each key
