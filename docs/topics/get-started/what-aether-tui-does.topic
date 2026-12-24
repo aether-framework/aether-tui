@@ -6,7 +6,7 @@
     <link-summary id="summary">Decide whether the library fits your terminal application, which of its four layers you need, and what you have to write yourself.</link-summary>
     <web-summary rel="summary"/>
     <p>Build an app that fills the terminal window, with lists, text fields, and dialogs, and is driven by the keyboard. Aether TUI fits a program
-        that stays open while somebody works with it. </p>
+        that stays open while somebody works with it.</p>
     <p>It has four layers, and each contains those before it:</p>
     <table>
         <tr><td>You want to</td><td>Layer</td><td>You write</td></tr>
@@ -41,7 +41,7 @@
         <table>
             <tr><td>Not included</td><td>Instead</td></tr>
             <tr><td>borders, buttons, checkboxes, progress bars</td><td><a href="write-your-own-widget.topic">write your own widget</a></td></tr>
-            <tr><td>ready-made dialogs</td><td><a href="ask-a-question-in-a-dialog.topic">a view with a question</a>, about 60 lines</td></tr>
+            <tr><td>ready-made dialogs</td><td><a href="ask-a-question-in-a-dialog.topic">a view with a question</a>, about 70 lines</td></tr>
             <tr><td>text fields with several lines</td><td>leave the screen and start an editor, as in <a href="quit-a-program.topic" anchor="editor">quit a program</a></td></tr>
             <tr><td>password fields, a history of typed lines</td><td>a field of your own that handles the keys</td></tr>
             <tr><td>a list that pops up with completions</td><td>the candidates are there, you <a href="complete-commands.topic">draw them</a></td></tr>

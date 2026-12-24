@@ -50,8 +50,8 @@ java -jar target/tasks.jar list]]></code-block>
         <code-block lang="plain text" src="samples/tutorial/part5/list-output.txt"/>
         <p>Then start the program without arguments, press Tab, and type <code>/add Water the plants</code>. Try <code>/done 7</code> as well. The
             answer is <code>Error: there is no task 7</code>.</p>
-        <warning><p>Quit the program before you change tasks from the shell. An open program does not see the change and overwrites it when it
-            quits.</p></warning>
+        <warning><p>Quit the program before you change tasks from the shell. If tasks were changed on both
+            sides, the open program overwrites the file when it quits.</p></warning>
     </chapter>
     <chapter title="Test the view without a terminal" id="test">
         <p>A view stack is an ordinary object: give it messages, and look at the tasks. Add JUnit to the build file. With Maven, this belongs into the

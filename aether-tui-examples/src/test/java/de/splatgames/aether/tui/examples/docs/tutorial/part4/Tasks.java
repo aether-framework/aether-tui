@@ -22,7 +22,7 @@ public final class Tasks {
                 EventLoop loop = EventLoop.builder(terminal).build()) {
             loop.run(stack);
         }
-        if (tasks.isLoaded()) {
+        if (tasks.isChanged()) {
             file.write(tasks.all());
         }
     }

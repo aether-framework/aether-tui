@@ -15,6 +15,7 @@ import java.util.concurrent.CountDownLatch;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class LoadTest {
 
@@ -69,9 +70,15 @@ final class LoadTest {
             run.await(shown -> shown.contains("+ Buy bread") && shown.contains("Still loading"), "the notice");
             slowDisk.countDown();
             run.await("[x] Buy milk");
-            run.type("\r");
+            run.type("\t");
+            run.await("Space: done");
+            assertFalse(tasks.isChanged());
+            run.type("\t\r");
             run.await("[ ] Buy bread");
+            run.type("\u0003");
+            run.awaitEnd();
             assertEquals(3, tasks.all().size());
+            assertTrue(tasks.isChanged());
         }
     }
 
@@ -82,6 +89,7 @@ final class LoadTest {
             run.type("q");
             run.awaitEnd();
             assertFalse(tasks.isLoaded());
+            assertFalse(tasks.isChanged());
         }
     }
 
@@ -96,6 +104,7 @@ final class LoadTest {
             run.type("\u0003");
             run.awaitEnd();
             assertFalse(tasks.isLoaded());
+            assertFalse(tasks.isChanged());
         }
     }
 

@@ -29,7 +29,6 @@ public final class Tasks {
             PrintStream out, PrintStream err) throws IOException {
         TaskList tasks = new TaskList();
         tasks.load(file.read());
-        List<Task> before = tasks.all();
         try {
             // These handlers finish their work and return no effect.
             Cmd ignored = TaskCommands.create(tasks, out::println)
@@ -38,7 +37,7 @@ public final class Tasks {
             err.println("Error: " + e.getMessage());
             return 2;
         }
-        if (!tasks.all().equals(before)) {
+        if (tasks.isChanged()) {
             file.write(tasks.all());
         }
         return 0;
@@ -52,7 +51,7 @@ public final class Tasks {
                 EventLoop loop = EventLoop.builder(terminal).build()) {
             loop.run(stack);
         }
-        if (tasks.isLoaded()) {
+        if (tasks.isChanged()) {
             file.write(tasks.all());
         }
     }

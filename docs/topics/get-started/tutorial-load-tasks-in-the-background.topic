@@ -24,7 +24,7 @@
         <p>An empty list can mean two things: there are no tasks, or they are not there yet. In <code>TaskList</code>, replace the constructor with
             this:</p>
         <code-block lang="java" src="regions/tutorial-4-loaded.java"/>
-        <p>The program saves only a list that was loaded. If you quit during the load, the file stays as it was. The end of
+        <p>The program saves only a list that was loaded and then changed. If you quit during the load, the file stays as it was. The end of
             <path>Tasks.java</path> asks for that:</p>
         <code-block lang="java" src="regions/tutorial-4-main.java"/>
         <p>The file is written after <code>run</code> has returned, when no key can change the tasks any more.</p>
