@@ -35,7 +35,8 @@ ENTRYPOINT ["java", "--enable-native-access=ALL-UNNAMED", "-jar", "/app/tasks.ja
         <p>An arrow key is several characters that start with the same one as Escape. If more than 50 milliseconds pass between them, the
             program receives Escape, <code>[</code>, and a letter. Wait longer when the program runs over SSH:</p>
         <code-block lang="java" src="regions/run-over-ssh-escape.java"/>
-        <p>The price is that Escape alone reacts later, after 200 milliseconds here. Keep the short time for everybody else.</p>
+        <p>The price is that Escape alone reacts later, after 200 milliseconds here. Keep the short time for everybody else. The
+            builder has more settings: <a href="%api%/de/splatgames/aether/tui/core/EventLoop.Builder.html"><code>EventLoop.Builder</code></a>.</p>
     </chapter>
     <chapter title="Keep a program running without the connection" id="keep-running">
         <p>When the connection breaks, the server ends the program, and work that is not saved is lost. A terminal multiplexer such as tmux

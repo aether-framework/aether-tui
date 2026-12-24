@@ -5,7 +5,7 @@
        id="test-a-view-without-a-terminal" title="Test a view without a terminal">
     <link-summary id="summary">Send keys to a view in a JUnit test, compare the drawn screen as text, and check which effect it returns, without a terminal.</link-summary>
     <web-summary rel="summary"/>
-    <p>Put the view on a <code>ViewStack</code>, send it key presses, and compare what it draws with text. The test needs no
+    <p>Put the view on a <a href="%api%/de/splatgames/aether/tui/view/ViewStack.html"><code>ViewStack</code></a>, send it key presses, and compare what it draws with text. The test needs no
         terminal and also runs on a build server. This one moves down, presses Space, and compares three rows:</p>
     <code-block lang="java" src="regions/test-a-view-key.java"/>
     <p><code>update</code> returns an <tooltip term="effect">effect</tooltip>, which only an event loop carries out. The
@@ -36,7 +36,7 @@
             <code>ResizeEvent</code> also needs that message. Its order is columns, then rows.</p>
     </chapter>
     <chapter title="Check colors and bold text" id="check-colors">
-        <p>The text of a screen has no colors. Draw into a <code>ScreenBuffer</code> of your own and ask one cell for its style:</p>
+        <p>The text of a screen has no colors. Draw into a <a href="%api%/de/splatgames/aether/tui/render/ScreenBuffer.html"><code>ScreenBuffer</code></a> of your own and ask one cell for its style:</p>
         <code-block lang="java" src="regions/test-a-view-style.java"/>
         <p>One such test for each state that only a color shows is enough. Compare text everywhere else: it is easier to read when it fails.</p>
     </chapter>

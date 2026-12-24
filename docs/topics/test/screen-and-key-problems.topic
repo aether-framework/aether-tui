@@ -8,11 +8,12 @@
     <p>Start from what you see. The program runs, but a part of it looks or reacts wrong. Each entry has a check that shows
         whether it is your case.</p>
     <chapter title="The screen stays empty" id="screen-stays-empty">
-        <p>Make the window a little larger. If the content appears then, the view computed its layout too early: before the first
-            message, the size is 0 columns and 0 rows. Compute positions in <code>render</code>, from
-            <code>screen.width()</code> and <code>screen.height()</code>.</p>
-        <p>If it stays empty, check that <code>render</code> draws in every state, also before the data is loaded. An empty list draws
-            nothing, so draw a text such as "Loading". The <a href="lay-out-a-screen.topic">layout of a screen</a> has more cases.</p>
+        <p>Check that <code>render</code> draws in every state, also before the data is loaded. An empty list draws nothing, so draw a text
+            such as "Loading".</p>
+        <p>Then search for a layout that is computed in the constructor or in <code>onEnter</code>. At that time the size can still be 0 columns
+            and 0 rows. Compute positions in <code>render</code>, from <code>screen.width()</code> and <code>screen.height()</code>.</p>
+        <p>Some environments create a terminal without a size, and then nothing fits. <code>stty size</code> prints <code>0 0</code> there, and
+            <code>stty rows 24 cols 80</code> sets one. The <a href="lay-out-a-screen.topic">layout of a screen</a> has more cases.</p>
     </chapter>
     <chapter title="The screen stands still, and keys arrive late" id="screen-stands-still">
         <p>Something waits in <code>update</code>, <code>handle</code>, or <code>render</code>. While it waits, no key is handled, Ctrl+C

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="test" title="Test and diagnose">
+    <link-summary id="summary">Test a terminal program without a terminal, find out why it does not start, and repair a terminal that a crash left broken.</link-summary>
+    <web-summary rel="summary"/>
+    <section-starting-page>
+        <title>Test and diagnose</title>
+        <description>Test your program without a terminal, and find the cause when it does not start or looks wrong.</description>
+        <spotlight>
+            <a href="program-does-not-start.topic" type="tools" summary="Find your message, such as: file descriptor 0 is not a terminal.">The program does not start</a>
+            <a href="terminal-is-broken.topic" type="settings" summary="Typed text is invisible, the cursor is gone, or the mouse prints characters.">The terminal is broken</a>
+        </spotlight>
+        <primary>
+            <title>Test</title>
+            <a href="test-a-view-without-a-terminal.topic" summary="Send a key, and compare the drawn screen with text."/>
+            <a href="test-a-whole-program.topic" summary="Type into the running program, and wait for what it shows."/>
+        </primary>
+        <secondary>
+            <title>Diagnose</title>
+            <a href="screen-and-key-problems.topic" summary="It freezes, ignores a key, stays empty, or draws crooked columns."/>
+            <a href="log-without-breaking-the-screen.topic" summary="See what happens inside while the screen is in use."/>
+            <a href="run-over-ssh-and-in-containers.topic" summary="It works here, but not on the server or in Docker."/>
+        </secondary>
+    </section-starting-page>
+</topic>

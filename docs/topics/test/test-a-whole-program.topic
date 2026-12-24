@@ -14,7 +14,7 @@
     <p>If the program throws, <code>await</code> fails at once with that exception as its cause. If the text never appears, it fails after
         a minute and prints the last screen.</p>
     <chapter title="Copy the terminal in memory" id="copy-the-terminal">
-        <p>The library has no test kit, but <code>Terminal</code> and <code>RawByteChannel</code> are interfaces that a test can
+        <p>The library has no test kit, but <a href="%api%/de/splatgames/aether/tui/terminal/Terminal.html"><code>Terminal</code></a> is an interface that a test can
             implement. Copy two classes into your test sources. The first is the terminal: a queue for the keys and a buffer for
             the output.</p>
         <code-block lang="java" src="regions/harness-memory-terminal.java" collapsible="true" collapsed-title="MemoryTerminal.java"/>
