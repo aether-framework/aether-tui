@@ -282,7 +282,7 @@ Java, JSON, and longer code are never typed into a page `[gate]`. They come from
 - A test runs the sample and asserts the result. A screen or printed output is a data file
   (`screen.txt`) that a test compares. Spaces at the end of a row and empty rows at the end of a screen are left out.
 - The samples do not carry the nullness annotations, `final` parameters, and `this.` of the library: they are code of a reader.
-- Samples pass Checkstyle, which also reads test sources: ASCII only, lines up to 120 characters, braces everywhere, no star
+- Samples pass Checkstyle, which also reads test sources: UTF-8, lines up to 120 characters, braces everywhere, no star
   imports, no unused imports. No license header, and no `module-info.java`.
 - Up to 15 lines of shell, console, XML, Kotlin, Groovy, YAML, properties, or plain text may be typed, for example
   a command, a dependency, or an error message.
