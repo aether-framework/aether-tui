@@ -6,8 +6,7 @@
     <link-summary id="summary">Start a terminal application from the shell instead of the IDE console, allow native access, and ship it as one jar or one start script.</link-summary>
     <web-summary rel="summary"/>
     <p>Build the program, open a terminal window, and start it there with <code>java</code>. In the run console of an IDE,
-        <code>Terminal.open()</code> usually refuses to start.</p>
-    <p>For a Maven project whose <code>main</code> is in the class <code>Tasks</code>:</p>
+        <code>Terminal.open()</code> usually refuses to start. If your build makes no executable jar and no start script, let Maven write the class path:</p>
     <tabs group="os">
         <tab title="Linux and macOS" group-key="unix">
             <code-block lang="shell"><![CDATA[mvn compile
@@ -23,8 +22,10 @@ java --enable-native-access=ALL-UNNAMED `
   -cp "target/classes;$(Get-Content cp.txt)" Tasks]]></code-block>
         </tab>
     </tabs>
+    <p>The build file of <a href="run-your-first-program.topic">your first program</a> makes a jar or a script that needs one command instead.</p>
     <p>The first command compiles the classes, and the second one writes the class path to a file. If <code>Tasks</code> is in a package, write its full name. The file <path>cp.txt</path> stays valid until a dependency changes, so after a change of the
         code, <code>mvn compile</code> and the last command are enough.</p>
+    <p>With Gradle and its plugin <code>application</code>, run <code>gradle installDist</code> and start the script in <path>build/install</path>.</p>
     <chapter title="Where a program finds a terminal" id="where">
         <p>Standard input and standard output must both be the terminal. The way you start the program decides that:</p>
         <table>
@@ -54,7 +55,7 @@ java --enable-native-access=ALL-UNNAMED `
             shell.</p>
     </chapter>
     <chapter title="Ship it as one command" id="ship">
-        <p>With Maven, two plugins make an executable jar. Both belong into the element <code>plugins</code> of <code>build</code>. The first one copies
+        <p>With Maven, two plugins make an executable jar. Both belong in the element <code>plugins</code> of <code>build</code>. The first one copies
             the libraries to <path>target/lib</path>:</p>
         <code-block lang="xml" src="regions/start-a-program-copy-libraries.xml"/>
         <p>The second one writes the main class, the class path, and the permission into the manifest:</p>
@@ -75,8 +76,8 @@ java --enable-native-access=ALL-UNNAMED `
             file. The computer that runs the program needs Java %java% or newer in every case.</p>
     </chapter>
     <chapter title="Check the start" id="check">
-        <p>Start the program and quit it. The window looks as before, and no line that begins with <code>WARNING: A restricted method</code>
-            stands there. If one does, the permission is missing, or it comes after the name of the main class. There it is an argument of your
+        <p>Start the program and quit it. The window looks as before, and Java printed no line that begins with
+            <code>WARNING: A restricted method</code>. If it did, the permission is missing, or it comes after the name of the main class. There it is an argument of your
             program.</p>
     </chapter>
     <seealso>

@@ -8,7 +8,7 @@
     <p>Add one dependency, <code>%widgets%</code>. It brings everything that a terminal application needs, and it needs Java %java% or newer.</p>
     <p>Choose your build tool:</p>
     <include from="lib.topic" element-id="add-dependencies"/>
-    <p>You have no project yet? The next page starts in an empty folder, with a complete build file.</p>
+    <p>You have no project yet? The next page, "Run your first program", starts in an empty folder, with a complete build file.</p>
     <chapter title="Check the dependency" id="check">
         <p>Ask the build tool what it resolved. With Maven, run this in the folder of the project:</p>
         <code-block lang="shell">mvn dependency:tree</code-block>
@@ -18,9 +18,7 @@
             <code>%terminal%</code>. No library of another project comes with them.</p>
         <p>If the compiler stops with <code>release version 25 not supported</code>, the build runs on an older Java. Maven uses the one in
             <code>JAVA_HOME</code>.</p>
-    </chapter>
-    <chapter title="Take less than everything" id="take-less">
-        <p>Each module brings the ones that it is built on. Replace the artifact in the dependency if you need only a part: for example,
+        <p>If you need only a part, replace the artifact in the dependency: for example,
             <code>%api-module%</code> for commands without widgets. <a href="modules-and-versions.topic">Modules and supported versions</a>
             lists what each one contains.</p>
     </chapter>

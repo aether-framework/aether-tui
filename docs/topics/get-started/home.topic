@@ -7,7 +7,7 @@
     <web-summary rel="summary"/>
     <section-starting-page>
         <title>Aether TUI</title>
-        <description>Write terminal applications with lists, text fields, dialogs, and commands in plain Java.</description>
+        <description>A Java library for programs that fill the terminal window and are driven by keys, with lists, text fields, dialogs, and commands.</description>
         <spotlight>
             <a href="run-your-first-program.topic" type="start" summary="A task list that reacts to keys, from an empty folder.">Run your first program</a>
             <a href="tutorial-show-a-task-list.topic" type="learn" summary="Five parts: list, text field, dialog, loading, commands.">Build an application step by step</a>
@@ -15,8 +15,8 @@
         <primary>
             <title>Start from what you have</title>
             <a href="what-aether-tui-does.topic" summary="What fits, which part you need, and what is not included."/>
-            <a href="install.topic" summary="The dependency for Maven and Gradle."/>
-            <a href="start-a-program.topic" summary="Class path, native access, and one command to ship."/>
+            <a href="install.topic" summary="The dependency for Maven and Gradle. You need Java %java%."/>
+            <a href="start-a-program.topic" summary="From the shell instead of the IDE, and as one command for others."/>
             <a href="add-an-interactive-mode.topic" summary="A screen for a command-line tool that you already have."/>
         </primary>
         <secondary>

@@ -48,11 +48,12 @@ build/install/tasks/bin/tasks]]></code-block>
         </compare>
         <p>Three parts work together here:</p>
         <list>
-            <li><p>The <tooltip term="event loop">event loop</tooltip> reads the keys and calls your program.</p></li>
+            <li><p>The <tooltip term="event loop">event loop</tooltip> reads the keys and calls your class, which is a <code>Program</code>.</p></li>
             <li><p><code>update</code> receives each key as a <tooltip term="message">message</tooltip> and changes the state.</p></li>
             <li><p><code>render</code> draws the whole screen from the state. The event loop writes only the cells that changed.</p></li>
         </list>
-        <p>All of this runs on one thread, so the fields of <code>Tasks</code> need no lock.</p>
+        <p>All of this runs on one thread, so the fields of <code>Tasks</code> need no lock. <code>render</code> takes its colors from the
+            theme, which the event loop provides.</p>
         <p>Make the window narrow, and the titles are cut off at its edge. The program does not fail, and the text is complete again in a wider
             window.</p>
     </chapter>
@@ -64,7 +65,7 @@ build/install/tasks/bin/tasks]]></code-block>
     </chapter>
     <seealso>
         <category ref="next">
-            <a href="start-a-program.topic"/>
+            <a href="tutorial-show-a-task-list.topic"/>
         </category>
     </seealso>
 </topic>

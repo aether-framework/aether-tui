@@ -11,7 +11,7 @@
         <code-block lang="plain text" src="samples/tutorial/part1/start.txt"/>
         <code-block lang="plain text" src="samples/tutorial/part1/after-space.txt"/>
     </compare>
-    <p>In the terminal, the selected task has another color. Start with the folder of
+    <p>The list marks the selected task with a color instead of <code>&gt;</code>, so the text here does not show it. Start with the folder of
         <a href="run-your-first-program.topic">your first program</a>. The build file stays as it is, and all Java files go into
         <path>src/main/java</path>.</p>
     <chapter title="Keep the tasks apart from the screen" id="tasks">
@@ -29,11 +29,10 @@
         <code-block lang="java" src="regions/tutorial-1-view-keys.java"/>
         <p><code>handle</code> takes the place of <code>update</code>. It looks at its own keys first and gives every other key to the list. It answers
             <code>consumed</code> if the key had a meaning, and <code>ignored</code> if not.</p>
-        <p>The second half of the class draws the screen:</p>
+        <p>The second half of the class draws the screen. Close the class with a brace after it:</p>
         <code-block lang="java" src="regions/tutorial-1-view-render.java"/>
         <p>A widget draws only inside the <tooltip term="region">region</tooltip> that it gets. Here it is everything between the title and the
-            last row. <code>fill</code> comes first, so that the background has one color also where no widget draws.</p>
-        <p><code>Math.max</code> matters in a window with a single row: a region with a negative height throws an exception.</p>
+            last row. <code>fill</code> comes first, so that the background has one color also where no widget draws. <code>Math.max</code> matters in a window with a single row: a region with a negative height throws an exception.</p>
     </chapter>
     <chapter title="Start it with a view stack" id="start">
         <p>The event loop runs a <code>Program</code>, and a <code>ViewStack</code> is one. It holds the open views and passes the keys to them.

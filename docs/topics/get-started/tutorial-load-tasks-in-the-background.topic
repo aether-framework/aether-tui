@@ -11,7 +11,8 @@
         <code-block lang="plain text" src="samples/tutorial/part4/loaded.txt"/>
     </compare>
     <p>A small file loads too fast to see that. A file on a slow network drive does not, and without background work the program would not react
-        to any key until then. You continue with the files of <a href="tutorial-ask-before-deleting.topic">part 3</a>.</p>
+        to any key until then. You continue with the files of <a href="tutorial-ask-before-deleting.topic">part 3</a>. The program
+        compiles again after the last change.</p>
     <chapter title="Read and write the file" id="file">
         <p>Each task is one line, such as <code>[x] Buy milk</code>. A title must therefore never contain a line break. Replace
             <path>Task.java</path>:</p>
@@ -24,14 +25,16 @@
         <p>An empty list can mean two things: there are no tasks, or they are not there yet. In <code>TaskList</code>, replace the constructor with
             this:</p>
         <code-block lang="java" src="regions/tutorial-4-loaded.java"/>
-        <p>The program saves only a list that was loaded and then changed. If you quit during the load, the file stays as it was. The end of
-            <path>Tasks.java</path> asks for that:</p>
+        <p>The program saves only a list that was loaded and then changed. If you quit during the load, the file stays as it was. Replace
+            <path>Tasks.java</path>. Its end asks for that:</p>
         <code-block lang="java" src="regions/tutorial-4-main.java"/>
         <p>The file is written after <code>run</code> has returned, when no key can change the tasks any more.</p>
     </chapter>
     <chapter title="Load without blocking the screen" id="load">
-        <p>The view gets the work as a <code>Callable</code>, so it does not know about files. Replace its fields and its constructor:</p>
+        <p>The view gets the work as a <code>Callable</code>, so it does not know about files. Keep the constants, and replace the
+            other fields and the constructor. The new imports are in the complete view at the end:</p>
         <code-block lang="java" src="regions/tutorial-4-fields.java"/>
+        <p><code>status</code> is a notice for the last row. <code>notLoaded</code> is the notice for somebody who adds a task too early.</p>
         <p>Work that waits is an <tooltip term="effect">effect</tooltip>: you return it, and the event loop runs it on another thread. The result
             comes back as a message. This replaces <code>onEnter</code>:</p>
         <code-block lang="java" src="regions/tutorial-4-enter.java"/>
@@ -51,7 +54,8 @@
         <code-block lang="java" src="regions/tutorial-4-render.java"/>
     </chapter>
     <chapter title="Try it" id="try-it">
-        <p>Build and start the program, add two tasks, and press Tab and q. Then look at <path>tasks.txt</path> in the current folder. At the next
+        <p>Build and start the program. The list is empty, because there is no file yet and the three sample tasks are gone from the code.</p>
+        <p>Add two tasks, and press Tab and q. Then look at <path>tasks.txt</path> in the current folder. At the next
             start, both tasks are back.</p>
         <p>To see the spinner, let the load take three seconds. In <path>Tasks.java</path>, replace the line with <code>stack.push</code>:</p>
         <code-block lang="java" src="regions/tutorial-4-slow.java"/>
@@ -59,7 +63,7 @@
             task, and press Enter before and after the load. Take the delay out afterwards.</p>
         <warning><p>The file is written only when you quit with one of the two keys. Close the terminal window instead, and the changes since the
             start are lost.</p></warning>
-        <p>To save after each change instead, return the writing as an effect too. <a href="load-data-in-the-background.topic">Load data in the
+        <p><a href="load-data-in-the-background.topic">Load data in the
             background</a> says what happens to work that is still running at the end.</p>
     </chapter>
     <chapter title="Compare the complete view" id="complete">

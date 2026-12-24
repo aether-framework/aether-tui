@@ -47,6 +47,7 @@ at the same time. `extract-snippets.py` takes a lock and touches only the snippe
 | `check-pages.py` | checks all pages, the inventory, and every generated file |
 | `check-pages.py --complete` | the same, and every planned page must exist and be linked |
 | `extract-snippets.py [FILE ...]` | copies samples; without files also deletes stale ones |
+| `gen-whole-files.py` | writes the complete classes of the tutorial, `docs/tutorial/partN/*.txt`; run it after a change in `docs/tutorial`, before `extract-snippets.py`; it has no self-test, because `WholeFilesTest` compares the result |
 | `gen-tree.py` | writes `docs/tui.tree` from `PAGES.tsv` and the topics that exist |
 | `gen-glossary.py` | writes the glossary page from `docs/cfg/glossary.xml` and `glossary-sources.tsv`, which names the page that explains a term |
 | `gen-packages.py` | writes the page of the packages from the imports of the samples; run it when a sample uses a new class |

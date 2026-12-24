@@ -16,30 +16,31 @@
         <p>The list needs a way to grow. Add this method to <code>TaskList</code>:</p>
         <code-block lang="java" src="regions/tutorial-2-add.java"/>
         <p>With two widgets, somebody has to decide which of them gets a key. That is the job of a <code>FocusRing</code>: one member has the
-            <tooltip term="focus">focus</tooltip>, and Tab moves it to the next. Replace the fields and the constructor of <code>TaskView</code>:</p>
+            <tooltip term="focus">focus</tooltip>, and Tab moves it to the next. Keep the three constants, and replace the
+            other fields and the constructor of <code>TaskView</code>:</p>
         <code-block lang="java" src="regions/tutorial-2-fields.java"/>
         <p>The view stack calls <code>onEnter</code> when the view opens. The list is added first, so it has the focus at the start. Enter in the
             field calls <code>submit</code>, which is a new method:</p>
         <code-block lang="java" src="regions/tutorial-2-submit.java"/>
         <p>The list keeps its own copy of the tasks, so it needs <code>setItems</code> after each change. Spaces alone add nothing.</p>
     </chapter>
-    <chapter title="Let the field have its letters" id="letters">
-        <p>The keys are next. It is tempting to leave the first lines of <code>handle</code> as they are and to send only the rest to the focus
-            ring:</p>
-        <code-block lang="java" src="regions/tutorial-2-handle-first.java"/>
-        <p>Then press Tab and type <code>Buy quinoa</code>. After the first word, the space marks a task in the list and never reaches the
-            field:</p>
-        <code-block lang="plain text" src="samples/tutorial/part2/space-taken.txt"/>
-        <p>The next letter is q, and the program ends. A plain character belongs to the list only while the list has the focus. Ask for that in
-            both lines:</p>
-        <code-block lang="java" src="regions/tutorial-2-handle.java"/>
-        <p>Ctrl+C has no such condition. It is no text, so it quits from the field too. <a href="bind-keys-to-actions.topic">Bind keys to
-            actions</a> shows the same order for a program with many keys.</p>
-    </chapter>
     <chapter title="Draw the field" id="draw">
         <p>The field takes the last row but one. Replace <code>render</code>, and add <code>hint</code>:</p>
         <code-block lang="java" src="regions/tutorial-2-render.java"/>
         <p>With only one or two rows in the window, the field is left out.</p>
+    </chapter>
+    <chapter title="Let the field have its letters" id="letters">
+        <p>The keys are last. It is tempting to leave the first lines of <code>handle</code> as they are and to send only the rest to the focus
+            ring:</p>
+        <code-block lang="java" src="regions/tutorial-2-handle-first.java"/>
+        <p>Start the program, press Tab, and type <code>Buy quinoa</code>. After the first word, the space marks a task in the list and never reaches the
+            field:</p>
+        <code-block lang="plain text" src="samples/tutorial/part2/space-taken.txt"/>
+        <p>The next letter is q, and the program ends. A plain character belongs to the list only while the list has the focus. Ask for that in
+            both cases, and replace <code>handle</code>:</p>
+        <code-block lang="java" src="regions/tutorial-2-handle.java"/>
+        <p>Ctrl+C has no such condition. It is no text, so it quits from the field too. <a href="bind-keys-to-actions.topic">Bind keys to
+            actions</a> shows the same order for a program with many keys.</p>
     </chapter>
     <chapter title="Try it" id="try-it">
         <p>Build and start the program again. Press Tab, type <code>Buy quinoa</code>, and press Enter. The task appears at the end of the list.
