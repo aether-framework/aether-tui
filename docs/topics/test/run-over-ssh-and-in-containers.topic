@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="run-over-ssh-and-in-containers" title="Run over SSH, in tmux, and in a container">
+    <link-summary id="summary">Give a terminal program a real terminal over SSH and in Docker, pass the color settings on, and keep it running in tmux.</link-summary>
+    <web-summary rel="summary"/>
+    <p>Ask for a terminal where you start the program: <code>ssh -t</code> and <code>docker run -it</code>. These commands
+        start the task list on a server and in an image; replace the names with yours:</p>
+    <code-block lang="shell"><![CDATA[ssh -t user@server java --enable-native-access=ALL-UNNAMED -jar tasks.jar
+docker run -it --rm -e TERM -e COLORTERM tasks-image]]></code-block>
+    <p>The task list appears, and Down moves the selection. In a session that you opened with <code>ssh user@server</code>, you have a
+        terminal already and start the program as usual. Without a terminal, it ends with <code>file descriptor 0 is not a terminal</code>.</p>
+    <chapter title="Pass the color settings on" id="pass-colors-on">
+        <p>The library derives the number of colors from the variables <code>TERM</code>, <code>COLORTERM</code>, and
+            <code>NO_COLOR</code> of the process. SSH passes <code>TERM</code> on, but usually not <code>COLORTERM</code>. Set it in the
+            command if your terminal shows 24-bit colors:</p>
+        <code-block lang="shell"><![CDATA[ssh -t user@server COLORTERM=truecolor java \
+  --enable-native-access=ALL-UNNAMED -jar tasks.jar]]></code-block>
+        <p>In a container, <code>-e TERM -e COLORTERM</code> copies both values from your shell. The
+            <a href="platforms-and-terminals.topic" anchor="color-detection">table of the color detection</a> shows what each value gives.</p>
+    </chapter>
+    <chapter title="Write the image" id="write-the-image">
+        <p>The image needs Java %java% or newer and the option for native access. Start <code>java</code> directly, not through a shell, so that
+            <code>docker stop</code> reaches the program:</p>
+        <code-block lang="plain text"><![CDATA[FROM eclipse-temurin:25-jre
+COPY tasks.jar /app/tasks.jar
+ENTRYPOINT ["java", "--enable-native-access=ALL-UNNAMED", "-jar", "/app/tasks.jar"]]]></code-block>
+        <p>Here <path>tasks.jar</path> is an executable jar with all dependencies. Files that the program writes are gone with the container
+            unless you mount a folder for them.</p>
+        <p><code>docker stop</code> asks the program to end, and the terminal is restored. After <code>docker kill</code> it is not; type
+            <code>reset</code> then.</p>
+    </chapter>
+    <chapter title="Arrow keys act as Escape over a slow connection" id="slow-connection">
+        <p>An arrow key is several characters that start with the same one as Escape. If more than 50 milliseconds pass between them, the
+            program receives Escape, <code>[</code>, and a letter. Wait longer when the program runs over SSH:</p>
+        <code-block lang="java" src="regions/run-over-ssh-escape.java"/>
+        <p>The price is that Escape alone reacts later, after 200 milliseconds here. Keep the short time for everybody else.</p>
+    </chapter>
+    <chapter title="Keep a program running without the connection" id="keep-running">
+        <p>When the connection breaks, the server ends the program, and work that is not saved is lost. A terminal multiplexer such as tmux
+            keeps it running. Start the program inside a named session:</p>
+        <code-block lang="shell"><![CDATA[tmux new -s tasks]]></code-block>
+        <p>After you connect again, <code>tmux attach -t tasks</code> shows the same screen. If the new window has another size, the program
+            receives a <code>ResizeEvent</code> and draws again.</p>
+        <p>tmux keeps some keys for itself. Ctrl+B is its command key by default and does not reach your program. It also waits after Escape
+            on its own. If Escape reacts late in tmux only, shorten that time in <path>~/.tmux.conf</path>:</p>
+        <code-block lang="shell">set -sg escape-time 10</code-block>
+    </chapter>
+    <chapter title="Without a terminal: cron, services, build servers" id="without-a-terminal">
+        <p>There is nobody to press a key, and <code>Terminal.open()</code> fails. Give the tool commands that print a result and end, and
+            call those from the script: <a href="run-commands-from-the-shell.topic">run commands from the shell</a>. Tests are different: they
+            can run the program with <a href="test-a-whole-program.topic">a terminal in memory</a>.</p>
+    </chapter>
+    <seealso>
+        <category ref="tasks">
+            <a href="program-does-not-start.topic"/>
+            <a href="terminal-is-broken.topic"/>
+        </category>
+        <category ref="concepts">
+            <a href="which-keys-arrive.topic"/>
+        </category>
+    </seealso>
+</topic>
