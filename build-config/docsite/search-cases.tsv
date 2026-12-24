@@ -1,3 +1,39 @@
 query	expected first url
 glossary	glossary.html
 first program	run-your-first-program.html
+maven dependency	install.html
+gradle dependency	install.html
+event loop	how-the-event-loop-works.html
+background thread	load-data-in-the-background.html
+load a file without blocking	load-data-in-the-background.html
+timer	update-the-screen-on-a-timer.html
+spinner	show-that-work-is-in-progress.html
+progress bar	show-that-work-is-in-progress.html
+popup	ask-a-question-in-a-dialog.html
+confirm dialog	ask-a-question-in-a-dialog.html
+keyboard shortcut	bind-keys-to-actions.html
+text field	let-the-user-type-text.html
+mouse click	react-to-the-mouse.html
+colors	choose-colors-and-a-theme.html
+dark background	choose-colors-and-a-theme.html
+emoji width	how-wide-text-is.html
+untrusted text	show-text-you-do-not-trust.html
+scroll long text	show-long-text.html
+table columns	show-a-table.html
+tabs	switch-between-screens.html
+resize	lay-out-a-screen.html
+exit code	run-commands-from-the-shell.html
+ctrl c	screen-and-key-problems.html
+save before exit	quit-a-program.html
+autocomplete	complete-commands.html
+parse arguments	read-options-and-arguments.html
+unknown command	command-errors.html
+unit test	test-a-view-without-a-terminal.html
+logging	log-without-breaking-the-screen.html
+ssh	run-over-ssh-and-in-containers.html
+docker	run-over-ssh-and-in-containers.html
+not a terminal	program-does-not-start.html
+terminal broken	terminal-is-broken.html
+stty sane	terminal-is-broken.html
+windows terminal	platforms-and-terminals.html
+f1 key	which-keys-arrive.html

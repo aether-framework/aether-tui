@@ -15,7 +15,7 @@
         textbox: ['text field'], textfield: ['text field'], popup: ['dialog'], modal: ['dialog'], window: ['view', 'dialog'],
         screen: ['view'], component: ['widget'], redraw: ['render'], repaint: ['render'], draw: ['render'], paint: ['render'],
         async: ['background'], thread: ['event loop', 'background'], blocking: ['background'], timer: ['tick'], animation: ['spinner'],
-        exit: ['quit'], close: ['quit'], stop: ['quit'], colour: ['color'], emoji: ['width'], unicode: ['width'], ansi: ['escape sequence'],
+        exit: ['quit'], close: ['quit'], stop: ['quit'], colour: ['color'], emoji: ['how wide'], unicode: ['how wide'], dark: ['theme'], ansi: ['escape sequence', 'control character'],
         autocomplete: ['completion'], argument: ['option', 'positional'], flag: ['option'], subcommand: ['command'], resize: ['size'],
         dependency: ['add aether tui'], delete: ['remove'], error: ['problem'], junit: ['test'], tabs: ['tab bar'], clipboard: ['paste']};
 
