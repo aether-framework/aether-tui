@@ -1,0 +1,6 @@
+Buy milk
+Call Ada
+Water the plants
+
+Bake quick bread
+Ctrl+N: new task  Ctrl+C: quit

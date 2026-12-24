@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="views-and-the-stack" title="Views and who receives input">
+    <link-summary id="summary">Learn which view gets a key while a dialog is open, what stays visible behind it, and why a result still reaches the list.</link-summary>
+    <web-summary rel="summary"/>
+    <p>A key goes to the view on top. If that view is modal, which is the default, no view behind it sees the key, but results of
+        background work still get there. A view stack runs all views as one program:</p>
+    <code-block lang="java" src="regions/views-and-the-stack-main.java"/>
+    <p>Suppose the task list is on the screen, and a dialog asks whether to delete a task. Each of the two is a view: an object that draws
+        one layer and handles its own keys. The view stack holds them, the list at the bottom and the dialog on top.</p>
+    <chapter title="Who gets a key" id="who-gets-a-key">
+        <p>A key press takes two steps. First the stack picks the view, then the view picks the widget.</p>
+        <p>The stack starts at the top. It gives the key to a view and stops if the view consumes it or is modal. Only a view
+            that is not modal and ignores the key lets it pass to the next one. A paste and a mouse event take the same way.</p>
+        <p>Inside the view, your <code>handle</code> method decides:</p>
+        <code-block lang="java" src="regions/views-and-the-stack-handle.java"/>
+        <p>Here Ctrl+C and Delete belong to the view. Every other key goes to the focus ring, which passes it to the widget that has the focus.
+            <code>DispatchResult.consumed()</code> means "this was for me", and it can carry an effect for the event loop.
+            <code>DispatchResult.ignored()</code> means "ask the next one".</p>
+        <p>Press Ctrl+C while the dialog is open. The dialog is modal, so the list does not see the key. If the dialog
+            ignores it, nothing happens at all. That is why each modal view needs its own way to quit.</p>
+    </chapter>
+    <chapter title="Modal and opaque" id="modal-and-opaque">
+        <p>Two methods of a view answer two separate questions. <code>isModal()</code> says whether keys stop here.
+            <code>isOpaque()</code> says whether the views behind are left out of the drawing. Both return <code>true</code> unless you
+            override them:</p>
+        <table>
+            <tr><td>View</td><td>Modal</td><td>Opaque</td><td>Behind it</td></tr>
+            <tr><td>settings that fill the screen</td><td>yes</td><td>yes</td><td>not drawn, gets no keys</td></tr>
+            <tr><td>dialog over the list</td><td>yes</td><td>no</td><td>drawn, gets no keys</td></tr>
+            <tr><td>notice in a corner</td><td>no</td><td>no</td><td>drawn, gets the keys that the notice ignores</td></tr>
+        </table>
+        <p>A small dialog that forgets to override <code>isOpaque()</code> stands alone on an empty screen. The list is still there and keeps
+            its state, but the stack does not draw it. With a view that is opaque but not modal, keys can reach a list that nobody sees, so avoid
+            that combination.</p>
+        <p>The stack draws from the topmost opaque view upwards, each view over the one before. It hides the text cursor of a
+            view that gets no keys.</p>
+    </chapter>
+    <chapter title="Where results and other messages go" id="messages">
+        <p>A message that is not input ignores the modal flag. The stack offers it to every view from the top down until one consumes it.
+            So when the file is loaded while the dialog is open, the dialog ignores the message, and the list shows the new tasks behind
+            it.</p>
+        <p>This works only if a view ignores what it does not know. End <code>handle</code> with <code>default</code> and
+            <code>DispatchResult.ignored()</code>. A dialog that consumes everything also swallows the result that the list waits for. Give
+            each result a record of its own, so that its owner recognizes it.</p>
+        <p>A new window size goes to all views from the bottom up, and no view can stop it.</p>
+    </chapter>
+    <chapter title="What a view is told about its life" id="life-cycle">
+        <p>Four callbacks tell a view that its place on the stack has changed. Each returns an effect:</p>
+        <table>
+            <tr><td>Callback</td><td>Called when</td><td>Typical use</td></tr>
+            <tr><td><code>onEnter</code></td><td>the view is put on the stack</td><td>keep the <code>ViewContext</code>, start loading</td></tr>
+            <tr><td><code>onSuspend</code></td><td>another view covers it</td><td>stop an animation</td></tr>
+            <tr><td><code>onResume</code></td><td>it is on top again</td><td>continue, read changed settings</td></tr>
+            <tr><td><code>onExit</code></td><td>it leaves the stack</td><td>stop timers</td></tr>
+        </table>
+        <p>The <code>ViewContext</code> from <code>onEnter</code> leads back to the stack: <code>context.stack()</code> opens another view, and
+            <code>context.close()</code> removes this one. A covered view is not frozen. It still receives results, and it is drawn as long as no
+            opaque view hides it.</p>
+        <p>All of these methods run on the thread of the event loop. When the last view has left the stack, the program ends.</p>
+    </chapter>
+    <seealso>
+        <category ref="tasks">
+            <a href="ask-a-question-in-a-dialog.topic"/>
+            <a href="switch-between-screens.topic"/>
+            <a href="move-the-focus-between-fields.topic"/>
+        </category>
+        <category ref="api">
+            <a href="%api%/de/splatgames/aether/tui/view/View.html">View</a>
+            <a href="%api%/de/splatgames/aether/tui/view/ViewStack.html">ViewStack</a>
+        </category>
+    </seealso>
+</topic>

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="bind-keys-to-actions" title="Bind keys to actions">
+    <link-summary id="summary">Give Ctrl+N or the letter d an action, show the keys in a help line, and keep every letter usable in a text field.</link-summary>
+    <web-summary rel="summary"/>
+    <p>Put your shortcuts, called key bindings here, into two keymaps. Ask the one with Ctrl keys before the text field, and the one with
+        plain letters after it. Then d deletes a task, and you can still type "bread":</p>
+    <code-block lang="java" src="regions/bind-keys-to-actions-keymaps.java"/>
+    <p>Function keys belong into <code>everywhere</code> too. The names <code>list</code> and <code>field</code> stand for a
+        <code>ListWidget</code> with the tasks and a <code>TextInput</code>. Both are members of the <code>FocusRing</code> named
+        <code>focus</code>.</p>
+    <p>An action is a <code>Supplier&lt;Cmd&gt;</code>. It changes the state and returns an effect, which is work for the event loop, or
+        <code>Cmd.none()</code>.</p>
+    <chapter title="Ask the keymaps in the right order" id="order">
+        <p>The method <code>handle</code> of the view passes each key on until something consumes it:</p>
+        <code-block lang="java" src="regions/bind-keys-to-actions-handle.java"/>
+        <p>A focused text field consumes every plain character, so <code>letters</code> never sees what you type there. The list ignores
+            characters. While it has the focus, they reach <code>letters</code>.</p>
+        <p>With <code>letters</code> in front of the focus ring, the d of "bread" would delete a task. With <code>everywhere</code> behind
+            it, some keys would not arrive: the field uses Ctrl+A, Ctrl+E, Ctrl+K, Ctrl+U, and Ctrl+W itself. If you bind one of these before
+            the ring, the field loses it. The table of <a href="widgets-and-their-keys.topic">widgets and their keys</a> lists what each
+            widget consumes.</p>
+        <p>A key that nothing consumes is dropped. While a dialog is open, the view behind it receives no key at all, so the
+            dialog needs its own binding for Ctrl+C.</p>
+    </chapter>
+    <chapter title="Show the keys in a help line" id="help-line">
+        <p>The bindings know their descriptions and keep the order in which you added them. Draw the last row from them, and it cannot differ
+            from what the keys do:</p>
+        <code-block lang="java" src="regions/bind-keys-to-actions-help.java"/>
+        <p>The letters are left out while the field has the focus, because they do nothing then. In a narrow window the end of the line is
+            cut off, so bind the most important key first.</p>
+    </chapter>
+    <chapter title="Check both cases" id="check">
+        <p>Press d in the list, and the first task disappears. Start again, press Ctrl+N, and type a text with d and q in it. The list
+            stays as it is:</p>
+        <compare type="top-bottom" first-title="After d in the list" second-title="After Ctrl+N and a text">
+            <code-block lang="plain text" src="samples/keys/shortcut-in-list.txt"/>
+            <code-block lang="plain text" src="samples/keys/shortcut-in-field.txt"/>
+        </compare>
+    </chapter>
+    <chapter title="Why a binding does not react" id="no-reaction">
+        <p>A binding matches the exact key with the exact modifiers. Ctrl+N does not trigger the binding for n, and Alt+N triggers neither.
+            There are no wildcards and no sequences of keys. Three details surprise most often:</p>
+        <list>
+            <li><p>For Shift and d, bind the character <code>D</code> without a modifier. A binding with <code>Modifiers.SHIFT</code> and a character
+                throws an <code>IllegalArgumentException</code>.</p></li>
+            <li><p>Ctrl with a letter arrives as the lowercase letter. <code>ctrl('N')</code> throws as well.</p></li>
+            <li><p>Some combinations are the same key for a terminal, such as Enter and Ctrl+M. See
+                <a href="which-keys-arrive.topic">which keys a program receives</a>.</p></li>
+        </list>
+        <p>A second binding for the same key throws <code>already bound: CharKey[...]</code>. To replace one while the program runs, call
+            <code>unbind</code> with the key first. It returns <code>false</code> if the key had no binding.</p>
+    </chapter>
+    <seealso>
+        <category ref="tasks">
+            <a href="move-the-focus-between-fields.topic"/>
+        </category>
+        <category ref="reference">
+            <a href="keys-and-events.topic"/>
+        </category>
+    </seealso>
+</topic>

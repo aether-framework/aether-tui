@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="ask-a-question-in-a-dialog" title="Ask a question in a dialog">
+    <link-summary id="summary">Open a popup over the list, ask whether to delete a task, and get the answer back while the list stays visible.</link-summary>
+    <web-summary rel="summary"/>
+    <p>To show a popup, called a dialog here, push a second view on top of the list. It takes all keys until it closes and returns
+        the answer through a callback. In the view with the list, Delete calls <code>askToDelete()</code>:</p>
+    <code-block lang="java" src="regions/ask-a-question-in-a-dialog-open.java"/>
+    <p>The field <code>context</code> is the <code>ViewContext</code> that the view received in <code>onEnter</code>.</p>
+    <p>The dialog gets the task itself and not its position. A load that finishes behind the dialog can insert a task before it, and the
+        same position then holds another one. If the task is gone by then, nothing is deleted.</p>
+    <chapter title="Take the answer" id="answer">
+        <p>The library has no ready dialog, but a small view is enough. This one has a <a href="bind-keys-to-actions.topic">key binding</a> for each
+            answer:</p>
+        <code-block lang="java" src="regions/ask-a-question-in-a-dialog-keys.java"/>
+        <p>It closes first and then runs the callback, so <code>onYes</code> can open the next view. Only y deletes. Enter does
+            nothing, because a key pressed out of habit must not delete a task.</p>
+        <p>The dialog binds Ctrl+C itself. While it is open, the list receives no key, and the binding there does not help. Messages
+            that are not keys are ignored here, so that a finished load still reaches the list.</p>
+    </chapter>
+    <chapter title="Keep the list visible" id="keep-the-list-visible">
+        <p>A view hides everything behind it unless <code>isOpaque()</code> returns <code>false</code>. Add these methods to the dialog. They
+            draw a box in the middle of the window:</p>
+        <code-block lang="java" src="regions/ask-a-question-in-a-dialog-render.java"/>
+        <p>The box is a small screen buffer of its own, which <code>Layout.drawCentered</code> copies to the middle. There are no ready
+            borders or buttons: the reversed colors set the box apart from the list.</p>
+    </chapter>
+    <chapter title="Check it" id="check">
+        <p>Select a task and press Delete. The question lies over the list:</p>
+        <compare type="top-bottom" first-title="After Delete" second-title="After y">
+            <code-block lang="plain text" src="samples/views/dialog-open.txt"/>
+            <code-block lang="plain text" src="samples/views/dialog-after.txt"/>
+        </compare>
+        <p>Press Delete again and answer with Escape. The task stays. The arrow keys do not move the selection in the list until the dialog
+            has closed.</p>
+    </chapter>
+    <chapter title="In a small window" id="small-window">
+        <p>A box that is wider or higher than the window is cut off at the right and at the bottom. In 18 columns, the end of the question
+            is missing:</p>
+        <code-block lang="plain text" src="samples/views/dialog-narrow.txt"/>
+        <p>In a window with one row, only the question remains, and y still deletes. A long title pushes the question mark out of the window in the
+            same way. Shorten the title before you build the question, or put it on a row of its own.</p>
+    </chapter>
+    <seealso>
+        <category ref="concepts">
+            <a href="views-and-the-stack.topic"/>
+        </category>
+        <category ref="tasks">
+            <a href="lay-out-a-screen.topic"/>
+            <a href="test-a-view-without-a-terminal.topic"/>
+        </category>
+    </seealso>
+</topic>
