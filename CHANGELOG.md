@@ -9,6 +9,13 @@ Each release's section is also the body of its
 [GitHub Release](https://github.com/aether-framework/aether-tui/releases) — the release workflow
 reads it out of this file, so there is one copy of it and it cannot drift.
 
+## [Unreleased]
+
+### Added
+
+- User documentation with a tutorial, guides, and a reference, for
+  <https://docs.splatgames.de/user/aether/tui>.
+
 ## [0.1.0] - 2026-12-18
 
 The first release. Everything below is new, so this entry describes the shape of the framework
