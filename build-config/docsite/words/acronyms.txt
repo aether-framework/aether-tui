@@ -1,0 +1,36 @@
+# Acronym, optionally followed by its spelled-out form.
+ANSI	American National Standards Institute, known for terminal escape sequences
+API	application programming interface
+ASCII	American Standard Code for Information Interchange
+BOM	bill of materials
+CI	continuous integration
+CLI	command-line interface
+CPU	central processing unit
+HTML	Hypertext Markup Language
+HTTP	Hypertext Transfer Protocol
+I/O	input/output
+ID	identifier
+IDE	integrated development environment
+IDEA	the second word of the product name IntelliJ IDEA
+IO	input and output
+JAR	Java archive
+JDK	Java Development Kit
+JNI	Java Native Interface
+JSON	JavaScript Object Notation
+JVM	Java virtual machine
+NIO	the name of the Java package for channels and buffers
+OK	the common word
+PR	pull request
+RFC	request for comments
+RGB	red, green, blue
+SPI	service provider interface
+SSH	Secure Shell
+TUI	text-based user interface, part of the product name
+UI	user interface
+URI	uniform resource identifier
+URL	uniform resource locator
+UTF	Unicode Transformation Format
+UUID	universally unique identifier
+VT	video terminal
+XML	Extensible Markup Language
+YAML	YAML Ain't Markup Language

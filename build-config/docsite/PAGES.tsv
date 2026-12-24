@@ -1,0 +1,13 @@
+id	section	group	order	file	kind	title	stage	state	commit	min_words	max_words	label	sources	depends
+GS-home	get-started	-	0	get-started/home.topic	hub	Aether TUI	A01	todo	-	0	150	Get started	-	-
+GS-install	get-started	-	10	get-started/install.topic	howto	Add Aether TUI to a project	A01	todo	-	200	900	-	-	-
+GS-first	get-started	-	20	get-started/run-your-first-program.topic	quickstart	Run your first program	A01	todo	-	250	600	-	-	-
+BU-hub	build	-	0	build/build.topic	hub	Build an application	A02	todo	-	0	150	-	-	-
+TX-hub	text	-	0	text/text.topic	hub	Text, input, and rendering	A03	todo	-	0	150	-	-	-
+CM-hub	commands	-	0	commands/commands.topic	hub	Commands	A04	todo	-	0	150	-	-	-
+TE-hub	test	-	0	test/test.topic	hub	Test and diagnose	A05	todo	-	0	150	-	-	-
+RF-hub	reference	-	0	reference/reference.topic	hub	Reference	A06	todo	-	0	150	-	-	-
+RF-modules	reference	-	10	reference/modules-and-versions.topic	reference	Modules and supported versions	A06	todo	-	-	-	-	-	-
+RF-packages	reference	-	20	reference/packages-for-imports.topic	reference	Packages for imports	A00	generated	-	-	-	-	-	-
+RF-example	reference	-	30	reference/tasks-example.topic	example	The Tasks example	A06	todo	-	400	1000	-	-	-
+RF-glossary	reference	-	40	reference/glossary.topic	reference	Glossary	A00	generated	-	-	-	-	-	-

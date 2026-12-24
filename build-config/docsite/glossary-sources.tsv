@@ -1,0 +1,6 @@
+term	type	page
+effect	core.Cmd	run-your-first-program.topic
+event loop	core.EventLoop	run-your-first-program.topic
+message	core.Msg	run-your-first-program.topic
+program	core.Program	run-your-first-program.topic
+raw mode	terminal.RawModeHandle	run-your-first-program.topic
