@@ -28,3 +28,10 @@ Thumbs.db
 # Logs
 *.log
 logs/
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Working notes of the documentation, never published
+/ai-docs/

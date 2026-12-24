@@ -40,10 +40,37 @@
             <groupId>de.splatgames.aether.tui</groupId>
             <artifactId>aether-tui-widgets</artifactId>
         </dependency>
+        <dependency>
+            <!-- For the samples of the documentation, which are tests of this module. -->
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
         <plugins>
+            <plugin>
+                <!--
+                  The samples of the documentation are code of a reader, who has neither the nullness
+                  annotations nor the house style of the framework. Error Prone's own checks stay on,
+                  and every warning is still an error.
+                -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>default-testCompile</id>
+                        <configuration>
+                            <compilerArgs combine.self="override">
+                                <arg>-XDcompilePolicy=simple</arg>
+                                <arg>--should-stop=ifError=FLOW</arg>
+                                <arg>-Xplugin:ErrorProne -Xep:RequireJavadocPresent:OFF -Xep:RequireJavadocComplete:OFF -Xep:RequireThisPrefix:OFF -Xep:RequireFinalParameter:OFF -Xep:RequireParameterNullness:OFF -Xep:RequireMethodReturnNullness:OFF ${aether.errorprone.args}</arg>
+                            </compilerArgs>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-install-plugin</artifactId>
