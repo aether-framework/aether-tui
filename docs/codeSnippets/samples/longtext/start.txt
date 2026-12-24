@@ -1,0 +1,4 @@
+Space marks a task as
+done.
+Type a title and press
+Enter to add a task.

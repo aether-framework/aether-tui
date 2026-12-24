@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="choose-colors-and-a-theme" title="Choose colors and a theme">
+    <link-summary id="summary">Set a dark, light, or own theme, use its colors in your drawing, and pick colors that fit the terminal and the variable NO_COLOR.</link-summary>
+    <web-summary rel="summary"/>
+    <p>Pass a <code>Theme</code> to the event loop. The library does not adapt colors to the terminal, it only reports how many colors there
+        are. Your program chooses by that report:</p>
+    <code-block lang="java" src="regions/choose-colors-and-a-theme-by-depth.java"/>
+    <p>Call the method when you build the event loop. <code>light</code> is a choice of your user, for example an option <code>--light</code>:</p>
+    <code-block lang="java" src="regions/choose-colors-and-a-theme-run.java"/>
+    <p>Without <code>theme</code>, a program uses <code>Theme.dark()</code>, also in a light terminal. The library cannot see which background the
+        terminal has, so offer the choice.</p>
+    <chapter title="What the terminal reports" id="color-depth">
+        <p><code>colorDepth()</code> has four values. It comes from the environment variables of the terminal, not from a test of the terminal:</p>
+        <table>
+            <tr><td>Value</td><td>Colors that you can use</td></tr>
+            <tr><td><code>TRUE_COLOR</code></td><td>all, with <code>Color.rgb</code> and <code>Color.hex</code></td></tr>
+            <tr><td><code>INDEXED_256</code></td><td>the numbers 0 to 255, with <code>Color.indexed</code></td></tr>
+            <tr><td><code>BASIC_16</code></td><td>the numbers 0 to 15</td></tr>
+            <tr><td><code>NONE</code></td><td>only <code>Color.DEFAULT</code></td></tr>
+        </table>
+        <p>If the variable <code>NO_COLOR</code> has a value, the depth is <code>NONE</code>. People set it to ask programs for no colors. It has an
+            effect only if your program chooses by the depth, as in the first sample. <a href="platforms-and-terminals.topic">Platforms and terminals</a> lists all variables.</p>
+        <p>If you skip this step, the event loop writes the colors of the theme unchanged. A terminal with fewer colors shows others than you chose, or
+            ignores them.</p>
+    </chapter>
+    <chapter title="Use the colors of the theme" id="use-the-theme">
+        <p>Take every style from the theme, so that one change reaches the whole screen. <code>baseStyle()</code> is the foreground on the
+            background. The other colors are for the selection, for errors, and for success:</p>
+        <code-block lang="java" src="regions/choose-colors-and-a-theme-render.java"/>
+        <p>A <code>Style</code> does not change. Each <code>with</code> method returns a new one, so keep the result. Besides colors, it can be bold,
+            dim, italic, underlined, reversed, or struck through.</p>
+        <p>Fill the whole screen first. The theme does not paint the background by itself, and cells that nobody draws keep the color of the
+            terminal.</p>
+    </chapter>
+    <chapter title="Do not rely on color alone" id="not-color-alone">
+        <p>In the sample, the states are also words. Without any color, everything is still readable:</p>
+        <code-block lang="plain text" src="samples/colors/states.txt"/>
+        <p>The widgets do the same: the selected row of a list is reversed while the list has the focus, and bold while it does not. With
+            <code>NONE</code>, use bold, underlined, and reversed text in the same way.</p>
+    </chapter>
+    <chapter title="Write a theme of your own" id="own-theme">
+        <p>A theme is a record of five colors:</p>
+        <code-block lang="java" src="regions/choose-colors-and-a-theme-own.java"/>
+        <p>These are exact colors, so use them for <code>TRUE_COLOR</code> and choose numbers for the other depths.</p>
+        <p>The numbers 0 to 15 are different: their colors come from the settings of the terminal, and so does <code>Color.DEFAULT</code>. With them,
+            your program looks like the other programs of your user. The price is that you do not know the exact color.</p>
+    </chapter>
+    <chapter title="Change the theme while the program runs" id="change-the-theme">
+        <p>The theme of the event loop is fixed. Keep a <code>Theme</code> in a field of your program instead, and change the field when a key is
+            pressed. Your own drawing uses it, and every widget takes it as an argument of its <code>render</code> method.</p>
+    </chapter>
+    <chapter title="Check the colors" id="check">
+        <p>Set <code>NO_COLOR</code> to <code>1</code> in the shell and start your program. It must appear in the colors of the terminal, and every state must still
+            be readable. Then set <code>COLORTERM</code> to an empty value and <code>TERM</code> to <code>xterm-256color</code> to see the version with 256
+            colors.</p>
+    </chapter>
+    <seealso>
+        <category ref="tasks">
+            <a href="draw-on-the-screen.topic"/>
+            <a href="run-over-ssh-and-in-containers.topic"/>
+        </category>
+        <category ref="api">
+            <a href="%api%/de/splatgames/aether/tui/render/Theme.html">Theme</a>
+            <a href="%api%/de/splatgames/aether/tui/render/Style.html">Style</a>
+        </category>
+    </seealso>
+</topic>

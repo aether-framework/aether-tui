@@ -1,0 +1,4 @@
+done.
+Type a title and press
+Enter to add a task.
+Delete removes a task.
