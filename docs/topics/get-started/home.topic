@@ -26,5 +26,15 @@
             <a href="test-a-view-without-a-terminal.topic" summary="Send keys and compare the screen in a JUnit test."/>
             <a href="tasks-example.topic" summary="The complete source of the task list."/>
         </secondary>
+        <misc>
+            <cards>
+                <title>All topics</title>
+                <a href="build.topic" summary="The event loop, views, widgets, keys, dialogs, and slow work.">Build an application</a>
+                <a href="text.topic" summary="Text fields, keys, the mouse, colors, and drawing.">Text, input, and rendering</a>
+                <a href="commands.topic" summary="Commands from the shell and commands typed in the program.">Commands</a>
+                <a href="test.topic" summary="Tests without a terminal, and help when something is wrong.">Test and diagnose</a>
+                <a href="reference.topic" summary="Keys, limits, platforms, modules, and terms.">Reference</a>
+            </cards>
+        </misc>
     </section-starting-page>
 </topic>

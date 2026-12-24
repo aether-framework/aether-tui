@@ -2,11 +2,99 @@
 <!DOCTYPE instance-profile SYSTEM "https://resources.jetbrains.com/writerside/1.0/product-profile.dtd">
 <instance-profile id="tui" name="Aether TUI" start-page="home.topic">
     <toc-element topic="home.topic" toc-title="Get started">
+        <toc-element topic="what-aether-tui-does.topic"/>
+        <toc-element topic="install.topic"/>
         <toc-element topic="run-your-first-program.topic"/>
+        <toc-element topic="start-a-program.topic"/>
+        <toc-element toc-title="Tutorial">
+            <toc-element topic="tutorial-show-a-task-list.topic"/>
+            <toc-element topic="tutorial-add-a-task.topic"/>
+            <toc-element topic="tutorial-ask-before-deleting.topic"/>
+            <toc-element topic="tutorial-load-tasks-in-the-background.topic"/>
+            <toc-element topic="tutorial-add-commands.topic"/>
+        </toc-element>
     </toc-element>
-    <toc-element toc-title="Reference">
+    <toc-element topic="build.topic">
+        <toc-element toc-title="The event loop">
+            <toc-element topic="how-the-event-loop-works.topic"/>
+            <toc-element topic="load-data-in-the-background.topic"/>
+            <toc-element topic="update-the-screen-on-a-timer.topic"/>
+            <toc-element topic="send-messages-from-another-thread.topic"/>
+            <toc-element topic="quit-a-program.topic"/>
+            <toc-element topic="how-the-terminal-is-restored.topic"/>
+        </toc-element>
+        <toc-element toc-title="Views">
+            <toc-element topic="views-and-the-stack.topic"/>
+            <toc-element topic="switch-between-screens.topic"/>
+            <toc-element topic="ask-a-question-in-a-dialog.topic"/>
+            <toc-element topic="move-the-focus-between-fields.topic"/>
+            <toc-element topic="bind-keys-to-actions.topic"/>
+            <toc-element topic="lay-out-a-screen.topic"/>
+            <toc-element topic="write-a-view-with-an-immutable-model.topic"/>
+        </toc-element>
+        <toc-element toc-title="Widgets">
+            <toc-element topic="show-a-list.topic"/>
+            <toc-element topic="show-a-table.topic"/>
+            <toc-element topic="write-your-own-widget.topic"/>
+            <toc-element topic="show-that-work-is-in-progress.topic"/>
+        </toc-element>
+    </toc-element>
+    <toc-element topic="text.topic">
+        <toc-element toc-title="Input">
+            <toc-element topic="let-the-user-type-text.topic"/>
+            <toc-element topic="which-keys-arrive.topic"/>
+            <toc-element topic="react-to-the-mouse.topic"/>
+        </toc-element>
+        <toc-element toc-title="Drawing">
+            <toc-element topic="draw-on-the-screen.topic"/>
+            <toc-element topic="how-wide-text-is.topic"/>
+            <toc-element topic="show-text-you-do-not-trust.topic"/>
+            <toc-element topic="choose-colors-and-a-theme.topic"/>
+            <toc-element topic="show-long-text.topic"/>
+        </toc-element>
+        <toc-element toc-title="Without the event loop">
+            <toc-element topic="read-single-keys.topic"/>
+        </toc-element>
+    </toc-element>
+    <toc-element topic="commands.topic">
+        <toc-element topic="add-an-interactive-mode.topic"/>
+        <toc-element topic="define-a-command.topic"/>
+        <toc-element topic="read-options-and-arguments.topic"/>
+        <toc-element topic="run-commands-from-the-shell.topic"/>
+        <toc-element topic="run-typed-commands.topic"/>
+        <toc-element topic="complete-commands.topic"/>
+        <toc-element topic="show-help.topic"/>
+        <toc-element topic="command-errors.topic"/>
+    </toc-element>
+    <toc-element topic="test.topic">
+        <toc-element toc-title="Test">
+            <toc-element topic="test-a-view-without-a-terminal.topic"/>
+            <toc-element topic="test-a-whole-program.topic"/>
+        </toc-element>
+        <toc-element toc-title="Diagnose">
+            <toc-element topic="log-without-breaking-the-screen.topic"/>
+            <toc-element topic="run-over-ssh-and-in-containers.topic"/>
+        </toc-element>
+        <toc-element topic="program-does-not-start.topic"/>
+        <toc-element topic="terminal-is-broken.topic"/>
+        <toc-element topic="screen-and-key-problems.topic"/>
+    </toc-element>
+    <toc-element topic="reference.topic">
+        <toc-element toc-title="Input and widgets">
+            <toc-element topic="keys-and-events.topic"/>
+            <toc-element topic="widgets-and-their-keys.topic"/>
+        </toc-element>
+        <toc-element toc-title="Commands">
+            <toc-element topic="command-line-syntax.topic"/>
+        </toc-element>
+        <toc-element toc-title="Library">
+            <toc-element topic="limits-and-defaults.topic"/>
+            <toc-element topic="platforms-and-terminals.topic"/>
+        </toc-element>
         <toc-element toc-title="Project">
+            <toc-element topic="modules-and-versions.topic"/>
             <toc-element topic="packages-for-imports.topic"/>
+            <toc-element topic="tasks-example.topic"/>
             <toc-element topic="glossary.topic"/>
         </toc-element>
     </toc-element>

@@ -10,11 +10,11 @@
     <deflist type="medium">
         <def title="Command" id="term-command">
             <p>A named action with options, run from the shell or typed into the program.
-                More: <a href="run-your-first-program.topic">Run your first program</a>.</p>
+                More: <a href="define-a-command.topic">Define a command</a>.</p>
         </def>
         <def title="Dialog" id="term-dialog">
             <p>A view on top of another one that takes all input until it closes.
-                More: <a href="run-your-first-program.topic">Run your first program</a>.</p>
+                More: <a href="ask-a-question-in-a-dialog.topic">Ask a question in a dialog</a>.</p>
         </def>
         <def title="Effect" id="term-effect">
             <p>Something the event loop does for your program: work in the background, a timer, or quitting. In code it is a Cmd.
@@ -26,7 +26,7 @@
         </def>
         <def title="Focus" id="term-focus">
             <p>The mark for the one part of a view that receives the keys, such as one of two text fields.
-                More: <a href="run-your-first-program.topic">Run your first program</a>.</p>
+                More: <a href="move-the-focus-between-fields.topic">Move the focus between fields</a>.</p>
         </def>
         <def title="Key binding" id="term-key-binding">
             <p>A key together with the action it starts and a short description for the user.
@@ -42,23 +42,23 @@
         </def>
         <def title="Raw mode" id="term-raw-mode">
             <p>The state of a terminal in which every key reaches the program at once, without echo and without line editing.
-                More: <a href="run-your-first-program.topic">Run your first program</a>.</p>
+                More: <a href="how-the-terminal-is-restored.topic">How the terminal is restored</a>.</p>
         </def>
         <def title="Region" id="term-region">
             <p>A rectangle of the screen, given by its corner, its width, and its height.
-                More: <a href="run-your-first-program.topic">Run your first program</a>.</p>
+                More: <a href="lay-out-a-screen.topic">Lay out a screen that can be resized</a>.</p>
         </def>
         <def title="View" id="term-view">
             <p>One layer of an application, with its own drawing and its own keys.
-                More: <a href="run-your-first-program.topic">Run your first program</a>.</p>
+                More: <a href="views-and-the-stack.topic">Views and who receives input</a>.</p>
         </def>
         <def title="View stack" id="term-view-stack">
             <p>The pile of open views. The top one receives input first, and all visible ones are drawn from the bottom up.
-                More: <a href="run-your-first-program.topic">Run your first program</a>.</p>
+                More: <a href="views-and-the-stack.topic">Views and who receives input</a>.</p>
         </def>
         <def title="Widget" id="term-widget">
             <p>A ready-made part of a screen, such as a list, a table, or a text field.
-                More: <a href="run-your-first-program.topic">Run your first program</a>.</p>
+                More: <a href="write-your-own-widget.topic">Write a widget of your own</a>.</p>
         </def>
     </deflist>
 </topic>
