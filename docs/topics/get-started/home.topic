@@ -16,15 +16,12 @@
             <title>Start from what you have</title>
             <a href="what-aether-tui-does.topic" summary="What fits, which part you need, and what is not included."/>
             <a href="install.topic" summary="The dependency for Maven and Gradle. You need Java %java%."/>
-            <a href="start-a-program.topic" summary="From the shell instead of the IDE, and as one command for others."/>
             <a href="add-an-interactive-mode.topic" summary="A screen for a command-line tool that you already have."/>
         </primary>
         <secondary>
             <title>Solve a problem</title>
             <a href="terminal-is-broken.topic" summary="The shell shows nothing you type, or prints strange characters."/>
-            <a href="program-does-not-start.topic" summary="The messages at the start and their causes."/>
             <a href="test-a-view-without-a-terminal.topic" summary="Send keys and compare the screen in a JUnit test."/>
-            <a href="tasks-example.topic" summary="The complete source of the task list."/>
         </secondary>
         <misc>
             <cards>
