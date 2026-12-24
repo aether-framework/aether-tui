@@ -1,21 +1,26 @@
 package de.splatgames.aether.tui.examples.docs.post;
 
 import de.splatgames.aether.tui.core.Cmd;
+import de.splatgames.aether.tui.core.EventLoop;
 import de.splatgames.aether.tui.core.Msg;
 import de.splatgames.aether.tui.core.Program;
+import de.splatgames.aether.tui.examples.docs.harness.MemoryTerminal;
 import de.splatgames.aether.tui.examples.docs.harness.ProgramRun;
 import de.splatgames.aether.tui.examples.docs.harness.Screens;
 import de.splatgames.aether.tui.render.ScreenBuffer;
 import de.splatgames.aether.tui.render.Style;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class PostTest {
 
@@ -39,6 +44,34 @@ final class PostTest {
             watcher.interrupt();
             watcher.join();
         }
+    }
+
+    @Test
+    @Timeout(60)
+    void theImportReportsToItsOwnEventLoop(@TempDir Path folder) throws Exception {
+        Path first = Files.write(folder.resolve("one.txt"), List.of("Buy milk", "Call Ada"));
+        Path second = Files.write(folder.resolve("two.txt"), List.of("Water the plants"));
+        List<String> screens = new ArrayList<>();
+        try (MemoryTerminal terminal = new MemoryTerminal(40, 1);
+                EventLoop loop = EventLoop.builder(terminal).build()) {
+            ImportTasks program = new ImportTasks(loop, List.of(first, second));
+            terminal.type("i");
+            loop.run(new Program() {
+                @Override
+                public Cmd update(Msg msg) {
+                    Cmd next = program.update(msg);
+                    screens.add(Screens.draw(40, 1, program::render));
+                    return msg instanceof ImportTasks.Imported ? Cmd.quit() : next;
+                }
+
+                @Override
+                public void render(ScreenBuffer screen) {
+                    program.render(screen);
+                }
+            });
+        }
+        assertEquals("Imported 3 tasks\n", screens.getLast());
+        assertTrue(screens.contains("2 of 2 files\n"));
     }
 
     @Test

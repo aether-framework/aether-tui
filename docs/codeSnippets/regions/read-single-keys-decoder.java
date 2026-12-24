@@ -14,8 +14,8 @@ static void showKeys(Terminal terminal) throws IOException {
                     ? decoder.feed(buffer, 0, count)
                     : decoder.checkTimeout();
             for (InputEvent event : events) {
-                if (event instanceof KeyEvent.CharKey(int key, _)
-                        && key == 'q') {
+                if (event instanceof KeyEvent.CharKey(int key, Modifiers modifiers)
+                        && (key == 'q' || (key == 'c' && modifiers.control()))) {
                     return;
                 }
                 byte[] line = (name(event) + "\r\n")

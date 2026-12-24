@@ -1,5 +1,5 @@
 static void draw(ScreenBuffer screen, int y, int done, int total, Style style) {
-    int percent = total == 0 ? 100 : (int) (100L * done / total);
+    int percent = total <= 0 ? 100 : Math.clamp(100L * done / total, 0, 100);
     String text = " " + percent + " %";
     int width = Math.max(0, Math.min(40, screen.width() - text.length() - 2));
     int filled = width * percent / 100;

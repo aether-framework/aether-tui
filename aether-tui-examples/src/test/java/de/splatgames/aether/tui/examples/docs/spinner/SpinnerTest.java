@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.concurrent.CountDownLatch;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class SpinnerTest {
 
@@ -45,11 +46,23 @@ final class SpinnerTest {
     }
 
     @Test
+    void theSpinnerTurnsInAProgram() {
+        try (ProgramRun run = ProgramRun.start(new SpinningProgram(), 40, 1)) {
+            run.await("/");
+            run.await("-");
+            run.type("q");
+            run.awaitEnd();
+        }
+    }
+
+    @Test
     void theBarFitsIntoTheWindow() throws IOException {
         assertEquals(Screens.expected("spinner/bar.txt"),
                 Screens.draw(60, 1, screen -> ProgressBar.draw(screen, 0, 30, 120, Style.DEFAULT)));
         assertEquals(Screens.expected("spinner/bar-narrow.txt"),
                 Screens.draw(20, 1, screen -> ProgressBar.draw(screen, 0, 30, 120, Style.DEFAULT)));
+        assertTrue(Screens.draw(60, 1, screen -> ProgressBar.draw(screen, 0, 11, 10, Style.DEFAULT))
+                .contains("#] 100 %"));
         Screens.draw(3, 1, screen -> ProgressBar.draw(screen, 0, 0, 0, Style.DEFAULT));
     }
 }

@@ -15,6 +15,7 @@
         <primary>
             <title>Something takes time</title>
             <a href="load-data-in-the-background.topic" summary="Read a file or call a server while the keys still work."/>
+            <a href="show-that-work-is-in-progress.topic" summary="A spinner while a file loads, or a progress bar."/>
             <a href="update-the-screen-on-a-timer.topic" summary="A clock, a refresh, or a message that disappears."/>
             <a href="send-messages-from-another-thread.topic" summary="A file watcher or a connection updates the screen."/>
         </primary>
@@ -36,7 +37,6 @@
                     <title>Lists and widgets</title>
                     <a href="show-a-list.topic" summary="Let somebody pick an item."/>
                     <a href="show-a-table.topic" summary="Name, size, and date side by side."/>
-                    <a href="write-your-own-widget.topic" summary="A checkbox, for example."/>
                 </group>
             </links>
         </misc>

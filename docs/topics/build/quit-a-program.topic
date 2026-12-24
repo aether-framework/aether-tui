@@ -7,15 +7,20 @@
     <web-summary rel="summary"/>
     <p>Return <code>Cmd.quit()</code> from <code>update</code>. The event loop gives the terminal back, <code>run</code> returns, and
         you save data after that.</p>
-    <p>In this <code>Program</code>, q and Ctrl+C ask first if a task was added:</p>
+    <p>This <code>Program</code> quits with q and Ctrl+C:</p>
+    <code-block lang="java" src="regions/quit-a-program-plain.java"/>
+    <p>In other programs the terminal turns Ctrl+C into a signal that ends the process. Here the terminal is in <tooltip term="raw mode">raw mode</tooltip>, and
+        Ctrl+C is a key like any other: without this code, it does nothing.</p>
+    <p>If something can be unsaved, ask first. <code>changed</code> is true after a task was added, and <code>asking</code> while <code>render</code> draws the question. <code>save</code> holds the answer:</p>
     <code-block lang="java" src="regions/quit-a-program-keys.java"/>
-    <p>Ctrl+C is a key like any other: without this code, it does nothing. While the question is visible, y saves, n discards, and any other key goes back to the list. Ctrl+C discards too. A program that
+    <p>While the question is visible, y saves, n discards, and any other key goes back to the list. Ctrl+C discards too. A program that
         only asks again leaves an impatient user without a way out.</p>
     <chapter title="Save before the program ends" id="save-before-the-end">
         <p>The program only remembers the answer in the field <code>save</code>. The file is written in <code>main</code>, after <code>run</code> has returned:</p>
         <code-block lang="java" src="regions/quit-a-program-main.java"/>
-        <p>Nothing in this place can be interrupted by the end of the session. An effect that is returned together with <code>Cmd.quit()</code> is different: effects
-            after the quit are skipped, and work that is still running is interrupted.</p>
+        <p>The tasks go into a second file in the same folder, which then takes the place of the old one. If the process ends in the middle of the write, the old file is still complete.</p>
+        <p>The session is over at this point, so the event loop interrupts nothing here. A closed terminal window or a <code>kill</code> can. The JVM then ends before these lines or in the middle of them, and unsaved changes are lost.</p>
+        <p>An effect is no place for this last save. Effects returned after <code>Cmd.quit()</code> in a batch are skipped, and work that is still running is interrupted.</p>
         <warning><p>Save only data that was loaded completely. If the user quits while the file is still loading, the list is empty, and saving it
             overwrites the tasks.</p></warning>
         <p>Text that you print after <code>run</code> stays visible in the shell. Everything printed or drawn during the session disappears with the screen of
@@ -27,10 +32,10 @@
             is restored, but the lines after <code>run</code> are not executed. Nothing is saved then.</p>
     </chapter>
     <chapter title="End the program from every view" id="control-c">
-        <p>In raw mode the terminal does not turn Ctrl+C into a signal. A program or a dialog that ignores the key cannot be left with it. Wrap the program once
+        <p>A program or a dialog that ignores the key cannot be left with it. Wrap the program once
             instead of repeating the key in every view:</p>
         <code-block lang="java" src="regions/quit-a-program-control-c.java"/>
-        <p>Pass it to the event loop: <code>loop.run(new QuitOnControlC(stack))</code>. A <code>ViewStack</code> is a program, so this covers every view and
+        <p>Pass it to the event loop: <code>loop.run(new QuitOnControlC(stack))</code>. A <code>ViewStack</code> runs several views as one program, so this covers every view and
             <a href="ask-a-question-in-a-dialog.topic">every dialog</a>. The program inside does not see Ctrl+C any more, so use this only if nothing must be asked before the
             end.</p>
         <p>A <code>ViewStack</code> also quits by itself when its last view is closed.</p>
@@ -45,14 +50,14 @@
             <tr><td>the input ends, because the terminal is gone</td><td>returns, or throws an <code>IOException</code> from the last write</td></tr>
             <tr><td><code>init</code>, <code>update</code>, or <code>render</code> throws</td><td>throws the same exception</td></tr>
         </table>
+        <p>Only in the first case has somebody answered the question. In the others, and after a signal, the sample loses the changes. To keep them, save after each change as well, with a second file and one write at a time.</p>
         <p>What the shell looks like after each of them, and after a signal, is described in
             <a href="how-the-terminal-is-restored.topic">How the terminal is restored</a>.</p>
     </chapter>
     <chapter title="Leave the screen for an editor and come back" id="editor">
-        <p>To open an editor, end the session, start the editor, and run a new event loop on the same terminal:</p>
+        <p>To open an editor, end the session, start the editor, and run a new event loop on the same terminal. Call this method from <code>main</code>, not from <code>update</code>:</p>
         <code-block lang="java" src="regions/quit-a-program-editor.java"/>
-        <p><code>edit()</code> is true if the user left with e instead of q. The editor gets a terminal in its normal state, and the tasks are read
-            again afterwards. A new <code>EventLoop</code> is needed each time, because one event loop runs only once.</p>
+        <p><code>edit()</code> is true if the user left with e instead of q. The editor gets a terminal in its normal state, and the tasks are read again afterwards. The editor sees only what is in the file, so save changes before you start it. A new <code>EventLoop</code> is needed each time, because one event loop runs only once.</p>
     </chapter>
     <chapter title="Check the question" id="check">
         <p>Press a to add a task, and then q:</p>

@@ -22,7 +22,6 @@ public final class LoadTasks implements Program {
     record Loaded(List<String> titles) implements Msg { }
 
     record LoadFailed(Exception cause) implements Msg { }
-    // @end
 
     private final Callable<List<String>> source;
     private List<String> titles = List.of();
@@ -31,6 +30,7 @@ public final class LoadTasks implements Program {
     LoadTasks(Callable<List<String>> source) {
         this.source = source;
     }
+    // @end
 
     // @start region="load-data-in-the-background-program"
     @Override

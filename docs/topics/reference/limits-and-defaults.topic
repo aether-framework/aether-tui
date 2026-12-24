@@ -10,7 +10,7 @@
         <p>Set them on <code>EventLoop.builder(terminal)</code> before <code>build()</code>:</p>
         <table>
             <tr><td>Method</td><td>Default</td><td>Allowed</td><td>Effect</td></tr>
-            <tr><td><code>theme</code></td><td><code>Theme.dark()</code></td><td>any theme</td><td>what <code>AetherContext</code> gives to your drawing code</td></tr>
+            <tr><td><code>theme</code></td><td><code>Theme.dark()</code></td><td>any theme</td><td>the colors of widgets, and of your code through <code>AetherContext</code></td></tr>
             <tr><td><code>escapeTimeout</code></td><td>50 ms</td><td>0 or more</td><td>a lone Escape arrives after this time</td></tr>
             <tr><td><code>pollInterval</code></td><td>100 ms</td><td>more than 0, up to 1 s</td><td>how late a new window size or the end of a session can be noticed</td></tr>
         </table>
@@ -24,7 +24,7 @@
             <tr><td>programs that one event loop runs</td><td>1</td></tr>
             <tr><td>messages handled before the screen is drawn</td><td>up to 256</td></tr>
             <tr><td>delay of <code>Cmd.tick</code></td><td>0 or more; longer than about 146 years counts as 146 years</td></tr>
-            <tr><td>interval of <code>Cmd.every</code></td><td>more than 0</td></tr>
+            <tr><td>interval of <code>Cmd.every</code></td><td>more than 0; the same limit</td></tr>
             <tr><td>mouse reports at the start</td><td>off</td></tr>
         </table>
         <p>Two things have no limit. The queue grows with the messages that you post, and a paste grows with the text that arrives. If messages come from people you do
@@ -38,9 +38,11 @@
             <tr><td><code>aether-input-reader</code></td><td>platform, daemon</td><td>reads keys and the window size</td></tr>
             <tr><td><code>aether-frame-scheduler</code></td><td>virtual</td><td>waits for timers</td></tr>
             <tr><td><code>aether-command-worker</code></td><td>virtual, one for each <code>Cmd.run</code></td><td>runs your background work</td></tr>
-            <tr><td><code>aether-terminal-restore</code></td><td>platform</td><td>resets the screen when the JVM shuts down</td></tr>
+            <tr><td><code>aether-terminal-restore</code></td><td>platform, only during a shutdown</td><td>resets the screen</td></tr>
+            <tr><td><code>aether-tui-terminal-restore</code></td><td>platform, only during a shutdown</td><td>resets raw mode</td></tr>
         </table>
-        <p>The number of threads for background work has no limit. If you return <code>Cmd.run</code> for each of 1,000 files, 1,000 reads start at once.</p>
+        <p>The thread that called <code>run</code> waits until the session ends.</p>
+        <p>The number of threads for background work has no limit. If you return <code>Cmd.run</code> for each of 1,000 files, 1,000 reads start at once. To limit it, let the work acquire a <code>Semaphore</code> first.</p>
     </chapter>
     <chapter title="Input" id="input">
         <p>What a terminal can send limits these values:</p>

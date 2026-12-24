@@ -18,18 +18,17 @@
             ended.</p></li>
         <li><p>The byte 3 is Ctrl+C. In raw mode it does not end the program, so the code treats it as no.</p></li>
     </list>
-    <p>The code accepts only a single byte. An arrow key sends several at once, and none of them is an answer. For "press any key", return when
-        <code>count</code> is not 0.</p>
+    <p>The code accepts only a byte that arrives alone. After a second without a key, it waits again. For "press any key", return when <code>count</code> is not 0.</p>
+    <p>Ask only harmless questions this way, because single keys can arrive that nobody meant. Before something that cannot be undone, ask for a whole word and Enter, without raw mode.</p>
     <chapter title="Recognize arrows and Escape" id="arrows-and-escape">
         <p>An arrow key is a sequence that starts with the same byte as the Escape key. An <code>InputDecoder</code> from <code>%engine%</code> turns the bytes into the
-            same events that an event loop delivers. This method writes the name of each key until q is pressed:</p>
+            same events that an event loop delivers. This method writes the name of each key until q or Ctrl+C is pressed:</p>
         <code-block lang="java" collapsible="true" collapsed-title="showKeys in ShowKeys.java" src="regions/read-single-keys-decoder.java"/>
         <p>Call <code>checkTimeout()</code> whenever nothing arrived. Without that call, a lone Escape is never reported, because the decoder still waits for
             the rest of a sequence. <code>timeUntilTimeout()</code> says how long the next <code>read</code> has to wait for it.</p>
         <p>Pressing the up arrow, a, Enter, and Escape writes:</p>
         <code-block lang="plain text" src="samples/rawkeys/keys.txt"/>
-        <p>A paste arrives as single keys here, because only the event loop asks the terminal to mark pasted text. Do not start anything harmful on a
-            single key without a question.</p>
+        <p>97 is the code of the letter a. For the letter itself, use <code>Character.toString(key)</code>.</p>
     </chapter>
     <chapter title="Write while raw mode is on" id="write">
         <p>End each line with <code>\r\n</code>. In raw mode on Linux and macOS, <code>\n</code> alone moves down but not back to the first column, and the text
@@ -39,7 +38,7 @@
         <p>What is replaced when you draw through a screen instead is described in <a href="show-text-you-do-not-trust.topic">Show text you do not trust</a>.</p>
     </chapter>
     <chapter title="When it fails" id="failures">
-        <p>Three situations end in an exception:</p>
+        <p>Three situations need care:</p>
         <list>
             <li><p>Input or output is a pipe, a file, or the console of an IDE. <code>Terminal.open()</code> throws an <code>IOException</code>.</p></li>
             <li><p>Raw mode is entered twice: <code>IllegalStateException: raw mode is already active</code>.</p></li>
@@ -50,7 +49,7 @@
             normal mode comes back. After <a href="how-the-terminal-is-restored.topic" anchor="endings">a kill of the process</a> it does not.</p>
     </chapter>
     <chapter title="Check it" id="check">
-        <p>Start the program in a terminal window and press x: nothing happens. Press y: the program prints <code>yes</code> without Enter. Type a command
+        <p><a href="start-a-program.topic">Start the program in a terminal window</a> and press x: nothing happens. Press y: the program prints <code>yes</code> without Enter. Type a command
             afterwards, and you see its letters again.</p>
         <p>With more than one line to draw, or a list to choose from, an event loop is less work.
             <a href="run-your-first-program.topic">The first program</a> shows one.</p>

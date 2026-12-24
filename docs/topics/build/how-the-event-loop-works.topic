@@ -5,7 +5,7 @@
        id="how-the-event-loop-works" title="How the event loop runs your program">
     <link-summary id="summary">Who calls init, update, and render, on which thread, when the screen is drawn, and why no key arrives while your code waits.</link-summary>
     <web-summary rel="summary"/>
-    <p>One thread calls all methods of your program, one after the other. It passes a message to <code>update</code>, draws with
+    <p>One thread, the event loop, calls all methods of your program, one after the other. It passes a message to <code>update</code>, draws with
         <code>render</code>, and waits for the next message. While your code waits for a file or a server, no key is handled and the
         screen stands still.</p>
     <chapter title="Order of the calls" id="order-of-the-calls">
@@ -21,7 +21,8 @@
         <list>
             <li><p><code>init</code> runs before the size of the window is known. The size arrives as the first message, a
                 <code>ResizeEvent</code>.</p></li>
-            <li><p>Messages that are already waiting share one <code>render</code>. The user never sees the screen with one task.</p></li>
+            <li><p>The first <code>render</code> follows directly after the size, even if other messages wait. After that, waiting messages share one
+                <code>render</code>, so the screen never shows one task.</p></li>
             <li><p>After <code>Cmd.quit()</code> the program is not called again, and nothing more is drawn.</p></li>
         </list>
     </chapter>
@@ -30,31 +31,44 @@
         <list type="decimal">
             <li><p>A separate thread reads the bytes from the terminal, turns them into a <code>KeyEvent</code>, and puts it into a queue.</p></li>
             <li><p>The event loop takes the key from the queue and calls <code>update</code>. Your program changes its fields.</p></li>
-            <li><p><code>update</code> returns an <tooltip term="effect">effect</tooltip>, a <code>Cmd</code>, and the event loop executes it. For
-                a mark it is <code>Cmd.none()</code>: nothing else to do.</p></li>
+            <li><p><code>update</code> returns an <a href="how-the-event-loop-works.topic" anchor="effects">effect</a>. For a mark it is
+                <code>Cmd.none()</code>: nothing else to do.</p></li>
             <li><p>If more messages wait, the event loop handles them in the same way, up to a limit.</p></li>
             <li><p>The event loop clears its buffer and calls <code>render</code>, which draws the whole screen from the fields.</p></li>
             <li><p>The event loop compares the result with what the terminal shows, and writes the cells that differ.</p></li>
         </list>
-        <p>You never tell the event loop that something changed. It calls <code>render</code> after every message, also after one that
-            your program ignores. If the drawing is the same as before, nothing is written to the terminal.</p>
+        <p>You never tell the event loop that something changed. It calls <code>render</code> after each group of waiting messages, also if your program ignored all of them. If the drawing is the same as before, nothing is written to the terminal.</p>
         <p>Because the buffer is empty at the start of each <code>render</code>, a line that you do not draw again disappears. Keep what the
             screen shows in fields, never in the buffer. After a change of the window size, the whole screen is written again.</p>
         <p>The number of messages for one <code>render</code> has a limit, so a flood of messages cannot stop the drawing. The number stands in
             the <a href="limits-and-defaults.topic">limits and defaults</a>.</p>
     </chapter>
+    <chapter title="What an effect is" id="effects">
+        <p><code>update</code> must not wait, so it cannot do slow work itself. It returns a description of what the event loop has to do next. That description
+            is an <tooltip term="effect">effect</tooltip>, in code a <a href="%api%/de/splatgames/aether/tui/core/Cmd.html"><code>Cmd</code></a>:</p>
+        <table>
+            <tr><td>Effect</td><td>What the event loop does</td></tr>
+            <tr><td><code>Cmd.none()</code></td><td>nothing</td></tr>
+            <tr><td><code>Cmd.run(...)</code></td><td>starts work on another thread, and passes the result to <code>update</code> later</td></tr>
+            <tr><td><code>Cmd.tick(...)</code>, <code>Cmd.every(...)</code></td><td>passes one message to <code>update</code> after a time</td></tr>
+            <tr><td><code>Cmd.batch(...)</code></td><td>executes several effects</td></tr>
+            <tr><td><code>Cmd.quit()</code></td><td>ends the session</td></tr>
+        </table>
+        <p>Creating an effect does nothing. A line with <code>Cmd.run</code> whose value you do not return never starts the work.</p>
+    </chapter>
     <chapter title="What each thread can do" id="threads">
-        <p>One thread owns the state, so the fields of a program need no lock and no <code>volatile</code>. The price is a rule: only this
-            thread reads or changes them. The table shows where a piece of code belongs:</p>
+        <p>One thread owns the state, so the fields of a program need no lock and no <code>volatile</code>. The price is a rule: while the session runs, only this thread reads or changes them. The table shows where a piece of code belongs:</p>
         <table>
             <tr><td>Code in</td><td>Runs on</td><td>Can change fields</td><td>Can wait</td></tr>
             <tr><td><code>init</code>, <code>update</code></td><td>the event loop</td><td>yes</td><td>no</td></tr>
             <tr><td><code>render</code></td><td>the event loop</td><td>only to draw</td><td>no</td></tr>
             <tr><td>the work of <code>Cmd.run</code></td><td>a thread of its own</td><td>no, it returns a value</td><td>yes</td></tr>
-            <tr><td>the functions that turn a result into a message</td><td>the event loop</td><td>better in <code>update</code></td><td>no</td></tr>
+            <tr><td>the two functions of <code>Cmd.run</code> that create a message</td><td>the event loop</td><td>yes, but leave it to <code>update</code></td><td>no</td></tr>
             <tr><td>a thread you started</td><td>that thread</td><td>no, it posts a message</td><td>yes</td></tr>
+            <tr><td><code>main</code>, after the call of <code>run</code></td><td>the thread that called <code>run</code></td><td>yes</td><td>yes</td></tr>
         </table>
-        <p>A result comes back as a message. <a href="load-data-in-the-background.topic">Loading data in the background</a> shows this for a file.
+        <p><code>run</code> waits until the session ends. After it has returned, <code>main</code> can read the fields, for example to save them.</p>
+        <p>Work of <code>Cmd.run</code> can wait, but a long calculation belongs on <a href="load-data-in-the-background.topic" anchor="long-calculations">a platform thread</a>. A result comes back as a message.
             A thread of your own calls <code>post</code>, as described in
             <a href="send-messages-from-another-thread.topic">Send messages from another thread</a>.</p>
     </chapter>
@@ -65,7 +79,7 @@
             others. Then the read returns, and <code>update</code> receives both arrows and Ctrl+C one after the other. The keys are not lost,
             they are late.</p>
         <p>Return <code>Cmd.run</code> with the read instead, and <code>update</code> is finished at once: the
-            arrows move the selection while the file loads, and Ctrl+C quits. A read in <code>render</code> is worse still, because it is repeated
+            arrows move the selection while the file loads, and Ctrl+C quits. When the read ends, its result arrives in <code>update</code> as one more message, and the next <code>render</code> shows it. A read in <code>render</code> is worse still, because it is repeated
             after every key.</p>
     </chapter>
     <chapter title="When your code fails" id="failures">

@@ -1,7 +1,7 @@
 Tasks
 [x] Buy milk
 [ ] Call Ada
-[ ] Water the p Delete "Buy milk"?
+[ ] Water the   Delete "Buy milk"?
                 y: delete  n: keep
 
 + New task or /command

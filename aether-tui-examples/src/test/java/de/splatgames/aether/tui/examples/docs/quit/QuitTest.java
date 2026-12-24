@@ -3,10 +3,14 @@ package de.splatgames.aether.tui.examples.docs.quit;
 import de.splatgames.aether.tui.examples.docs.harness.ProgramRun;
 import de.splatgames.aether.tui.examples.docs.harness.Screens;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -32,6 +36,25 @@ final class QuitTest {
             run.awaitEnd();
             assertEquals(saved, program.save());
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"q", CTRL_C})
+    void quitsWithoutAQuestion(String key) {
+        try (ProgramRun run = ProgramRun.start(new ShowTasks(), 50, 4)) {
+            run.await("Buy milk");
+            run.type(key);
+            run.awaitEnd();
+        }
+    }
+
+    @Test
+    void theNewFileTakesThePlaceOfTheOldOne(@TempDir Path folder) throws IOException {
+        Path file = folder.resolve("tasks.txt");
+        Files.write(file, List.of("Buy milk"));
+        EditTasks.write(file, List.of("Buy milk", "New task"));
+        assertEquals(List.of("Buy milk", "New task"), Files.readAllLines(file));
+        assertFalse(Files.exists(folder.resolve("tasks.txt.new")));
     }
 
     @Test

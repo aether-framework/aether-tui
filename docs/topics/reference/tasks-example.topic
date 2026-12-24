@@ -13,16 +13,17 @@
         <p>You need a project with <code>%widgets%</code> as a dependency, as described in <a href="install.topic">Add Aether TUI to a project</a>. Copy the files from
             <a href="tasks-example.topic" anchor="source">the complete source</a> into one package. Without arguments, the program opens the screen:</p>
         <code-block lang="shell">java --enable-native-access=ALL-UNNAMED -cp CLASSPATH tasks.Tasks</code-block>
-        <p><code>CLASSPATH</code> stands for your classes and the jars of the library, and <code>tasks</code> for your package.
-            <a href="start-a-program.topic">Start a program in a real terminal</a> shows how to get the class path and how to build one command from it.</p>
-        <p>With arguments, the same program runs one command and ends. It needs no terminal then, so it works in a script as well. After <code>done 1</code> and
-            <code>list</code>, the shell shows:</p>
+        <p><code>CLASSPATH</code> stands for your classes and the jars of the library, and <code>tasks</code> for your package. <a href="start-a-program.topic">Start a program in a real terminal</a> shows how to get the class path and how to build one command from it.</p>
+        <p>With arguments, the same program runs one command and ends. It needs no terminal then, so it works in a script as well:</p>
+        <code-block lang="shell">java --enable-native-access=ALL-UNNAMED -cp CLASSPATH tasks.Tasks done 1
+java --enable-native-access=ALL-UNNAMED -cp CLASSPATH tasks.Tasks list</code-block>
+        <p>After both commands, the shell shows:</p>
         <code-block lang="plain text" src="samples/example/shell.txt"/>
-        <p>The exit code is 0, or 2 if the command line was wrong. The tasks are in <path>tasks.txt</path> in the current folder. If the file does not
+        <p>The exit code is 0, or 2 if the command line was wrong. It is 1 if the file cannot be written, or if a command cannot read it. The tasks are in <path>tasks.txt</path> in the current folder. If the file does not
             exist, the list is empty.</p>
     </chapter>
     <chapter title="Keys and commands" id="keys">
-        <p>What a key does depends on the part that has the focus. Tab moves between the list and the text field:</p>
+        <p>What a key does depends on the part that has the focus:</p>
         <table>
             <tr><td>Key</td><td>Works in</td><td>Effect</td></tr>
             <tr><td>up and down arrow</td><td>list</td><td>select a task</td></tr>
@@ -31,8 +32,11 @@
             <tr><td>Enter</td><td>text field</td><td>adds a task, or runs a command that starts with /</td></tr>
             <tr><td>y</td><td>dialog</td><td>deletes the task</td></tr>
             <tr><td>n or Escape</td><td>dialog</td><td>keeps the task</td></tr>
+            <tr><td>Tab</td><td>list and text field</td><td>moves to the other one</td></tr>
+            <tr><td>q</td><td>list</td><td>quits; in the text field it is a letter</td></tr>
+            <tr><td>Ctrl+C</td><td>everywhere</td><td>quits</td></tr>
         </table>
-        <p>q quits while the list has the focus. In the text field it is a letter. Ctrl+C quits everywhere. The commands <code>add</code>, <code>done</code>, and
+        <p>The commands <code>add</code>, <code>done</code>, and
             <code>list</code> give their answer in the last row:</p>
         <compare type="top-bottom" first-title="After /add Water the plants" second-title="After Tab and d">
             <code-block lang="plain text" src="samples/example/after-command.txt"/>
@@ -41,7 +45,7 @@
         <p>The dialog covers only the middle of the screen, and the list stays visible around it.</p>
     </chapter>
     <chapter title="What is in which file" id="files">
-        <p>Only two of the files draw on the screen. The others work without a terminal, so a test needs no screen for them:</p>
+        <p>Only two of the files draw on the screen. The others, except <path>Tasks.java</path>, work without a terminal, so a test needs no screen for them:</p>
         <table>
             <tr><td>File</td><td>Contains</td><td>Explained in</td></tr>
             <tr><td><path>Tasks.java</path></td><td><code>main</code>: shell or screen, saving, exit code</td><td><a href="add-an-interactive-mode.topic"/></td></tr>
@@ -49,22 +53,23 @@
             <tr><td><path>ConfirmDialog.java</path></td><td>the question before deleting</td><td><a href="ask-a-question-in-a-dialog.topic"/></td></tr>
             <tr><td><path>TaskCommands.java</path></td><td><code>add</code>, <code>done</code>, <code>list</code></td><td><a href="run-typed-commands.topic"/></td></tr>
             <tr><td><path>TaskFile.java</path></td><td>reading and writing <path>tasks.txt</path></td><td><a href="tutorial-load-tasks-in-the-background.topic"/></td></tr>
-            <tr><td><path>TaskList.java</path></td><td>the tasks, and whether they are loaded</td><td><a href="load-data-in-the-background.topic"/></td></tr>
+            <tr><td><path>TaskList.java</path></td><td>the tasks, and whether they are loaded or changed</td><td><a href="quit-a-program.topic"/></td></tr>
             <tr><td><path>Task.java</path></td><td>one task as a line of text</td><td><a href="tutorial-show-a-task-list.topic"/></td></tr>
         </table>
+        <p>With the screen open, three threads take part. <code>main</code> waits in <code>run</code> and writes the file afterwards. The event loop calls <code>TaskView</code>,
+            <code>ConfirmDialog</code>, and the commands. A thread of its own <a href="load-data-in-the-background.topic">reads the file through <code>Cmd.run</code></a>.</p>
         <p>To see the program grow from one list to these files, follow the tutorial from its first part.</p>
     </chapter>
     <chapter title="Decisions worth copying" id="decisions">
         <p>Four details of the program protect the tasks of its user:</p>
         <list>
-            <li><p>The file is saved after the event loop has ended, and only if it was loaded. Quitting during the load leaves the file as it was.</p></li>
+            <li><p>The file is saved after the event loop has ended, and only if it was loaded and the tasks have changed. Looking at the list, or quitting during the load, leaves the file as it was.</p></li>
             <li><p>Until the tasks are loaded, Enter adds nothing. The text stays in the field, and the last row says why.</p></li>
-            <li><p><code>TaskFile</code> writes a second file and then renames it. If writing fails, the old file is still complete.</p></li>
+            <li><p><code>TaskFile</code> writes a second file and then moves it over the old one. If writing fails, the old file is still complete.</p></li>
             <li><p><code>Task</code> replaces control characters in a title with a space. The titles are printed to the shell by <code>list</code>, where the
                 library does not filter them.</p></li>
         </list>
-        <p>One thing is left to you: the file is read once at the start. If a second window or a shell command changes it in the meantime, the program that is saved last
-            wins. A <a href="send-messages-from-another-thread.topic">file watcher</a> can tell the open program about the change.</p>
+        <p>One thing is left to you: the file is read once at the start. A second window or a shell command can change it in the meantime. If you change the list on the screen as well, whoever writes last wins, and the other change is lost. A <a href="send-messages-from-another-thread.topic">file watcher</a> can tell the open program about the change.</p>
     </chapter>
     <chapter title="Complete source" id="source">
         <p>Add your own <code>package</code> line at the top of each file. Start with the entry point:</p>

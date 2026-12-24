@@ -3,6 +3,7 @@ package de.splatgames.aether.tui.examples.docs.rawkeys;
 import de.splatgames.aether.tui.input.InputDecoder;
 import de.splatgames.aether.tui.input.InputEvent;
 import de.splatgames.aether.tui.input.KeyEvent;
+import de.splatgames.aether.tui.input.Modifiers;
 import de.splatgames.aether.tui.terminal.RawByteChannel;
 import de.splatgames.aether.tui.terminal.RawModeHandle;
 import de.splatgames.aether.tui.terminal.Terminal;
@@ -34,8 +35,8 @@ public final class ShowKeys {
                         ? decoder.feed(buffer, 0, count)
                         : decoder.checkTimeout();
                 for (InputEvent event : events) {
-                    if (event instanceof KeyEvent.CharKey(int key, _)
-                            && key == 'q') {
+                    if (event instanceof KeyEvent.CharKey(int key, Modifiers modifiers)
+                            && (key == 'q' || (key == 'c' && modifiers.control()))) {
                         return;
                     }
                     byte[] line = (name(event) + "\r\n")

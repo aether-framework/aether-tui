@@ -68,6 +68,16 @@ final class LoadTasksTest {
     }
 
     @Test
+    void calculatesOnAPlatformThread() {
+        LongestTitle program = new LongestTitle(List.of("Buy milk", "Water the plants"));
+        try (ProgramRun run = ProgramRun.start(program, 60, 2)) {
+            run.await("Longest: Water the plants");
+            run.type("q");
+            run.awaitEnd();
+        }
+    }
+
+    @Test
     void anOldAnswerIsIgnored() {
         ReloadTasks program = new ReloadTasks(List::of);
         Cmd first = program.update(R);

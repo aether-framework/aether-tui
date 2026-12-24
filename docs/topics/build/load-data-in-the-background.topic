@@ -5,19 +5,27 @@
        id="load-data-in-the-background" title="Load data in the background">
     <link-summary id="summary">Read a file or call a server with Cmd.run while the screen keeps reacting to keys, and show the result or the reason of a failure.</link-summary>
     <web-summary rel="summary"/>
-    <p>Return <code>Cmd.run</code> with the slow work. The screen keeps reacting to keys, and the result arrives in <code>update</code> as a
-        message when it is ready.</p>
-    <p>The program needs one message for the result and one for a failure:</p>
+    <p>Return <code>Cmd.run</code> with the slow work. The screen keeps reacting to keys, and the result arrives in <code>update</code> as a message.</p>
+    <p>This <code>Program</code> has a message for the result, one for a failure, and <code>source</code>, the function that reads the file:</p>
     <code-block lang="java" src="regions/load-data-in-the-background-messages.java"/>
-    <p>These two methods belong to <code>LoadTasks</code>, a class that implements <code>Program</code>. Its constructor stores <code>source</code>, the
-        function that reads the file. <code>render</code> draws the fields <code>titles</code> and <code>status</code>:</p>
+    <p><code>init</code> asks for the work, and <code>update</code> receives what came out of it:</p>
     <code-block lang="java" src="regions/load-data-in-the-background-program.java"/>
-    <p><code>main</code> decides what is loaded:</p>
+    <p><a href="%api%/de/splatgames/aether/tui/core/Cmd.html"><code>Cmd.run</code></a> runs nothing by itself. It creates an <tooltip term="effect">effect</tooltip>, a description of the
+        work, and the event loop starts the work after <code>init</code> has returned it. <code>main</code> decides what is loaded:</p>
     <code-block lang="java" src="regions/load-data-in-the-background-main.java"/>
-    <p><a href="%api%/de/splatgames/aether/tui/core/Cmd.html"><code>Cmd.run</code></a> takes three functions. The first does the work on a virtual thread
-        of its own. The other two turn its value or its exception into a message, on the thread of the event loop.</p>
-    <p>You can return the same effect from <code>update</code>, or from <code>onEnter</code> and <code>handle</code> of a view, for example after a key press. To load several things at once, combine the effects with
+    <p>The function in <code>main</code> is only passed on. The event loop runs it on a virtual thread of its own, and meanwhile draws the first <code>status</code> and handles keys.
+        When the read ends, <code>Loaded::new</code> or <code>LoadFailed::new</code> creates the message on the thread of the event loop.</p>
+    <p>You can return the same effect from <code>update</code>, for example after a key press. In a <a href="views-and-the-stack.topic">view</a>, return it from
+        <code>onEnter</code> or <code>handle</code>. To load several things at once, combine the effects with
         <code>Cmd.batch</code>. Each one gets its own thread, and the results arrive in any order.</p>
+    <chapter title="Move a long calculation to a platform thread" id="long-calculations">
+        <p><code>Cmd.run</code> is made for work that waits: files, servers, other programs. A calculation that keeps a processor busy for long needs a platform thread. The event loop
+            and the work of <code>Cmd.run</code> are virtual threads that share a few carrier threads. A calculation does not give its carrier back, so it can hold up the keys.</p>
+        <p>Here <code>longest</code> is the calculation, and the work of the effect only waits for it:</p>
+        <code-block lang="java" src="regions/load-data-in-the-background-calculate.java"/>
+        <p>If the calculation throws, the failure message holds an <code>ExecutionException</code> with the exception as its cause. An interrupt ends only the wait, not the
+            calculation. Because the thread is a daemon, it does not keep the JVM alive.</p>
+    </chapter>
     <chapter title="Return a value from the work" id="return-a-value">
         <p>The work runs beside your program. It must not read or change the fields of the program, because <code>update</code> and
             <code>render</code> use them at the same time without a lock.</p>
@@ -34,7 +42,8 @@
             Press q during that time: the program ends at once.</p>
         <p>If the file is missing, the program goes on, and the user reads the reason:</p>
         <code-block lang="plain text" src="samples/background/failed.txt"/>
-        <p>Show the exception itself or a sentence of your own. For a missing file, <code>getMessage()</code> returns only the path.</p>
+        <p>Show the exception itself or a sentence of your own. For a missing file, <code>getMessage()</code> returns only the path. <code>Cmd.run</code> has no time limit, so set one on
+            the client that calls a server.</p>
     </chapter>
     <chapter title="Ignore an answer that is too old" id="ignore-old-answers">
         <p>Work that has started cannot be canceled by an effect. If the user presses r twice, two requests are on their way, and the answer to the
@@ -44,9 +53,10 @@
             same way. Otherwise an old error hides a new result.</p>
     </chapter>
     <chapter title="When the program ends first" id="when-the-program-ends">
-        <p>If the user quits while the work is running, the event loop interrupts its thread and drops the result. Neither function is called
-            anymore. Blocking calls that react to an interrupt end early. A long calculation checks <code>Thread.isInterrupted()</code> itself.</p>
-        <warning><p>Do not save data in an effect that you return together with <code>Cmd.quit()</code>: the write can be interrupted halfway. Save after
+        <p>If the user quits while the work is running, the event loop interrupts its thread and drops the result. No message is created. Blocking calls that react
+            to an interrupt end early.</p>
+        <p><code>run</code> does not wait for the work. It can still be going while the lines after <code>run</code> are executed, and it is cut off when the JVM ends.</p>
+        <warning><p>Do not rely on an effect to save data: if the user quits before it is finished, the write can be interrupted halfway. Save after
             <code>run</code> has returned, and only if the data was loaded completely.</p></warning>
         <p>The order for this is in <a href="quit-a-program.topic" anchor="save-before-the-end">Save before the program ends</a>.</p>
         <p>An <code>Exception</code> from the work becomes your failure message. An <code>Error</code>, such as <code>OutOfMemoryError</code>, ends the session,

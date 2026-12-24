@@ -20,17 +20,20 @@ import java.util.List;
 
 public final class WatchTasks implements Program {
 
-    record Loaded(List<String> titles) implements Msg { }
+    record Loaded(int request, List<String> titles) implements Msg { }
 
-    record Failed(Exception cause) implements Msg { }
+    record LoadFailed(int request, Exception cause) implements Msg { }
 
     // @start region="send-messages-from-another-thread-message"
     record FileChanged() implements Msg { }
+
+    record WatchFailed(Exception cause) implements Msg { }
     // @end
 
     private final Path file;
     private List<String> titles = List.of();
     private String status = "Loading";
+    private int lastRequest;
 
     WatchTasks(Path file) {
         this.file = file;
@@ -41,20 +44,33 @@ public final class WatchTasks implements Program {
         return load();
     }
 
+    // @start region="send-messages-from-another-thread-load"
     private Cmd load() {
-        return Cmd.run(() -> Files.readAllLines(file), Loaded::new, Failed::new);
+        int request = ++lastRequest;
+        return Cmd.run(() -> Files.readAllLines(file),
+                loaded -> new Loaded(request, loaded),
+                cause -> new LoadFailed(request, cause));
     }
+    // @end
 
     @Override
     public Cmd update(Msg msg) {
         return switch (msg) {
             case FileChanged() -> load();
-            case Loaded(List<String> loaded) -> {
-                titles = loaded;
-                status = "Tasks: " + loaded.size();
+            case Loaded(int request, List<String> loaded) -> {
+                if (request == lastRequest) {
+                    titles = loaded;
+                    status = "Tasks: " + loaded.size();
+                }
                 yield Cmd.none();
             }
-            case Failed(Exception cause) -> {
+            case LoadFailed(int request, Exception cause) -> {
+                if (request == lastRequest) {
+                    status = "Problem: " + cause;
+                }
+                yield Cmd.none();
+            }
+            case WatchFailed(Exception cause) -> {
                 status = "Problem: " + cause;
                 yield Cmd.none();
             }
@@ -79,7 +95,7 @@ public final class WatchTasks implements Program {
             folder.register(watcher,
                     StandardWatchEventKinds.ENTRY_CREATE,
                     StandardWatchEventKinds.ENTRY_MODIFY);
-            boolean open = true;
+            boolean open = loop.post(new FileChanged());
             while (open) {
                 WatchKey key = watcher.take();
                 key.pollEvents();
@@ -87,7 +103,7 @@ public final class WatchTasks implements Program {
                 open = loop.post(new FileChanged());
             }
         } catch (IOException e) {
-            loop.post(new Failed(e));
+            loop.post(new WatchFailed(e));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }

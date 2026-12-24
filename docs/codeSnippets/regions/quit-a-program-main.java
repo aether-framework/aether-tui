@@ -7,11 +7,17 @@ public static void main(String[] args) {
             loop.run(program);
         }
         if (program.save()) {
-            Files.write(file, program.titles());
+            write(file, program.titles());
             System.out.println("Saved " + program.titles().size() + " tasks.");
         }
     } catch (IOException e) {
         System.err.println("tasks: " + e);
         System.exit(1);
     }
+}
+
+static void write(Path file, List<String> titles) throws IOException {
+    Path next = file.resolveSibling(file.getFileName() + ".new");
+    Files.write(next, titles);
+    Files.move(next, file, StandardCopyOption.REPLACE_EXISTING);
 }

@@ -5,15 +5,17 @@
        id="send-messages-from-another-thread" title="Send messages from another thread">
     <link-summary id="summary">Let a file watcher, a socket, or a progress callback update the screen with EventLoop.post, and end that thread together with the program.</link-summary>
     <web-summary rel="summary"/>
-    <p>Call <code>post</code> on the event loop from your thread. The message arrives in <code>update</code> like a key press, so you need no lock.</p>
-    <p>Here, another program changes <path>tasks.txt</path>, and the list is shown again:</p>
+    <p>Call <code>post</code> on the event loop from your thread. It returns at once, and the message arrives in <code>update</code> like a key press, so you need no lock.</p>
+    <p>Here, another program changes <path>tasks.txt</path>, and the <code>Program</code> <code>WatchTasks</code> shows the list again:</p>
     <code-block lang="java" src="regions/send-messages-from-another-thread-message.java"/>
-    <p>The watcher waits for a change in the folder and posts the message. <code>Failed</code> is the message that the program uses for a failed load as well:</p>
+    <p>The watcher waits for a change in the folder and posts the message. The first <code>post</code> covers a change that came before the folder was watched:</p>
     <code-block lang="java" src="regions/send-messages-from-another-thread-watch.java"/>
     <p>Start the thread before <code>run</code>, and end it when <code>run</code> returns or throws:</p>
     <code-block lang="java" src="regions/send-messages-from-another-thread-main.java"/>
-    <p>For <code>FileChanged</code>, <code>update</code> returns the effect that <a href="load-data-in-the-background.topic">loads the file in the background</a>.
-        The watcher never touches the list itself. It also reports changes of other files in the folder, which cost one more read.</p>
+    <p>For <code>FileChanged</code>, <code>update</code> returns <code>load()</code>, which reads the file in the background:</p>
+    <code-block lang="java" src="regions/send-messages-from-another-thread-load.java"/>
+    <p>One save can cause several changes and so several reads. The number lets <code>update</code>
+        <a href="load-data-in-the-background.topic" anchor="ignore-old-answers">ignore an answer that is too old</a>. The watcher never touches the list itself. It also reports changes of other files in the folder, which cost one more read.</p>
     <chapter title="End your thread with the program" id="end-your-thread">
         <p><a href="%api%/de/splatgames/aether/tui/core/EventLoop.html"><code>EventLoop.post</code></a> returns <code>false</code> when the event
             loop is stopping or has ended. No later call succeeds, so leave your loop. In the example, <code>open</code> becomes
@@ -33,9 +35,11 @@
             loop does not do it for you.</p></warning>
         <p>For progress, only the latest value matters. Keep it in one place, and post only if the last message was already handled:</p>
         <code-block lang="java" src="regions/send-messages-from-another-thread-latest.java"/>
-        <p>An import that reports each of 1,000 tasks has at most one message in the queue, and the last value is always shown. <code>update</code> calls <code>take</code> once for each
-            <code>Changed</code>. <code>report</code> does not tell whether the program still runs, so end the import with an interrupt, as in
-            <code>main</code>.</p>
+        <p>An import that reports each of 1,000 tasks has at most one <code>Changed</code> in the queue. The program needs the event loop to report from its own work. Build the
+            event loop first, and pass it to the constructor, <code>loop.run(new ImportTasks(loop, files))</code>:</p>
+        <code-block lang="java" src="regions/send-messages-from-another-thread-import.java"/>
+        <p><code>update</code> returns <code>startImport()</code> for a key, and calls <code>showProgress()</code> once for each <code>Changed</code>. <code>readAll</code> runs on
+            the thread of <code>Cmd.run</code>: it reports, and changes no field that <code>render</code> draws.</p>
         <p>Where each message counts, such as lines of a chat, use an <code>ArrayBlockingQueue</code> between your threads and one thread that posts. Decide what happens when it
             is full: wait, or drop the message and say so on the screen.</p>
     </chapter>

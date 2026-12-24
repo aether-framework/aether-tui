@@ -4,7 +4,7 @@ static void watch(Path file, EventLoop loop) {
         folder.register(watcher,
                 StandardWatchEventKinds.ENTRY_CREATE,
                 StandardWatchEventKinds.ENTRY_MODIFY);
-        boolean open = true;
+        boolean open = loop.post(new FileChanged());
         while (open) {
             WatchKey key = watcher.take();
             key.pollEvents();
@@ -12,7 +12,7 @@ static void watch(Path file, EventLoop loop) {
             open = loop.post(new FileChanged());
         }
     } catch (IOException e) {
-        loop.post(new Failed(e));
+        loop.post(new WatchFailed(e));
     } catch (InterruptedException e) {
         Thread.currentThread().interrupt();
     }
