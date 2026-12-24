@@ -11,7 +11,7 @@
         <p>The program was killed while the terminal was in <tooltip term="raw mode">raw mode</tooltip>, in which typed characters are
             not shown. Type this without seeing it:</p>
         <code-block lang="shell">stty sane</code-block>
-        <p>If Enter has no effect, press Ctrl+J, type the command again, and press Ctrl+J. In raw mode, Enter sends a character that not every
+        <p>If Enter has no effect, use Ctrl+J in its place: press it once, type the command again, and press it a second time. In raw mode, Enter sends a character that not every
             shell takes as the end of a line. Afterwards typed text appears again, and Ctrl+C ends commands again.</p>
         <p>On Windows, close the window and open a new one.</p>
     </chapter>
