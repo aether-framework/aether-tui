@@ -11,9 +11,11 @@ import de.splatgames.aether.tui.render.ScreenBuffer;
 import de.splatgames.aether.tui.render.Style;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -26,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 final class PostTest {
 
     @Test
+    @Timeout(60)
     void aChangedFileReachesTheScreen(@TempDir Path folder) throws Exception {
         Path file = folder.resolve("tasks.txt");
         Files.write(file, List.of("Buy milk"));
@@ -36,7 +39,13 @@ final class PostTest {
             String shown = run.screen();
             while (!shown.contains("Tasks: 2")) {
                 Path next = Files.write(folder.resolve("next.txt"), List.of("Buy milk", "Call Ada"));
-                Files.move(next, file, StandardCopyOption.REPLACE_EXISTING);
+                try {
+                    Files.move(next, file, StandardCopyOption.ATOMIC_MOVE);
+                } catch (FileSystemException e) {
+                    // Windows does not replace a file while the program reads it: the next round does.
+                    assertTrue(OS.WINDOWS.isCurrentOs(), e::toString);
+                }
+                Thread.sleep(20);
                 shown = run.screen();
             }
             assertEquals(Screens.expected("post/after.txt"), shown);
