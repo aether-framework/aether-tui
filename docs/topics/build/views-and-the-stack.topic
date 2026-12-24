@@ -17,11 +17,11 @@
             <tr><td>Type</td><td>You write</td><td>Choose it for</td></tr>
             <tr><td><code>Program</code></td><td><code>init</code>, <code>update</code>, <code>render</code></td><td>one screen without dialogs</td></tr>
             <tr><td><code>View</code></td><td><code>handle</code>, <code>render</code>, fields of your own</td><td>several screens or dialogs; the usual choice</td></tr>
-            <tr><td><code>TeaView</code></td><td><code>init</code>, <code>route</code>, <code>update</code>, <code>render</code></td><td>a view whose state is <a href="write-a-view-with-an-immutable-model.topic">one immutable model</a></td></tr>
+            <tr><td><code>TeaView</code></td><td><code>init</code>, <code>route</code>, <code>update</code>, <code>render</code></td><td>a view whose state is <a href="write-a-view-with-an-immutable-model.topic">one immutable model</a>; a <code>TeaViewHost</code> puts it on the stack</td></tr>
         </table>
         <p>To turn a <code>Program</code> into a view, move the code of <code>update</code> into <code>handle</code> and wrap each returned effect in
             <code>DispatchResult.consumed</code>. Return <code>DispatchResult.ignored()</code> for what the view does not use. The code of <code>init</code>
-            belongs into <code>onEnter</code>.</p>
+            belongs in <code>onEnter</code>.</p>
     </chapter>
     <chapter title="Who gets a key" id="who-gets-a-key">
         <p>A key press takes two steps. First the stack picks the view, then the view picks the widget.</p>

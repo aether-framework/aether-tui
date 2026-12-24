@@ -28,6 +28,9 @@ private void check(String text) {
             .limit(21)   // one more than allowed, to notice too many
             .map(line -> PlainText.clean(line.strip(), 60))
             .toList();
+    if (lines.isEmpty()) {
+        return;
+    }
     boolean tooMany = lines.size() > 20;
     pasted = tooMany ? List.of() : lines;
     status = tooMany ? "At most 20 tasks at once"

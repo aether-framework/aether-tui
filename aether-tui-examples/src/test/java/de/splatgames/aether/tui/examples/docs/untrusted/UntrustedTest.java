@@ -84,6 +84,18 @@ final class UntrustedTest {
     }
 
     @Test
+    void aPasteWithoutTextChangesNothing() {
+        PasteTasks program = new PasteTasks();
+        try (ProgramRun run = ProgramRun.start(program, 42, 4)) {
+            run.type(PASTE.formatted("Buy milk") + PASTE.formatted(" \r\r") + "\r");
+            run.await("1 added");
+            run.type("\u0003");
+            run.awaitEnd();
+        }
+        assertEquals(List.of("Buy milk"), program.tasks());
+    }
+
+    @Test
     void aPasteWithTooManyLinesIsRefused() {
         PasteTasks program = new PasteTasks();
         try (ProgramRun run = ProgramRun.start(program, 42, 4)) {
