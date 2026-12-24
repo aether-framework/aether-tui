@@ -6,28 +6,39 @@
     <link-summary id="summary">Write a small task list for the terminal in one Java file, run it, and see how it reacts to the arrow keys and to Space.</link-summary>
     <web-summary rel="summary"/>
     <p>Show three tasks in the terminal, move between them with the arrow keys, and mark one as done with Space.</p>
-    <p>You need a project that has <code>%widgets%</code> as a dependency. Save this file as <path>src/main/java/Tasks.java</path>:</p>
+    <p>You need Java %java% and Maven or Gradle. In an empty folder, save this file as <path>src/main/java/Tasks.java</path>:</p>
     <code-block lang="java" src="regions/run-your-first-program-tasks.java"/>
-    <chapter title="Run it in a terminal window" id="run-it">
-        <p>The console of an IDE is often not a real terminal, and <code>Terminal.open()</code> refuses to start there. Open a terminal
-            window in the folder of the project. These commands compile the file, write the class path to <path>cp.txt</path>, and start
-            the program:</p>
-        <tabs group="os">
-            <tab title="Linux and macOS" group-key="unix">
-                <code-block lang="shell"><![CDATA[mvn compile
-mvn dependency:build-classpath "-Dmdep.outputFile=cp.txt"
-java --enable-native-access=ALL-UNNAMED \
-  -cp "target/classes:$(cat cp.txt)" Tasks]]></code-block>
+    <chapter title="Add the build file" id="build-file">
+        <p>The build file fetches the library and makes a program that you can start with one command. Put it into the folder that
+            contains <path>src</path>:</p>
+        <tabs group="build-tool">
+            <tab title="Maven" group-key="maven">
+                <p>Save this as <path>pom.xml</path>:</p>
+                <code-block lang="xml" src="samples/start/pom.xml"/>
             </tab>
-            <tab title="Windows" group-key="windows">
-                <code-block lang="shell"><![CDATA[mvn compile
-mvn dependency:build-classpath "-Dmdep.outputFile=cp.txt"
-java --enable-native-access=ALL-UNNAMED `
-  -cp "target/classes;$(Get-Content cp.txt)" Tasks]]></code-block>
+            <tab title="Gradle" group-key="gradle">
+                <p>Save this as <path>build.gradle.kts</path>:</p>
+                <code-block lang="kotlin" src="samples/start/build.gradle.kts"/>
+                <p>The name of the program stands in <path>settings.gradle.kts</path>:</p>
+                <code-block lang="kotlin">rootProject.name = "tasks"</code-block>
             </tab>
         </tabs>
-        <p>The commands for Windows are for PowerShell. The option <code>--enable-native-access</code> allows the library to call the
-            operating system. Without it, Java prints a warning.</p>
+    </chapter>
+    <chapter title="Run it in a terminal window" id="run-it">
+        <p>Open a terminal window in the folder with the build file. The console of an IDE is often not a real terminal, and
+            <code>Terminal.open()</code> refuses to start there. Build the program and start it:</p>
+        <tabs group="build-tool">
+            <tab title="Maven" group-key="maven">
+                <code-block lang="shell"><![CDATA[mvn package
+java -jar target/tasks.jar]]></code-block>
+            </tab>
+            <tab title="Gradle" group-key="gradle">
+                <code-block lang="shell"><![CDATA[gradle installDist
+build/install/tasks/bin/tasks]]></code-block>
+                <p>In the Windows command prompt, write the path with <code>\</code> instead of <code>/</code>.</p>
+            </tab>
+        </tabs>
+        <p>The three tasks appear at the top of the window, and the rest of it is empty.</p>
     </chapter>
     <chapter title="Mark a task as done" id="mark-a-task">
         <p>Press the down arrow once, and then Space. The mark and the box change:</p>
@@ -53,7 +64,7 @@ java --enable-native-access=ALL-UNNAMED `
     </chapter>
     <seealso>
         <category ref="next">
-            <a href="install.topic"/>
+            <a href="start-a-program.topic"/>
         </category>
     </seealso>
 </topic>

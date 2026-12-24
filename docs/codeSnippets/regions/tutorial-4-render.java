@@ -18,7 +18,8 @@ public void render(ScreenBuffer screen) {
         input.render(screen,
                 new Region(2, height - 2, Math.max(0, width - 2), 1), theme);
     }
-    screen.putString(0, height - 1, status.isEmpty() ? hint() : status, style.withDim(true));
+    screen.putString(0, height - 1,
+            status.isEmpty() ? hint() : status, style.withDim(true));
 }
 
 private String hint() {

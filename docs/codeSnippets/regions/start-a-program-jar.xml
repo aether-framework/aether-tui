@@ -1,0 +1,16 @@
+<plugin>
+    <artifactId>maven-jar-plugin</artifactId>
+    <version>3.5.1</version>
+    <configuration>
+        <archive>
+            <manifest>
+                <mainClass>Tasks</mainClass>
+                <addClasspath>true</addClasspath>
+                <classpathPrefix>lib/</classpathPrefix>
+            </manifest>
+            <manifestEntries>
+                <Enable-Native-Access>ALL-UNNAMED</Enable-Native-Access>
+            </manifestEntries>
+        </archive>
+    </configuration>
+</plugin>

@@ -74,13 +74,16 @@ public final class TaskView implements View {
         return switch (msg) {
             case Msg.Input(KeyEvent key) when key.equals(CTRL_C) ->
                     DispatchResult.consumed(Cmd.quit());
-            case Msg.Input(KeyEvent key) when list.isFocused() && key.equals(Q) ->
+            case Msg.Input(KeyEvent key)
+                    when list.isFocused() && key.equals(Q) ->
                     DispatchResult.consumed(Cmd.quit());
-            case Msg.Input(KeyEvent key) when list.isFocused() && key.equals(SPACE) -> {
+            case Msg.Input(KeyEvent key)
+                    when list.isFocused() && key.equals(SPACE) -> {
                 toggle();
                 yield DispatchResult.consumed();
             }
-            case Msg.Input(KeyEvent key) when list.isFocused() && key.equals(D) -> {
+            case Msg.Input(KeyEvent key)
+                    when list.isFocused() && key.equals(D) -> {
                 askToDelete();
                 yield DispatchResult.consumed();
             }
@@ -154,7 +157,8 @@ public final class TaskView implements View {
             input.render(screen,
                     new Region(2, height - 2, Math.max(0, width - 2), 1), theme);
         }
-        screen.putString(0, height - 1, status.isEmpty() ? hint() : status, style.withDim(true));
+        screen.putString(0, height - 1,
+                status.isEmpty() ? hint() : status, style.withDim(true));
     }
 
     private String hint() {

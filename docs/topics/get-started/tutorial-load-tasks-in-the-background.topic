@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="tutorial-load-tasks-in-the-background" title="Load tasks in the background">
+    <link-summary id="summary">Part 4 of the tutorial: read the tasks from a file while a spinner turns, save them on quit, and lose none when you leave too early.</link-summary>
+    <web-summary rel="summary"/>
+    <p>Keep the tasks in a file. The program reads it while the screen already works, and writes it when you quit:</p>
+    <compare type="top-bottom" first-title="While the file loads" second-title="After it was read">
+        <code-block lang="plain text" src="samples/tutorial/part4/loading.txt"/>
+        <code-block lang="plain text" src="samples/tutorial/part4/loaded.txt"/>
+    </compare>
+    <p>A small file loads too fast to see that. A file on a slow network drive does not, and without background work the program would not react
+        to any key until then. You continue with the files of <a href="tutorial-ask-before-deleting.topic">part 3</a>.</p>
+    <chapter title="Read and write the file" id="file">
+        <p>Each task is one line, such as <code>[x] Buy milk</code>. A title must therefore never contain a line break. Replace
+            <path>Task.java</path>:</p>
+        <code-block lang="java" src="regions/tutorial-4-task.java"/>
+        <p>The new class <path>TaskFile.java</path> reads and writes all lines:</p>
+        <code-block lang="java" src="regions/tutorial-4-file.java"/>
+        <p>If writing fails halfway, <path>tasks.txt</path> is still the old, complete file.</p>
+    </chapter>
+    <chapter title="Remember whether the tasks are loaded" id="loaded">
+        <p>An empty list can mean two things: there are no tasks, or they are not there yet. In <code>TaskList</code>, replace the constructor with
+            this:</p>
+        <code-block lang="java" src="regions/tutorial-4-loaded.java"/>
+        <p>The program saves only a list that was loaded. If you quit during the load, the file stays as it was. The end of
+            <path>Tasks.java</path> asks for that:</p>
+        <code-block lang="java" src="regions/tutorial-4-main.java"/>
+        <p>The file is written after <code>run</code> has returned, when no key can change the tasks any more.</p>
+    </chapter>
+    <chapter title="Load without blocking the screen" id="load">
+        <p>The view gets the work as a <code>Callable</code>, so it does not know about files. Replace its fields and its constructor:</p>
+        <code-block lang="java" src="regions/tutorial-4-fields.java"/>
+        <p>Work that waits is an <tooltip term="effect">effect</tooltip>: you return it, and the event loop runs it on another thread. The result
+            comes back as a message. This replaces <code>onEnter</code>:</p>
+        <code-block lang="java" src="regions/tutorial-4-enter.java"/>
+        <p><code>Cmd.run</code> takes the work, the message for its result, and the message for a failure. The two records are those messages. In
+            <code>handle</code>, they arrive like a key:</p>
+        <code-block lang="java" src="regions/tutorial-4-handle.java"/>
+        <p>Only <code>handle</code> changes the tasks, on the thread of the event loop. The last line passes the ticks of the spinner on. Without
+            it, the spinner stands still.</p>
+    </chapter>
+    <chapter title="Lose nothing that is typed too early" id="too-early">
+        <p>You can press Tab and type while the file loads. If Enter added the task at once, the loaded list would replace it. So
+            <code>submit</code> waits:</p>
+        <code-block lang="java" src="regions/tutorial-4-submit.java"/>
+        <p>The text stays in the field, and the last row says why. Press Enter again after the load. If the file cannot be read, the row names the
+            reason. Nothing can be added then, and the file is not overwritten.</p>
+        <p>The new <code>render</code> draws the spinner in place of the list, and the notice in place of the keys:</p>
+        <code-block lang="java" src="regions/tutorial-4-render.java"/>
+    </chapter>
+    <chapter title="Try it" id="try-it">
+        <p>Build and start the program, add two tasks, and press Tab and q. Then look at <path>tasks.txt</path> in the current folder. At the next
+            start, both tasks are back.</p>
+        <p>To see the spinner, let the load take three seconds. In <path>Tasks.java</path>, write this in place of <code>file::read</code>:</p>
+        <code-block lang="java" src="regions/tutorial-4-slow.java"/>
+        <p>Start the program and press q while the spinner turns. <path>tasks.txt</path> still holds both tasks. Start it again, press Tab, type a
+            task, and press Enter before and after the load. Take the delay out afterwards.</p>
+        <warning><p>The file is written only when you quit with one of the two keys. Close the terminal window instead, and the changes since the
+            start are lost.</p></warning>
+        <p>To save after each change instead, return the writing as an effect too. <a href="load-data-in-the-background.topic">Load data in the
+            background</a> says what happens to work that is still running at the end.</p>
+    </chapter>
+    <chapter title="Compare the complete view" id="complete">
+        <p>This is <path>TaskView.java</path> at the end of part 4:</p>
+        <code-block lang="java" collapsible="true" collapsed-title="TaskView.java" src="samples/tutorial/part4/TaskView.txt"/>
+    </chapter>
+    <seealso>
+        <category ref="next">
+            <a href="tutorial-add-commands.topic"/>
+        </category>
+    </seealso>
+</topic>

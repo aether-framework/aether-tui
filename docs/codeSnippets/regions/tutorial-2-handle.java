@@ -3,9 +3,11 @@ public DispatchResult handle(Msg msg) {
     return switch (msg) {
         case Msg.Input(KeyEvent key) when key.equals(CTRL_C) ->
                 DispatchResult.consumed(Cmd.quit());
-        case Msg.Input(KeyEvent key) when list.isFocused() && key.equals(Q) ->
+        case Msg.Input(KeyEvent key)
+                when list.isFocused() && key.equals(Q) ->
                 DispatchResult.consumed(Cmd.quit());
-        case Msg.Input(KeyEvent key) when list.isFocused() && key.equals(SPACE) -> {
+        case Msg.Input(KeyEvent key)
+                when list.isFocused() && key.equals(SPACE) -> {
             toggle();
             yield DispatchResult.consumed();
         }

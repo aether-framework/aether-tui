@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="install" title="Add Aether TUI to a project">
+    <link-summary id="summary">Add the dependency for terminal applications to a Maven or Gradle build, check that all four modules arrive, and allow native access.</link-summary>
+    <web-summary rel="summary"/>
+    <p>Add one dependency, <code>%widgets%</code>. It brings everything that a terminal application needs, and it needs Java %java% or newer.</p>
+    <p>Choose your build tool:</p>
+    <include from="lib.topic" element-id="add-dependencies"/>
+    <p>You have no project yet? The next page starts in an empty folder, with a complete build file.</p>
+    <chapter title="Check the dependency" id="check">
+        <p>Ask the build tool what it resolved. With Maven, run this in the folder of the project:</p>
+        <code-block lang="shell">mvn dependency:tree</code-block>
+        <p>With Gradle, it is another command:</p>
+        <code-block lang="shell">gradle dependencies --configuration runtimeClasspath</code-block>
+        <p>The output names four artifacts with version %version%: <code>%widgets%</code>, <code>%api-module%</code>, <code>%engine%</code>, and
+            <code>%terminal%</code>. No library of another project comes with them.</p>
+        <p>If the compiler stops with <code>release version 25 not supported</code>, the build runs on an older Java. Maven uses the one in
+            <code>JAVA_HOME</code>.</p>
+    </chapter>
+    <chapter title="Take less than everything" id="take-less">
+        <p>Each module brings the ones that it is built on. Replace the artifact in the dependency if you need only a part: for example,
+            <code>%api-module%</code> for commands without widgets. <a href="modules-and-versions.topic">Modules and supported versions</a>
+            lists what each one contains.</p>
+    </chapter>
+    <chapter title="Allow native access" id="native-access">
+        <p>The library calls the operating system through Java itself, and Java wants to be told that this is allowed. Start your program with
+            the option <code>--enable-native-access=ALL-UNNAMED</code>. Without it, Java prints a warning and the program still runs.
+            <a href="start-a-program.topic">Start a program in a real terminal</a> shows where to put the option.</p>
+    </chapter>
+    <chapter title="Verify a downloaded file" id="verify">
+        <p>Every file on Maven Central has a signature in a second file that ends with <code>.asc</code>. If your rules ask for a check, import the
+            public key from <path>KEYS</path> in the
+            <a href="https://github.com/aether-framework/aether-tui/blob/main/SECURITY.md">repository</a> and verify the file:</p>
+        <code-block lang="shell" ignore-vars="false"><![CDATA[gpg --import KEYS
+gpg --verify %widgets%-%version%.jar.asc %widgets%-%version%.jar]]></code-block>
+        <p>Compare the fingerprint that <code>gpg</code> prints with the one in <path>SECURITY.md</path>.</p>
+    </chapter>
+    <seealso>
+        <category ref="next">
+            <a href="run-your-first-program.topic"/>
+        </category>
+    </seealso>
+</topic>

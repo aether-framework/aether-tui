@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="what-aether-tui-does" title="What Aether TUI does">
+    <link-summary id="summary">Decide whether the library fits your terminal application, which of its four layers you need, and what you have to write yourself.</link-summary>
+    <web-summary rel="summary"/>
+    <p>Build an app that fills the terminal window, with lists, text fields, and dialogs, and is driven by the keyboard. Aether TUI fits a program
+        that stays open while somebody works with it. </p>
+    <p>It has four layers, and each contains those before it:</p>
+    <table>
+        <tr><td>You want to</td><td>Layer</td><td>You write</td></tr>
+        <tr><td>read single keys without Enter</td><td><code>%terminal%</code></td><td>the loop, the output, and the decoding of the bytes</td></tr>
+        <tr><td>draw one screen that reacts to keys</td><td><code>%engine%</code></td><td>a <code>Program</code> with its state and its drawing</td></tr>
+        <tr><td>have dialogs, several screens, or typed commands</td><td><code>%api-module%</code></td><td>views and commands</td></tr>
+        <tr><td>use ready-made lists and text fields</td><td><code>%widgets%</code></td><td>what they show, and what happens on Enter</td></tr>
+    </table>
+    <p>For a new application, take the last one. For keys alone, the second one is often the better choice too, because it contains
+        the decoder. <a href="read-single-keys.topic">Read single keys</a> shows how small that is.</p>
+    <chapter title="What happens while your program runs" id="while-it-runs">
+        <p>The library switches the terminal to a second, empty screen and gives you every key at once, without waiting for Enter. An
+            <tooltip term="event loop">event loop</tooltip> reads the keys and passes them to your code. Your code changes its state and draws the whole
+            screen again from that state. The library compares the result with what is visible and writes only the difference.</p>
+        <p>The task list of this site works that way. Somebody presses Space, <code>handle</code> marks the task in a list of Java objects, and
+            <code>render</code> draws all rows. When the program quits or fails, the terminal goes back to its old mode, and the shell looks as it did
+            before the start.</p>
+        <p>All of your code runs on one thread, so the state needs no locks. The price is that nothing else happens while your code runs. Reading a file
+            or calling a server therefore belongs into the background, and the result comes back as a message. The page about
+            <a href="how-the-event-loop-works.topic">the event loop</a> explains the order.</p>
+    </chapter>
+    <chapter title="What you have to write yourself" id="not-included">
+        <p>Three limits come from the design. If one of them is a problem for you, choose another way before you start:</p>
+        <list>
+            <li><p>A program with an event loop takes the whole window. It cannot ask a question in the middle of normal shell output and leave the lines
+                before it visible.</p></li>
+            <li><p>Input and output must both be the terminal. You cannot pipe data into the program while its screen is open.</p></li>
+            <li><p>The detected number of colors is reported, but not applied. For a terminal with few colors, you choose the colors.</p></li>
+        </list>
+        <p>The widgets are a list, a table, a text field, a tab bar, and a spinner. These parts do not exist, and most of them take a few lines of your
+            own:</p>
+        <table>
+            <tr><td>Not included</td><td>Instead</td></tr>
+            <tr><td>borders, buttons, checkboxes, progress bars</td><td><a href="write-your-own-widget.topic">write your own widget</a></td></tr>
+            <tr><td>ready-made dialogs</td><td><a href="ask-a-question-in-a-dialog.topic">a view with a question</a>, about 60 lines</td></tr>
+            <tr><td>text fields with several lines</td><td>leave the screen and start an editor, as in <a href="quit-a-program.topic" anchor="editor">quit a program</a></td></tr>
+            <tr><td>password fields, a history of typed lines</td><td>a field of your own that handles the keys</td></tr>
+            <tr><td>a list that pops up with completions</td><td>the candidates are there, you <a href="complete-commands.topic">draw them</a></td></tr>
+            <tr><td><code>--help</code>, exit codes</td><td><a href="show-help.topic">a help command</a>, and <code>System.exit</code> in <code>main</code></td></tr>
+        </table>
+        <p>Commands accept options such as <code>-o</code> and <code>--open</code>, but not several letters in one word such as
+            <code>-abc</code>.</p>
+    </chapter>
+    <chapter title="Where it runs" id="where-it-runs">
+        <p>You need Java %java% or newer. The library supports Linux, macOS, and Windows on the processors listed under <a href="platforms-and-terminals.topic"/>. It ships no native
+            library, because Java itself calls the operating system. For that, you give Java a permission when you start the program.</p>
+        <p>The terminal has to understand the escape sequences of xterm, as most terminal windows do. Key combinations that need one of the newer keyboard
+            protocols do not arrive. There is no configuration for GraalVM native images, and no <code>module-info.java</code>.</p>
+        <p>Parts of your program work without any terminal: commands from the shell, and tests that send keys to a view. If your tool runs in scripts
+            most of the time and only sometimes needs a screen, <a href="add-an-interactive-mode.topic">add an interactive mode</a> to it.</p>
+    </chapter>
+    <seealso>
+        <category ref="tasks">
+            <a href="install.topic"/>
+            <a href="run-your-first-program.topic"/>
+        </category>
+    </seealso>
+</topic>
