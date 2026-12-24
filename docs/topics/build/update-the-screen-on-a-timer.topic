@@ -7,7 +7,7 @@
     <web-summary rel="summary"/>
     <p>Return <code>Cmd.every</code> for a clock or a refresh, and <code>Cmd.tick</code> to do something once after a delay. To repeat, return the
         timer again after each message.</p>
-    <p>This program shows a clock. <code>render</code> draws the field <code>time</code>:</p>
+    <p>This clock draws the field <code>time</code> in <code>render</code>:</p>
     <code-block lang="java" src="regions/update-the-screen-on-a-timer-clock.java"/>
     <p>The first timer starts in <code>init</code>. Each <code>Second</code> updates the text and starts the next timer. No thread waits in your
         program, so keys are handled as before.</p>

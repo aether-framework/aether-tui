@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="quit-a-program" title="Quit a program">
+    <link-summary id="summary">End a program with a key, make Ctrl+C work, save the data after the event loop has returned, and give the shell an exit code.</link-summary>
+    <web-summary rel="summary"/>
+    <p>Return <code>Cmd.quit()</code> from <code>update</code>. The event loop gives the terminal back, <code>run</code> returns, and
+        you save data after that.</p>
+    <p>In this task list, q and Ctrl+C ask first if a task was added:</p>
+    <code-block lang="java" src="regions/quit-a-program-keys.java"/>
+    <p>Ctrl+C is a key like any other: without this code, it does nothing. While the question is visible, y saves, n discards, and any other key goes back to the list. Ctrl+C discards too. A program that
+        only asks again leaves an impatient user without a way out.</p>
+    <chapter title="Save before the program ends" id="save-before-the-end">
+        <p>The program only remembers the answer in the field <code>save</code>. The file is written in <code>main</code>, after <code>run</code> has returned:</p>
+        <code-block lang="java" src="regions/quit-a-program-main.java"/>
+        <p>Nothing in this place can be interrupted by the end of the session. An effect that is returned together with <code>Cmd.quit()</code> is different: effects
+            after the quit are skipped, and work that is still running is interrupted.</p>
+        <warning><p>Save only data that was loaded completely. If the user quits while the file is still loading, the list is empty, and saving it
+            overwrites the tasks.</p></warning>
+        <p>Text that you print after <code>run</code> stays visible in the shell. Everything printed or drawn during the session disappears with the screen of
+            the program.</p>
+    </chapter>
+    <chapter title="Give the shell an exit code" id="exit-code">
+        <p>The library sets no exit code. If <code>main</code> returns, the code is 0. If <code>main</code> throws, Java prints the stack trace and the code is 1.</p>
+        <p>For any other value, call <code>System.exit</code> after the <code>try</code> block with the terminal. Called inside <code>update</code> it ends the JVM too, and the terminal
+            is restored, but the lines after <code>run</code> are not executed. Nothing is saved then.</p>
+    </chapter>
+    <chapter title="End the program from every view" id="control-c">
+        <p>In raw mode the terminal does not turn Ctrl+C into a signal. A program or a dialog that ignores the key cannot be left with it. Wrap the program once
+            instead of repeating the key in every view:</p>
+        <code-block lang="java" src="regions/quit-a-program-control-c.java"/>
+        <p>Pass it to the event loop: <code>loop.run(new QuitOnControlC(stack))</code>. A <code>ViewStack</code> is a program, so this covers every view and
+            <a href="ask-a-question-in-a-dialog.topic">every dialog</a>. The program inside does not see Ctrl+C any more, so use this only if nothing must be asked before the
+            end.</p>
+        <p>A <code>ViewStack</code> also quits by itself when its last view is closed.</p>
+    </chapter>
+    <chapter title="Other ways a session ends" id="other-ways">
+        <p>Not every end starts with a key. The table shows what the caller of <code>run</code> gets:</p>
+        <table>
+            <tr><td>What happens</td><td>Result of <code>run</code></td></tr>
+            <tr><td><code>update</code> returns <code>Cmd.quit()</code></td><td>returns</td></tr>
+            <tr><td>another thread calls <code>loop.close()</code></td><td>returns; <code>close</code> waits for the end</td></tr>
+            <tr><td>the thread that waits in <code>run</code> is interrupted</td><td>returns, and the thread stays marked as interrupted</td></tr>
+            <tr><td>the input ends, because the terminal is gone</td><td>returns, or throws an <code>IOException</code> from the last write</td></tr>
+            <tr><td><code>init</code>, <code>update</code>, or <code>render</code> throws</td><td>throws the same exception</td></tr>
+        </table>
+        <p>What the shell looks like after each of them, and after a signal, is described in
+            <a href="how-the-terminal-is-restored.topic">How the terminal is restored</a>.</p>
+    </chapter>
+    <chapter title="Leave the screen for an editor and come back" id="editor">
+        <p>To open an editor, end the session, start the editor, and run a new event loop on the same terminal:</p>
+        <code-block lang="java" src="regions/quit-a-program-editor.java"/>
+        <p><code>edit()</code> is true if the user left with e instead of q. The editor gets a terminal in its normal state, and the tasks are read
+            again afterwards. A new <code>EventLoop</code> is needed each time, because one event loop runs only once.</p>
+    </chapter>
+    <chapter title="Check the question" id="check">
+        <p>Press a to add a task, and then q:</p>
+        <compare type="top-bottom" first-title="At the start" second-title="After a and q">
+            <code-block lang="plain text" src="samples/quit/start.txt"/>
+            <code-block lang="plain text" src="samples/quit/asking.txt"/>
+        </compare>
+        <p>Press y, and the shell shows <code>Saved 2 tasks.</code>.</p>
+    </chapter>
+    <seealso>
+        <category ref="tasks">
+            <a href="load-data-in-the-background.topic"/>
+            <a href="bind-keys-to-actions.topic"/>
+        </category>
+    </seealso>
+</topic>
