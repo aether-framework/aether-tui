@@ -5,7 +5,7 @@
        id="run-typed-commands" title="Run commands typed into the program">
     <link-summary id="summary">Run a command such as /done 1 from a text field, show its answer on the screen, and use one handler for the shell and the program.</link-summary>
     <web-summary rel="summary"/>
-    <p>Send the text of the field to the registry, and return the <tooltip term="effect">effect</tooltip> that comes back. This method of the
+    <p>Send the text of the field to the <a href="define-a-command.topic">registry</a>, and return the <tooltip term="effect">effect</tooltip> that comes back. This method of the
         view is called when Enter is pressed. A line that starts with a slash is a command, and any other line is a new task:</p>
     <code-block lang="java" src="regions/run-typed-commands-submit.java"/>
     <p>Three things matter here:</p>
@@ -18,7 +18,7 @@
         field takes it as one line, and you can read it before you press Enter.</p>
     <chapter title="Connect it to the text field" id="connect">
         <p>The constructor of the view passes the method to the field: <code>input.onSubmit(this::submit)</code>. The view keeps the registry in a
-            field, and the <code>ViewContext</code> from <code>onEnter</code>, because <code>execute</code> needs its stack. This is the whole view:</p>
+            field, and the <a href="views-and-the-stack.topic"><code>ViewContext</code></a> from <code>onEnter</code>, because <code>execute</code> needs its stack. This is the whole view:</p>
         <code-block lang="java" src="regions/run-typed-commands-view.java" collapsible="true" collapsed-title="TasksView.java"/>
         <p><code>TaskCommands</code> with the declarations and <code>TaskStore</code> are in <a href="run-commands-from-the-shell.topic"/>.</p>
     </chapter>

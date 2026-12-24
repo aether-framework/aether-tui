@@ -9,7 +9,8 @@
         <code>--help</code>, but the text is generated for you.</p>
     <p>The command prints in the shell and opens a view in the program:</p>
     <code-block lang="java" src="regions/show-help-command.java"/>
-    <p>Without a screen, leave out the second case and the class <code>HelpView</code>.</p>
+    <p>These lines and the next methods belong to a class <code>HelpCommand</code>. Without a screen, leave out the class <code>HelpView</code>, and
+        replace the <code>switch</code> by <code>if (context instanceof CommandContext.ProcessInvocation shell)</code> with the line that prints.</p>
     <p>Register it at the end of <code>registry()</code> in <code>TaskCommands</code>. It reads the registry when it runs, so commands that are added later are listed as well:</p>
     <code-block lang="java" src="regions/show-help-register.java"/>
     <p><code>renderCommand</code> needs the command and the groups over it. The method <code>find</code> looks them up for words such as
@@ -19,12 +20,14 @@
         <p>People type <code>done --help</code>. Turn that into <code>help done</code> before you call <code>execute</code>.
             A flag <code>--help</code> on each command is not enough, because <code>done --help</code> is then refused for the missing number:</p>
         <code-block lang="java" src="regions/show-help-option.java"/>
-        <p>In <code>main</code>, call <code>registry.execute(helpFirst(registry, args), out, err)</code>. <code>--help</code> without a command gives the
+        <p>In <a href="run-commands-from-the-shell.topic"><code>TasksCli.run</code></a>, call
+            <code>registry.execute(HelpCommand.helpFirst(registry, args), out, err)</code>. <code>--help</code> without a command gives the
             overview.</p>
         <p>This works in the shell only. In the program, <code>/done --help</code> is refused with <code>unknown option '--help' for 'done'</code>, and
             <code>/help done</code> shows the help.</p>
         <p>A line that is correct as it stands is left alone. In <code>plan --tag --help milk</code>, the word is the value of <code>--tag</code>, and
-            <code>add -- --help</code> adds a task with the title <code>--help</code>. The check calls <code>parse</code>, so converters run twice.</p>
+            <code>add -- --help</code> adds a task with the title <code>--help</code>. The check calls
+            <code>parse</code>, which runs the converters but not the handler. The converters can therefore run twice, so they must only read the text and change nothing.</p>
     </chapter>
     <chapter title="Check the output" id="check">
         <p>With <code>tag</code> and <code>help</code> registered as well, run <code>help</code>. Every command is listed with its aliases and its description:</p>
@@ -51,9 +54,6 @@
             <code>HelpRenderer.standard()</code>.</p>
     </chapter>
     <seealso>
-        <category ref="tasks">
-            <a href="run-commands-from-the-shell.topic"/>
-        </category>
         <category ref="api">
             <a href="%api%/de/splatgames/aether/tui/command/HelpRenderer.html">HelpRenderer</a>
             <a href="%api%/de/splatgames/aether/tui/command/HelpText.html">HelpText</a>

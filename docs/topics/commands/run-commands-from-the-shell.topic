@@ -5,7 +5,7 @@
        id="run-commands-from-the-shell" title="Run commands from the shell">
     <link-summary id="summary">Pass the arguments of main to your commands, print errors to standard error, and return an exit code that scripts can check.</link-summary>
     <web-summary rel="summary"/>
-    <p>Pass the <code>args</code> of <code>main</code> to the registry, catch <code>CommandException</code>, and return an exit code. This program
+    <p>Pass the <code>args</code> of <code>main</code> to the <a href="define-a-command.topic">registry</a>, catch <code>CommandException</code>, and return an exit code. This program
         loads the tasks, runs one command, and saves them if they changed:</p>
     <code-block lang="java" src="regions/run-commands-from-the-shell-main.java"/>
     <p>The returned <tooltip term="effect">effect</tooltip> is ignored, because there is <a href="run-commands-from-the-shell.topic" anchor="returned-effect">no event loop</a> to run it. No terminal is opened, so the commands also work in scripts, in a pipe, and on a build server.</p>
@@ -14,7 +14,8 @@
     <p>The function <code>_ -> { }</code> receives answers for a screen, and there is none here. If your tool never has one, leave this
         parameter out. A handler then prints to <code>shell.out()</code> after
         <code>if (context instanceof CommandContext.ProcessInvocation shell)</code>.</p>
-    <p>The class starts with its imports, constants, and fields:</p>
+    <p>The class starts with its imports, constants, and fields. <code>PlainText</code> is
+        <a href="run-commands-from-the-shell.topic" anchor="text-from-others">a class to copy</a>, so change its import to your own package:</p>
     <code-block lang="java" src="regions/run-commands-from-the-shell-fields.java" collapsible="true" collapsed-title="TaskCommands.java, the start"/>
     <p>These are two of its handlers. The others are <code>done</code> with <code>answer</code>, and <code>importFile</code>, both in
         <a href="run-typed-commands.topic"/>. The argument <code>number</code> is in <a href="complete-commands.topic" anchor="values"/>:</p>

@@ -10,7 +10,7 @@
     <code-block lang="java" src="regions/add-an-interactive-mode-main.java"/>
     <p>Your tool can keep its own parser: call it where <code>TasksCli.run</code> stands. Both blocks belong to
         <code>TasksMain</code>. Here, <code>TasksCli.run</code>
-        <a href="run-commands-from-the-shell.topic">runs commands of this library</a>. The other way loads the same file and starts the event loop with a view:</p>
+        <a href="run-commands-from-the-shell.topic">runs commands of this library</a>. The other way loads the same file and starts the <tooltip term="event loop">event loop</tooltip> with a view:</p>
     <code-block lang="java" src="regions/add-an-interactive-mode-screen.java"/>
     <p>If the file cannot be written after the session, the tool prints the error, and the changes are lost.</p>
     <p>Each class has one job:</p>
@@ -48,7 +48,7 @@ echo $?]]></code-block>
         <warning><p>Let only one process at a time change the tasks. If a command runs while the screen is open, or two run at once,
             the one that saves last overwrites the other change.</p></warning>
         <p>Loading the file again before each change does not prevent this, because another process can save in between. If several processes write, each one holds a lock from loading to saving. Take it with <code>FileChannel.lock()</code> on a separate file, because
-            <path>tasks.txt</path> itself is replaced when it is saved.</p>
+            <path>tasks.txt</path> itself is replaced when it is saved. The screen holds the lock until it is closed, and a command waits that long.</p>
     </chapter>
     <chapter title="Check both ways" id="check">
         <p>Run <code>tasks add Buy milk</code>, and the line <code>added: Buy milk</code> appears in the shell. Run <code>tasks</code>: the
