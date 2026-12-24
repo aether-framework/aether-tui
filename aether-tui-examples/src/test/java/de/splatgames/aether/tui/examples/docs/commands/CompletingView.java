@@ -24,6 +24,7 @@ final class CompletingView implements View {
 
     private static final KeyEvent CTRL_C = new KeyEvent.CharKey('c', Modifiers.CONTROL);
 
+    private final TaskStore tasks;
     private final CommandRegistry registry;
     private final TextInput input = new TextInput();
     private final FocusRing focus = new FocusRing();
@@ -32,7 +33,8 @@ final class CompletingView implements View {
     private ViewContext context;
 
     CompletingView(TaskStore tasks) {
-        registry = new TaskCommands(tasks, line -> answer = line).registry();
+        this.tasks = tasks;
+        registry = new TaskCommands(tasks, this::show).registry();
         completion = new CommandCompletion(registry, input);
         input.onSubmit(this::submit);
     }
@@ -66,8 +68,15 @@ final class CompletingView implements View {
     }
     // @end
 
+    // @start region="run-typed-commands-submit"
     private Cmd submit(String text) {
+        if (text.isBlank()) {
+            return Cmd.none();
+        }
         if (!text.startsWith("/")) {
+            input.setText("");
+            tasks.add(text);
+            show("added: " + text);
             return Cmd.none();
         }
         try {
@@ -75,9 +84,14 @@ final class CompletingView implements View {
             input.setText("");
             return effect;
         } catch (CommandException e) {
-            answer = "error: " + e.getMessage();
+            show("error: " + e.getMessage());
             return Cmd.none();
         }
+    }
+    // @end
+
+    private void show(String line) {
+        answer = line;
     }
 
     @Override

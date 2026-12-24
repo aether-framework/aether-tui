@@ -5,14 +5,25 @@
        id="read-options-and-arguments" title="Read options and arguments">
     <link-summary id="summary">Declare flags, options with a value, and arguments of a command, read them as numbers, dates, or lists, and refuse wrong values.</link-summary>
     <web-summary rel="summary"/>
-    <p>Declare each option and argument once as a constant, and read its value with the same constant. A converter such as
-        <code>Integer::parseInt</code> turns the text into your type, so the handler never sees a wrong value.</p>
-    <p>These are the options and the argument of a command <code>plan</code>:</p>
+    <p>An option has a name, such as <code>--due</code>. An argument has only a position, such as the title. Declare each as a constant,
+        and read its value with the same constant:</p>
     <code-block lang="java" src="regions/read-options-and-arguments-declare.java"/>
+    <p>These belong to a command <code>plan</code>. A converter such as <code>Integer::parseInt</code> turns the text into your type. <code>date</code> is
+        <a href="read-options-and-arguments.topic" anchor="converters">a converter of your own</a>.</p>
     <p>Add them to the command. The order of the options is the order in the help:</p>
     <code-block lang="java" src="regions/read-options-and-arguments-command.java"/>
     <p>The handler reads the values from <code>context.args()</code>:</p>
     <code-block lang="java" src="regions/read-options-and-arguments-read.java"/>
+    <chapter title="Parse without a command name" id="one-command">
+        <p>A tool with a single job has no command name in its arguments: <code>plan --minutes 5 Buy milk</code> starts <code>main</code>
+            with <code>--minutes</code>. Do not register anything. Let the command parse the arguments itself:</p>
+        <code-block lang="java" src="regions/read-options-and-arguments-one-command.java"/>
+        <p><code>build()</code> requires a handler, but <code>parse</code> does not run it. A wrong line throws a
+            <code>CommandException</code> with a message for the person who typed it. <code>PlainText</code> makes
+            <a href="show-text-you-do-not-trust.topic" anchor="outside-the-screen">one clean line</a> of the text.</p>
+        <p>The dependency <code>%api-module%</code> is enough for this. No terminal is opened, so <code>java</code> needs no option for native
+            access.</p>
+    </chapter>
     <chapter title="Choose the kind" id="kinds">
         <p>Each kind has its own way to read it and its own result if nothing was typed:</p>
         <table>
@@ -23,9 +34,8 @@
             <tr><td><code>PositionalSpec.single</code></td><td><code>7</code></td><td><code>Optional</code></td><td>an error, because it is required</td></tr>
             <tr><td><code>PositionalSpec.rest</code></td><td><code>Buy milk</code></td><td><code>List</code></td><td>an empty list</td></tr>
         </table>
-        <p>A single argument is required, and all others are optional. Change that with <code>withRequired</code>, or give a value or a single
-            argument a default with <code>withDefault</code>. A repeatable option has neither. If it must be there, check the list in the
-            handler.</p>
+        <p>Only a single argument is required from the start. <code>withRequired</code> changes that, and <code>withDefault</code> gives an
+            option with a value or a single argument a default. A repeatable option has neither: check in the handler that its list is not empty.</p>
         <p>For a list of files, declare <code>PositionalSpec.rest("file", Path::of)</code>. The converter then runs for every word.</p>
     </chapter>
     <chapter title="Check the values" id="check">
@@ -54,9 +64,9 @@
             <code>unknown option '-5' for 'plan'</code>. Two dashes end the options, so <code>plan -- -5 degrees</code> works. All
             forms are listed in <a href="command-line-syntax.topic"/>.</p>
     </chapter>
-    <chapter title="Keep the constants" id="constants">
-        <p>Two declarations with the same text can be different: a lambda that is written twice makes two objects. Reading with something the
-            command does not declare throws an <code>IllegalArgumentException</code>:</p>
+    <chapter title="Read with the constant you declared" id="constants">
+        <p>A second <code>OptionSpec</code> with the same name can be a different option for the library. One reason is a converter written twice as a
+            lambda. Reading with an option the command does not declare throws an <code>IllegalArgumentException</code>:</p>
         <code-block lang="plain text">option '--all' is not declared by 'list'</code-block>
         <p>That is a mistake in the program and not in the command line. One constant for each option prevents it. If an option needs data
             of your program, for example for completion, keep it in a final field.</p>

@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -103,6 +104,11 @@ final class TasksCliTest {
                 help(registry, "tag", "add", "--help"));
         assertTrue(help(registry, "ls", "--open", "--help").startsWith("Usage: list [options]\n"));
         assertEquals("added: --help\n", help(registry, "add", "--", "--help"));
+        List<String> plans = new ArrayList<>();
+        registry.register(PlanCommand.create(plans::add));
+        assertEquals("", help(registry, "plan", "--tag", "--help", "milk"));
+        assertEquals("milk, 15 minutes, any day, last, tags [--help]", plans.getFirst());
+        assertTrue(help(registry, "plan", "--tag", "home", "--help").startsWith("Usage: plan "));
         assertEquals("unknown command 'frob'",
                 assertThrows(CommandException.class, () -> help(registry, "frob", "--help")).getMessage());
         assertEquals("unknown subcommand 'home' for 'tag'",
@@ -114,14 +120,26 @@ final class TasksCliTest {
     @Test
     @EnabledOnOs(OS.LINUX)
     void withoutATerminalAndWithoutArgumentsItSaysWhatToDo() throws Exception {
+        assertEquals(Screens.expected("commands/no-terminal.txt"), runMain(2));
+    }
+
+    @Test
+    void aFileThatCannotBeReadEndsTheScreenWithAnError() throws Exception {
+        Files.createDirectory(folder.resolve("tasks.txt"));
+        String printed = printed(runMain(1));
+        assertTrue(printed.startsWith("error: java."), printed);
+        assertEquals(1, printed.lines().count(), printed);
+    }
+
+    private String runMain(int status) throws Exception {
         String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
         Process process = new ProcessBuilder(java, "--enable-native-access=ALL-UNNAMED",
                 "-cp", System.getProperty("java.class.path"), TasksMain.class.getName())
                 .directory(folder.toFile()).redirectErrorStream(true).start();
         process.getOutputStream().close();
         String printed = new String(process.getInputStream().readAllBytes(), UTF_8);
-        assertEquals(2, process.waitFor());
-        assertEquals(Screens.expected("commands/no-terminal.txt"), printed);
+        assertEquals(status, process.waitFor());
+        return printed;
     }
 
     static CommandRegistry withHelp() {
@@ -136,7 +154,7 @@ final class TasksCliTest {
     private String help(CommandRegistry registry, String... args) throws CommandException {
         out.reset();
         PrintStream shell = new PrintStream(out, true, UTF_8);
-        List<String> words = HelpCommand.helpFirst(List.of(args));
+        List<String> words = HelpCommand.helpFirst(registry, List.of(args));
         assertEquals(Cmd.none(), registry.execute(words, shell, shell));
         return printed(out);
     }

@@ -8,9 +8,22 @@
     <p>Look at the arguments in <code>main</code>. With arguments, the tool runs one command. Without, it opens a
         screen, or says that there is no terminal:</p>
     <code-block lang="java" src="regions/add-an-interactive-mode-main.java"/>
-    <p><code>TasksCli.run</code> is the <a href="run-commands-from-the-shell.topic">part for the shell</a>. The other way loads the same file and starts the event loop with a view:</p>
+    <p>Your tool can keep its own parser: call it where <code>TasksCli.run</code> stands. Both blocks belong to
+        <code>TasksMain</code>. Here, <code>TasksCli.run</code>
+        <a href="run-commands-from-the-shell.topic">runs commands of this library</a>. The other way loads the same file and starts the event loop with a view:</p>
     <code-block lang="java" src="regions/add-an-interactive-mode-screen.java"/>
-    <p><code>TasksView</code> is the view from <a href="run-typed-commands.topic"/>. Any other view or program works in its place.</p>
+    <p>If the file cannot be written after the session, the tool prints the error, and the changes are lost.</p>
+    <p>Each class has one job:</p>
+    <table>
+        <tr><td>Class</td><td>Job</td></tr>
+        <tr><td><code>TasksMain</code></td><td>decides between shell and screen</td></tr>
+        <tr><td><code>TasksCli</code></td><td>runs one command, prints, and returns the exit code</td></tr>
+        <tr><td><code>TasksView</code></td><td>draws the screen and takes typed lines</td></tr>
+        <tr><td><code>TaskCommands</code></td><td>declares the commands for both</td></tr>
+        <tr><td><code>TaskStore</code></td><td>holds the tasks, reads and writes the file</td></tr>
+    </table>
+    <p><code>TasksView</code> comes from <a href="run-typed-commands.topic"/>. If you do not want typed commands, use a
+        <a href="views-and-the-stack.topic">view</a> of your own. It needs a key that quits.</p>
     <p>The screen calls the operating system, so the script that starts your tool passes <code>--enable-native-access=ALL-UNNAMED</code> to
         Java. The commands alone do not need it. All ways to start are in <a href="start-a-program.topic"/>.</p>
     <chapter title="When there is no terminal" id="no-terminal">
@@ -21,26 +34,25 @@
 echo $?]]></code-block>
         <p>On Linux, the tool prints this to standard error, and the exit code is 2:</p>
         <code-block lang="plain text" src="samples/commands/no-terminal.txt"/>
-        <p>The part after the first colon comes from the operating system and differs between platforms.</p>
+        <p>The part after <code>screen:</code> is the message of the exception. It differs between platforms. <code>file descriptor 1</code> means that the output is redirected.</p>
     </chapter>
     <chapter title="Print a result after the session" id="result">
         <p>While the event loop runs, the screen belongs to it. Print only after the <code>try</code> block, when the terminal is closed. The
             line then stands in the shell after the call, and the screen of the program is gone.</p>
-        <p>The output cannot be redirected in this mode. <code>tasks > list.txt</code> has no terminal to draw on and ends with the error. Offer a
+        <p>The output cannot be redirected in this mode. <code>tasks > list.txt</code> has a file as output, so the screen cannot open, and the tool ends with the error. Offer a
             command such as <code>list</code> for that.</p>
     </chapter>
-    <chapter title="Share the logic, keep your parser" id="share">
+    <chapter title="Share the logic and the file" id="share">
         <p>Both ways use <code>TaskStore</code>, which knows neither a terminal nor arguments. Keep your logic in such a class, and the screen is
             one more caller.</p>
-        <p>You do not need the command registry for this. If your tool already parses its arguments with another library, call it where
-            <code>TasksCli.run</code> stands. Use the registry when the same commands are also typed
-            into the program.</p>
-        <p>Both ways also write the same file. A task added from another shell while the screen is open is lost when the screen saves its own
-            tasks. If that can happen, load the file again before each change and save directly after it.</p>
+        <warning><p>Let only one process at a time change the tasks. If a command runs while the screen is open, or two run at once,
+            the one that saves last overwrites the other change.</p></warning>
+        <p>Loading the file again before each change does not prevent this, because another process can save in between. If several processes write, each one holds a lock from loading to saving. Take it with <code>FileChannel.lock()</code> on a separate file, because
+            <path>tasks.txt</path> itself is replaced when it is saved.</p>
     </chapter>
     <chapter title="Check both ways" id="check">
-        <p>Run <code>tasks add Buy milk</code>, and the line <code>added: Buy milk</code> appears in the shell. Run <code>tasks</code>, type
-            <code>/list</code> and Enter, and the same task is on the screen. Type <code>/quit</code>, and the shell shows
+        <p>Run <code>tasks add Buy milk</code>, and the line <code>added: Buy milk</code> appears in the shell. Run <code>tasks</code>: the
+            screen is empty at first, with a text field in the last row. Type <code>/list</code> and Enter, and the same task appears. Type <code>/quit</code>, and the shell shows
             <code>1 open tasks</code>.</p>
     </chapter>
     <seealso>

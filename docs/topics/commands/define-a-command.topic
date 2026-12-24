@@ -6,16 +6,27 @@
     <link-summary id="summary">Declare a command such as add with its arguments, register it, and group commands such as tag add and tag remove below one name.</link-summary>
     <web-summary rel="summary"/>
     <p>A command is a named action with options and arguments, such as <code>add Buy milk</code>. Declare it once, and it runs from the shell
-        and from a text field in your program. Here, <code>TaskStore</code> holds the tasks:</p>
+        and from a text field in your program. Here, <code>TaskStore</code> holds the tasks; <a href="run-commands-from-the-shell.topic">its code</a> is with the program for the shell:</p>
     <code-block lang="java" src="regions/define-a-command-add.java"/>
     <p>The words after <code>add</code> are the title. <code>rest</code> takes all of them, and <code>withRequired(true)</code> refuses the
         command if there is none. The alias <code>new</code> runs the same command. The description appears in the help.</p>
+    <p>In the command lines <code>list --open</code> and <code>done 7</code>, and in the code behind them, these are the parts:</p>
+    <table>
+        <tr><td>Word</td><td>Example</td><td>What it is</td></tr>
+        <tr><td>command</td><td><code>list</code>, <code>done</code></td><td>the name of an action, always the first word</td></tr>
+        <tr><td>option</td><td><code>--open</code></td><td>a setting with a name, anywhere after the command</td></tr>
+        <tr><td>argument</td><td><code>7</code></td><td>a value without a name, known by its position</td></tr>
+        <tr><td>handler</td><td>the lambda in <code>handler</code></td><td>your code, which runs if the line is correct</td></tr>
+        <tr><td>effect</td><td><code>Cmd.quit()</code></td><td>what the handler returns for the event loop to do</td></tr>
+        <tr><td>registry</td><td><code>CommandRegistry</code></td><td>finds a command by its name</td></tr>
+    </table>
     <chapter title="What the handler does" id="handler">
-        <p>The handler runs after the command line has been checked, so the title is there. It returns an
-            <tooltip term="effect">effect</tooltip>, which is something for the event loop to do afterwards. <code>Cmd.none()</code> means
-            that nothing is left to do.</p>
-        <p>A handler that cannot do its work throws a <code>CommandException</code> with a sentence for the person who typed the command:
+        <p>The handler runs only if the line is correct, so the title is never missing. It returns
+            <code>Cmd.none()</code>, because nothing is left for the event loop to do.
+            A handler that cannot do its work throws a <code>CommandException</code> with a sentence for the person who typed the command:
             <code>throw new CommandException("there is no task 7")</code>. The caller of the command catches it and shows the message.</p>
+        <p>This handler prints nothing. To answer, use the context: it has print streams in the shell, and in the program you show
+            <a href="run-typed-commands.topic" anchor="answer">a line on the screen</a>. <code>System.out</code> would write into the middle of the screen.</p>
         <p>A handler runs on the thread that executes the command. In the shell that is your main thread. In a running program it is the
             thread of the event loop, and no key is handled until the handler returns.</p>
     </chapter>
@@ -31,11 +42,13 @@
         <p>The group has no handler here, so <code>tag</code> alone is refused with <code>missing subcommand for 'tag'</code>. Give the group a
             handler if <code>tag</code> alone does something, for example list the tags.</p>
         <p>A command has either arguments or subcommands, never both. Options are possible on both levels. An option of the group stands
-            before the name of the subcommand, and the handler of the subcommand can read it.</p>
+            before the name of the subcommand, and the handler of the subcommand can read it.
+            It uses the same constant, for example <code>context.args().flag(VERBOSE)</code>.</p>
     </chapter>
     <chapter title="Add and remove several commands together" id="command-source">
         <p>Some commands make sense only for a while, such as <code>save</code> and <code>close</code> while a file is open. Put them into a
-            <code>CommandSource</code>. The method <code>command</code> stands for your own code that builds a command:</p>
+            <code>CommandSource</code>. The method <code>command</code> stands for your own code that builds a command.
+            Call <code>fileOpened</code> and <code>fileClosed</code> where your program opens and closes the file:</p>
         <code-block lang="java" src="regions/define-a-command-source.java"/>
         <p><code>registerAll</code> adds all commands or none. Keep the source in a field: <code>unregisterAll</code> removes only what came from
             the same object. After that, <code>save</code> is an unknown command again.</p>
@@ -43,10 +56,11 @@
     </chapter>
     <chapter title="Mistakes in the declaration" id="mistakes">
         <p>A wrong declaration throws an <code>IllegalArgumentException</code> when the command is built or registered, before anybody types
-            something. These are the rules it checks:</p>
+            something. The most important rules:</p>
         <list>
             <li><p>Names and aliases are unique in the registry: <code>command name already registered: 'add'</code>.</p></li>
-            <li><p>A name has no space, quote, backslash, or equals sign, and does not start with a dash.</p></li>
+            <li><p>A name has no space, quote, or equals sign, and does not start with a dash. The exact rules are in <a href="command-line-syntax.topic" anchor="names"/>.</p></li>
+            <li><p>Names of options, arguments, and subcommands are unique within a command.</p></li>
             <li><p>A command has a handler or subcommands.</p></li>
             <li><p>An argument made with <code>rest</code> is the last one.</p></li>
             <li><p>A required argument does not follow an optional one.</p></li>
@@ -56,8 +70,6 @@
     <seealso>
         <category ref="tasks">
             <a href="read-options-and-arguments.topic"/>
-            <a href="run-commands-from-the-shell.topic"/>
-            <a href="run-typed-commands.topic"/>
         </category>
         <category ref="api">
             <a href="%api%/de/splatgames/aether/tui/command/Command.html">Command</a>

@@ -5,10 +5,10 @@
        id="command-line-syntax" title="Command line syntax">
     <link-summary id="summary">See which forms of options, arguments, quotes, and names a command line can contain, and which common forms are refused.</link-summary>
     <web-summary rel="summary"/>
-    <p>What a command line can contain, and how it is read. Splitting at spaces and quotes applies to lines typed into the program. In a shell,
+    <p>What a command line can contain, and how it is read. Splitting at white space and quotes applies to lines typed into the program. In a shell,
         the shell does that before your program starts.</p>
     <chapter title="Options" id="options">
-        <p>Examples for a command <code>add</code> with the flag <code>-a</code> and an option <code>--title</code> that also has the name
+        <p>Examples for a command <code>note</code> with the flag <code>-a</code> and an option <code>--title</code> that also has the name
             <code>-t</code>:</p>
         <table>
             <tr><td>Typed</td><td>Result</td></tr>
@@ -24,21 +24,22 @@
             <tr><td><code>--tit Milk</code></td><td>error, long names are not shortened</td></tr>
             <tr><td><code>--no-a</code></td><td>error, unless you declare a flag with this name</td></tr>
         </table>
-        <p>Every error names what was typed: <code>unknown option '-tMilk' for 'add'</code>. An option with one value and a flag can stand once in a
+        <p>Every error names what was typed: <code>unknown option '-tMilk' for 'note'</code>. An option with one value and a flag can stand once in a
             line, a repeatable option any number of times.</p>
     </chapter>
     <chapter title="Arguments" id="arguments">
         <p>Everything that does not start with a dash is an argument or the name of a command:</p>
         <table>
             <tr><td>Typed</td><td>Result</td></tr>
-            <tr><td><code>add x -a y</code></td><td>arguments <code>x</code> and <code>y</code>, and the flag</td></tr>
-            <tr><td><code>add -- -a</code></td><td>argument <code>-a</code></td></tr>
-            <tr><td><code>add -</code></td><td>argument <code>-</code></td></tr>
-            <tr><td><code>add "-a"</code></td><td>the flag, quotes do not protect a dash</td></tr>
-            <tr><td><code>add -5</code></td><td>error, use <code>add -- -5</code></td></tr>
-            <tr><td><code>Add x</code></td><td>error, upper and lower case differ</td></tr>
+            <tr><td><code>note x -a y</code></td><td>arguments <code>x</code> and <code>y</code>, and the flag <code>-a</code></td></tr>
+            <tr><td><code>note -- -a</code></td><td>argument <code>-a</code></td></tr>
+            <tr><td><code>note -</code></td><td>argument <code>-</code></td></tr>
+            <tr><td><code>note "-a"</code></td><td>the flag, quotes do not protect a dash</td></tr>
+            <tr><td><code>note -5</code></td><td>error, use <code>note -- -5</code></td></tr>
+            <tr><td><code>Note x</code></td><td>error, upper and lower case differ</td></tr>
+            <tr><td><code>-a note x</code></td><td>error <code>unknown command '-a'</code></td></tr>
         </table>
-        <p>Options can stand before, between, and after the arguments. Options of a group stand before the name of its subcommand. After
+        <p>The first word is the name of the command. Options stand after it: before, between, and after the arguments. Options of a group stand before the name of its subcommand. After
             <code>--</code>, every word is an argument, so a subcommand must stand before it.</p>
     </chapter>
     <chapter title="Quotes and spaces in a typed line" id="quotes">
@@ -52,13 +53,14 @@
             <tr><td><code>"say \"hi\""</code></td><td><code>say "hi"</code></td></tr>
             <tr><td><code>"a\b"</code></td><td><code>a\b</code>, a backslash in quotes escapes only <code>"</code> and <code>\</code></td></tr>
             <tr><td><code>a\b</code></td><td><code>ab</code></td></tr>
+            <tr><td><code>C:\temp</code></td><td><code>C:temp</code>, so write <code>'C:\temp'</code></td></tr>
             <tr><td><code>''</code></td><td>an empty word</td></tr>
             <tr><td><code>don't</code></td><td>error <code>unterminated quote</code></td></tr>
             <tr><td><code>a\</code></td><td>error <code>unfinished escape at end of line</code></td></tr>
         </table>
         <p><code>$HOME</code>, <code>~</code>, <code>*</code>, <code>|</code>, <code>;</code>, and <code>#</code> are plain text. Typographic
             quotes are ordinary characters. A prefix such as <code>/</code> is part of the first word, so
-            <a href="run-typed-commands.topic" anchor="submit">remove it</a> before you pass the line.</p>
+            <a href="run-typed-commands.topic">remove it</a> before you pass the line.</p>
     </chapter>
     <chapter title="Valid names" id="names">
         <p>A declaration with any other name throws an <code>IllegalArgumentException</code>:</p>

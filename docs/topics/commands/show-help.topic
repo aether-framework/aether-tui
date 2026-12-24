@@ -9,21 +9,25 @@
         <code>--help</code>, but the text is generated for you.</p>
     <p>The command prints in the shell and opens a view in the program:</p>
     <code-block lang="java" src="regions/show-help-command.java"/>
-    <p>Register it like any other command. It reads the registry when it runs, so commands that are added later are listed as well:</p>
+    <p>Without a screen, leave out the second case and the class <code>HelpView</code>.</p>
+    <p>Register it at the end of <code>registry()</code> in <code>TaskCommands</code>. It reads the registry when it runs, so commands that are added later are listed as well:</p>
     <code-block lang="java" src="regions/show-help-register.java"/>
-    <p>The method <code>find</code> turns the words <code>tag add</code> into the two commands that they name:</p>
+    <p><code>renderCommand</code> needs the command and the groups over it. The method <code>find</code> looks them up for words such as
+        <code>tag add</code>:</p>
     <code-block lang="java" src="regions/show-help-find.java"/>
-    <chapter title="Accept --help" id="help-option">
-        <p>People type <code>done --help</code>. Turn that into <code>help done</code> before you call <code>execute</code>:</p>
+    <chapter title="Accept --help in the shell" id="help-option">
+        <p>People type <code>done --help</code>. Turn that into <code>help done</code> before you call <code>execute</code>.
+            A flag <code>--help</code> on each command is not enough, because <code>done --help</code> is then refused for the missing number:</p>
         <code-block lang="java" src="regions/show-help-option.java"/>
-        <p>In <code>main</code>, call <code>registry.execute(helpFirst(args), out, err)</code>. <code>--help</code> without a command gives the
+        <p>In <code>main</code>, call <code>registry.execute(helpFirst(registry, args), out, err)</code>. <code>--help</code> without a command gives the
             overview.</p>
-        <p>A flag <code>--help</code> on each command is not enough. <code>done</code> has a required argument, and
-            <code>done --help</code> is refused because the number is missing, before a handler runs.</p>
-        <p>Words behind two dashes are left alone: <code>add -- --help</code> adds a task with the title <code>--help</code>.</p>
+        <p>This works in the shell only. In the program, <code>/done --help</code> is refused with <code>unknown option '--help' for 'done'</code>, and
+            <code>/help done</code> shows the help.</p>
+        <p>A line that is correct as it stands is left alone. In <code>plan --tag --help milk</code>, the word is the value of <code>--tag</code>, and
+            <code>add -- --help</code> adds a task with the title <code>--help</code>. The check calls <code>parse</code>, so converters run twice.</p>
     </chapter>
     <chapter title="Check the output" id="check">
-        <p>Run <code>help</code>, and every command is listed with its aliases and its description:</p>
+        <p>With <code>tag</code> and <code>help</code> registered as well, run <code>help</code>. Every command is listed with its aliases and its description:</p>
         <code-block lang="plain text" src="samples/commands/help-overview.txt"/>
         <p>Run <code>done --help</code> for one command:</p>
         <code-block lang="plain text" src="samples/commands/help-done.txt"/>

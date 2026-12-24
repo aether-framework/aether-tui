@@ -1,5 +1,6 @@
 package de.splatgames.aether.tui.examples.docs.commands;
 
+// @start region="run-commands-from-the-shell-fields"
 import de.splatgames.aether.tui.command.Candidate;
 import de.splatgames.aether.tui.command.Command;
 import de.splatgames.aether.tui.command.CommandContext;
@@ -28,10 +29,18 @@ final class TaskCommands {
                     .withRequired(true);
     private static final OptionSpec.Flag OPEN = OptionSpec.flag("--open")
             .withDescription("only tasks that are not done");
-
     private static final PositionalSpec.Single<Path> FILE =
             PositionalSpec.<Path>single("file", Path::of)
                     .withDescription("a text file with one task in each line");
+
+    private final TaskStore tasks;
+    private final Consumer<String> screen;
+
+    TaskCommands(TaskStore tasks, Consumer<String> screen) {
+        this.tasks = tasks;
+        this.screen = screen;
+    }
+    // @end
 
     // @start region="complete-commands-numbers"
     private final PositionalSpec.Single<Integer> number =
@@ -49,14 +58,6 @@ final class TaskCommands {
                 .toList();
     }
     // @end
-
-    private final TaskStore tasks;
-    private final Consumer<String> screen;
-
-    TaskCommands(TaskStore tasks, Consumer<String> screen) {
-        this.tasks = tasks;
-        this.screen = screen;
-    }
 
     // @start region="run-commands-from-the-shell-registry"
     CommandRegistry registry() {
@@ -80,13 +81,6 @@ final class TaskCommands {
     }
     // @end
 
-    private Cmd add(CommandContext context) {
-        String title = String.join(" ", context.args().values(TITLE));
-        tasks.add(title);
-        answer(context, "added: " + title);
-        return Cmd.none();
-    }
-
     // @start region="run-typed-commands-handler"
     private Cmd done(CommandContext context) throws CommandException {
         int n = context.args().value(number).orElseThrow();
@@ -109,7 +103,14 @@ final class TaskCommands {
     }
     // @end
 
-    // @start region="run-commands-from-the-shell-list"
+    // @start region="run-commands-from-the-shell-handlers"
+    private Cmd add(CommandContext context) {
+        String title = String.join(" ", context.args().values(TITLE));
+        tasks.add(title);
+        answer(context, "added: " + title);
+        return Cmd.none();
+    }
+
     private Cmd list(CommandContext context) {
         boolean onlyOpen = context.args().flag(OPEN);
         int n = 0;

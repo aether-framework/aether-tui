@@ -134,6 +134,21 @@ final class CommandsTest {
     }
 
     @Test
+    void aToolWithoutCommandNamesParsesItsArguments() {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ByteArrayOutputStream err = new ByteArrayOutputStream();
+        PrintStream toOut = new PrintStream(out, true, UTF_8);
+        PrintStream toErr = new PrintStream(err, true, UTF_8);
+        assertEquals(0, PlanTool.run(List.of("--minutes", "5", "Buy", "milk"), toOut, toErr));
+        assertEquals("Buy milk, 5 minutes", out.toString(UTF_8).strip());
+        assertEquals(2, PlanTool.run(List.of("--minutes", "5"), toOut, toErr));
+        assertEquals("error: missing required argument <title> for 'plan'", err.toString(UTF_8).strip());
+        CommandRegistry registry = new CommandRegistry();
+        registry.register(PlanCommand.create(line -> { }));
+        assertEquals("unknown command '--minutes'", message(registry, "--minutes", "5", "milk"));
+    }
+
+    @Test
     void aConverterRefusesAValue() {
         CommandRegistry registry = new CommandRegistry();
         registry.register(PlanCommand.create(line -> { }));
@@ -194,6 +209,7 @@ final class CommandsTest {
         assertEquals("unknown option '--tit' for 'add'", message(registry, "add", "--tit=x"));
         assertEquals("unknown option '--no-a' for 'add'", message(registry, "add", "--no-a"));
         assertEquals("unknown command 'Add'", message(registry, "Add"));
+        assertEquals("unknown command '-a'", message(registry, "-a", "add", "x"));
         assertEquals("missing command", message(registry));
     }
 
@@ -207,6 +223,9 @@ final class CommandsTest {
         assertEquals(List.of("a\\b"), words("'a\\b'"));
         assertEquals(List.of("a\\b"), words("\"a\\b\""));
         assertEquals(List.of("ab"), words("a\\b"));
+        assertEquals(List.of("C:temp"), words("C:\\temp"));
+        assertEquals(List.of("C:\\temp"), words("'C:\\temp'"));
+        assertEquals(List.of("a", "b"), words("a\tb"));
         assertEquals(List.of("", "x"), words("'' x"));
         assertEquals(List.of("$HOME", "~", "*.txt", "|", "#", ";"), words("$HOME ~ *.txt | # ;"));
         assertEquals("unterminated quote", assertThrows(CommandException.class, () -> words("\"a")).getMessage());

@@ -6,18 +6,21 @@
     <link-summary id="summary">Complete command names, options, and values such as task numbers with the Tab key, and show the candidates over the text field.</link-summary>
     <web-summary rel="summary"/>
     <p>Ask the registry what fits at the cursor when Tab is pressed. One candidate goes into the text field, and several are shown over it.
-        Keep this helper beside the <code>TextInput</code> of your view:</p>
+        The class <code>CommandCompletion</code> does this:</p>
     <code-block lang="java" src="regions/complete-commands-field.java"/>
-    <p>Commands start with a slash in this field. The registry does not know it, so the line starts one character later and the cursor moves with it. <code>apply</code> replaces
+    <p>Your view creates it with its registry and its <code>TextInput</code>, and keeps it in the field <code>completion</code>.</p>
+    <p>Commands start with a slash in this field. The registry does not know the slash, so the code passes the text without it and a cursor that is one smaller. <code>apply</code> replaces
         only the part of the word before the cursor and adds a space. A value with a space gets quotes.</p>
     <chapter title="Take Tab before the focus does" id="tab">
-        <p>A <code>FocusRing</code> uses Tab to move to the next field. In the <code>handle</code> method of your view, check for Tab first:</p>
+        <p>A <code>FocusRing</code> uses Tab to move to the next field. In the <code>handle</code> method of your view, check for Tab first.
+            Keep the other cases of your view, such as <code>Imported</code>:</p>
         <code-block lang="java" src="regions/complete-commands-tab.java"/>
         <p>Without a slash in the field, Tab still moves the focus. Any other key clears the candidates, because they belong to the old
             text.</p>
-        <p>The library has no ready list of suggestions. Draw them in <code>render</code>, for example this text in the row over the field:</p>
+        <p>The library has no ready list of suggestions. Draw them in <code>render</code>, for example this text of <code>CommandCompletion</code> in the row over the field:</p>
         <code-block lang="java" src="regions/complete-commands-hint.java"/>
-        <p>A row that is longer than the window is cut off at its edge.</p>
+        <p>Draw it with <code>screen.putString(0, last - 1, completion.hint(), theme.baseStyle())</code>, where <code>last</code> is the row of the field.
+            Leave the row over the field free for it. A text that is longer than the window is cut off at its edge.</p>
     </chapter>
     <chapter title="Offer values of your program" id="values">
         <p>The registry completes the names of commands, subcommands, and options by itself. For a value, add a completer. This one offers the
@@ -31,7 +34,8 @@
             Load such names in the background, and let the completer look at the loaded list.</p>
     </chapter>
     <chapter title="What is offered where" id="where">
-        <p>The place of the cursor decides. The commands here are those of the task list:</p>
+        <p>The place of the cursor decides. The commands here are those of the task list, and two more as examples: the
+            <a href="define-a-command.topic" anchor="subcommands">group <code>tag</code></a> and a command <code>on</code> with the option <code>--day</code>:</p>
         <table>
             <tr><td>Text before the cursor</td><td>Offered</td></tr>
             <tr><td><code>l</code></td><td><code>list</code> and its alias <code>ls</code></td></tr>

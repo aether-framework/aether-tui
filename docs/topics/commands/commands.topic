@@ -7,22 +7,22 @@
     <web-summary rel="summary"/>
     <section-starting-page>
         <title>Commands</title>
-        <description>Declare a command once, and run it from the shell and from a text field in your program.</description>
+        <description>Declare an action with a name, such as add, once, and run it from the shell or from a text field in your program.</description>
         <spotlight>
-            <a href="define-a-command.topic" type="start" summary="Declare add with its arguments, register it, and test it.">Define a command</a>
-            <a href="run-commands-from-the-shell.topic" type="tools" summary="Write a main method with error messages and exit codes.">Run commands from the shell</a>
+            <a href="define-a-command.topic" type="start" summary="Start here for a new tool: declare add with its arguments, register it, and test it.">Define a command</a>
+            <a href="add-an-interactive-mode.topic" type="tools" summary="Start here if your tool exists: open a screen when it is called without arguments.">Add an interactive mode</a>
         </spotlight>
         <primary>
-            <title>Inside a program</title>
+            <title>Run commands</title>
+            <a href="run-commands-from-the-shell.topic" summary="Write a main method with error messages and exit codes."/>
             <a href="run-typed-commands.topic" summary="Run /done 1 from a text field and answer on the screen."/>
             <a href="complete-commands.topic" summary="Suggest names and values when Tab is pressed."/>
-            <a href="add-an-interactive-mode.topic" summary="Open a screen when your tool starts without arguments."/>
         </primary>
         <misc>
             <links narrow="true">
                 <group>
                     <title>Options and help</title>
-                    <a href="read-options-and-arguments.topic" summary="Read numbers, dates, and lists, and refuse wrong values."/>
+                    <a href="read-options-and-arguments.topic" summary="Read numbers, dates, and lists, also in a tool that has no command names."/>
                     <a href="show-help.topic" summary="Add a help command and the option --help."/>
                 </group>
                 <group>
