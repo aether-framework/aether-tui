@@ -1,13 +1,67 @@
 id	section	group	order	file	kind	title	stage	state	commit	min_words	max_words	label	sources	depends
-GS-home	get-started	-	0	get-started/home.topic	hub	Aether TUI	A01	todo	-	0	150	Get started	-	-
-GS-install	get-started	-	10	get-started/install.topic	howto	Add Aether TUI to a project	A01	todo	-	200	900	-	-	-
-GS-first	get-started	-	20	get-started/run-your-first-program.topic	quickstart	Run your first program	A01	todo	-	250	600	-	-	-
-BU-hub	build	-	0	build/build.topic	hub	Build an application	A02	todo	-	0	150	-	-	-
-TX-hub	text	-	0	text/text.topic	hub	Text, input, and rendering	A03	todo	-	0	150	-	-	-
-CM-hub	commands	-	0	commands/commands.topic	hub	Commands	A04	todo	-	0	150	-	-	-
-TE-hub	test	-	0	test/test.topic	hub	Test and diagnose	A05	todo	-	0	150	-	-	-
-RF-hub	reference	-	0	reference/reference.topic	hub	Reference	A06	todo	-	0	150	-	-	-
-RF-modules	reference	-	10	reference/modules-and-versions.topic	reference	Modules and supported versions	A06	todo	-	-	-	-	-	-
-RF-packages	reference	-	20	reference/packages-for-imports.topic	reference	Packages for imports	A00	generated	-	-	-	-	-	-
-RF-example	reference	-	30	reference/tasks-example.topic	example	The Tasks example	A06	todo	-	400	1000	-	-	-
-RF-glossary	reference	-	40	reference/glossary.topic	reference	Glossary	A00	generated	-	-	-	-	-	-
+GS-home	get-started	-	0	get-started/home.topic	hub	Aether TUI	B01	todo	-	0	150	Get started	-	-
+GS-what	get-started	-	10	get-started/what-aether-tui-does.topic	concept	What Aether TUI does	B01	todo	-	400	1400	-	-	-
+GS-install	get-started	-	20	get-started/install.topic	howto	Add Aether TUI to a project	B01	todo	-	200	900	-	-	-
+GS-first	get-started	-	30	get-started/run-your-first-program.topic	quickstart	Run your first program	B01	todo	-	250	600	-	-	GS-install
+GS-run	get-started	-	40	get-started/start-a-program.topic	howto	Start a program in a real terminal	B01	todo	-	200	900	-	-	GS-install
+GS-tut-1	get-started	Tutorial	50	get-started/tutorial-show-a-task-list.topic	tutorial	Show a task list	B01	todo	-	300	1300	-	-	GS-first
+GS-tut-2	get-started	Tutorial	60	get-started/tutorial-add-a-task.topic	tutorial	Add a task with a text field	B01	todo	-	300	1300	-	-	GS-tut-1
+GS-tut-3	get-started	Tutorial	70	get-started/tutorial-ask-before-deleting.topic	tutorial	Ask before deleting a task	B01	todo	-	300	1300	-	-	GS-tut-2
+GS-tut-4	get-started	Tutorial	80	get-started/tutorial-load-tasks-in-the-background.topic	tutorial	Load tasks in the background	B01	todo	-	300	1300	-	-	GS-tut-3
+GS-tut-5	get-started	Tutorial	90	get-started/tutorial-add-commands.topic	tutorial	Add commands for shell and program	B01	todo	-	300	1300	-	-	GS-tut-4
+BU-hub	build	-	0	build/build.topic	hub	Build an application	B02	todo	-	0	150	-	-	-
+BU-loop	build	The event loop	10	build/how-the-event-loop-works.topic	concept	How the event loop runs your program	B02	todo	-	400	1400	-	-	-
+BU-background	build	The event loop	20	build/load-data-in-the-background.topic	howto	Load data in the background	B02	todo	-	200	900	-	-	-
+BU-timer	build	The event loop	30	build/update-the-screen-on-a-timer.topic	howto	Update the screen on a timer	B02	todo	-	200	900	-	-	-
+BU-post	build	The event loop	40	build/send-messages-from-another-thread.topic	howto	Send messages from another thread	B02	todo	-	200	900	-	-	-
+BU-quit	build	The event loop	50	build/quit-a-program.topic	howto	Quit a program	B02	todo	-	200	900	-	-	-
+BU-restore	build	The event loop	60	build/how-the-terminal-is-restored.topic	concept	How the terminal is restored	B02	todo	-	400	1400	-	-	-
+BU-views	build	Views	70	build/views-and-the-stack.topic	concept	Views and who receives input	B03	todo	-	400	1400	-	-	-
+BU-screens	build	Views	80	build/switch-between-screens.topic	howto	Switch between screens and tabs	B03	todo	-	200	900	-	-	BU-views
+BU-dialog	build	Views	90	build/ask-a-question-in-a-dialog.topic	howto	Ask a question in a dialog	B03	todo	-	200	900	-	-	BU-views
+BU-focus	build	Views	100	build/move-the-focus-between-fields.topic	howto	Move the focus between fields	B03	todo	-	200	900	-	-	BU-views
+BU-shortcuts	build	Views	110	build/bind-keys-to-actions.topic	howto	Bind keys to actions	B03	todo	-	200	900	-	-	BU-focus
+BU-layout	build	Views	120	build/lay-out-a-screen.topic	howto	Lay out a screen that can be resized	B03	todo	-	200	900	-	-	-
+BU-tea	build	Views	130	build/write-a-view-with-an-immutable-model.topic	howto	Write a view with an immutable model	B03	todo	-	200	900	-	-	BU-views
+BU-list	build	Widgets	140	build/show-a-list.topic	howto	Show a list	B03	todo	-	200	900	-	-	-
+BU-table	build	Widgets	145	build/show-a-table.topic	howto	Show a table with columns	B03	todo	-	200	900	-	-	BU-list
+BU-table	build	Widgets	145	build/show-a-table.topic	howto	Show a table with columns	B03	todo	-	200	900	-	-	-
+BU-widget	build	Widgets	150	build/write-your-own-widget.topic	howto	Write a widget of your own	B03	todo	-	200	900	-	-	BU-focus
+BU-spinner	build	Widgets	160	build/show-that-work-is-in-progress.topic	howto	Show that work is in progress	B02	todo	-	200	900	-	-	-
+TX-hub	text	-	0	text/text.topic	hub	Text, input, and rendering	B04	todo	-	0	150	-	-	-
+TX-field	text	Input	10	text/let-the-user-type-text.topic	howto	Let the user type a line of text	B04	todo	-	200	900	-	-	-
+TX-keys	text	Input	20	text/which-keys-arrive.topic	concept	Which keys a program receives	B04	todo	-	400	1400	-	-	-
+TX-mouse	text	Input	30	text/react-to-the-mouse.topic	howto	React to clicks and the wheel	B04	todo	-	200	900	-	-	-
+TX-draw	text	Drawing	40	text/draw-on-the-screen.topic	howto	Draw text, boxes, and lines	B04	todo	-	200	900	-	-	-
+TX-width	text	Drawing	50	text/how-wide-text-is.topic	concept	How wide a text is	B04	todo	-	400	1400	-	-	-
+TX-untrusted	text	Drawing	60	text/show-text-you-do-not-trust.topic	howto	Show text you do not trust	B04	todo	-	200	900	-	-	-
+TX-colors	text	Drawing	70	text/choose-colors-and-a-theme.topic	howto	Choose colors and a theme	B04	todo	-	200	900	-	-	-
+TX-scroll	text	Drawing	80	text/show-long-text.topic	howto	Show and scroll long text	B04	todo	-	200	900	-	-	-
+TX-raw	text	Without the event loop	90	text/read-single-keys.topic	howto	Read single keys without an event loop	B02	todo	-	200	900	-	-	-
+CM-hub	commands	-	0	commands/commands.topic	hub	Commands	B05	todo	-	0	150	-	-	-
+CM-mode	commands	-	10	commands/add-an-interactive-mode.topic	howto	Add an interactive mode to a tool	B05	todo	-	200	900	-	-	-
+CM-define	commands	-	20	commands/define-a-command.topic	howto	Define a command	B05	todo	-	200	900	-	-	-
+CM-options	commands	-	30	commands/read-options-and-arguments.topic	howto	Read options and arguments	B05	todo	-	200	900	-	-	CM-define
+CM-shell	commands	-	40	commands/run-commands-from-the-shell.topic	howto	Run commands from the shell	B05	todo	-	200	900	-	-	CM-define
+CM-inapp	commands	-	50	commands/run-typed-commands.topic	howto	Run commands typed into the program	B05	todo	-	200	900	-	-	CM-define
+CM-complete	commands	-	60	commands/complete-commands.topic	howto	Complete commands while typing	B05	todo	-	200	900	-	-	CM-inapp
+CM-help	commands	-	70	commands/show-help.topic	howto	Show help for commands	B05	todo	-	200	900	-	-	CM-define
+CM-problems	commands	-	80	commands/command-errors.topic	troubleshooting	Command errors and fixes	B05	todo	-	-	-	-	-	-
+TE-hub	test	-	0	test/test.topic	hub	Test and diagnose	B06	todo	-	0	150	-	-	-
+TE-view	test	Test	10	test/test-a-view-without-a-terminal.topic	howto	Test a view without a terminal	B06	todo	-	200	900	-	-	-
+TE-loop	test	Test	20	test/test-a-whole-program.topic	howto	Test a whole program	B06	todo	-	200	900	-	-	TE-view
+TE-log	test	Diagnose	30	test/log-without-breaking-the-screen.topic	howto	Log without breaking the screen	B06	todo	-	200	900	-	-	-
+TE-remote	test	Diagnose	40	test/run-over-ssh-and-in-containers.topic	howto	Run over SSH, in tmux, and in a container	B06	todo	-	200	900	-	-	-
+TE-start	test	-	50	test/program-does-not-start.topic	troubleshooting	The program does not start	B06	todo	-	-	-	-	-	-
+TE-broken	test	-	60	test/terminal-is-broken.topic	troubleshooting	The terminal is broken after a crash	B06	todo	-	-	-	-	-	-
+TE-screen	test	-	70	test/screen-and-key-problems.topic	troubleshooting	Screen and key problems	B06	todo	-	-	-	-	-	-
+RF-hub	reference	-	0	reference/reference.topic	hub	Reference	B06	todo	-	0	150	-	-	-
+RF-keys	reference	Input and widgets	10	reference/keys-and-events.topic	reference	Keys and their events	B04	todo	-	-	-	-	-	-
+RF-widgets	reference	Input and widgets	20	reference/widgets-and-their-keys.topic	reference	Widgets and their keys	B03	todo	-	-	-	-	-	-
+RF-syntax	reference	Commands	30	reference/command-line-syntax.topic	reference	Command line syntax	B05	todo	-	-	-	-	-	-
+RF-limits	reference	Library	40	reference/limits-and-defaults.topic	reference	Limits and defaults	B02	todo	-	-	-	-	-	-
+RF-platforms	reference	Library	50	reference/platforms-and-terminals.topic	reference	Platforms and terminals	B06	todo	-	-	-	-	-	-
+RF-modules	reference	Project	60	reference/modules-and-versions.topic	reference	Modules and supported versions	B06	todo	-	-	-	-	-	-
+RF-packages	reference	Project	70	reference/packages-for-imports.topic	reference	Packages for imports	B00	generated	-	-	-	-	-	-
+RF-example	reference	Project	80	reference/tasks-example.topic	example	The Tasks example	B02	todo	-	400	1000	-	-	GS-tut-5
+RF-glossary	reference	Project	90	reference/glossary.topic	reference	Glossary	B00	generated	-	-	-	-	-	-
