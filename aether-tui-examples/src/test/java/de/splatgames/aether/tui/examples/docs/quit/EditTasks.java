@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -99,7 +100,20 @@ public final class EditTasks implements Program {
     static void write(Path file, List<String> titles) throws IOException {
         Path next = file.resolveSibling(file.getFileName() + ".new");
         Files.write(next, titles);
-        Files.move(next, file, StandardCopyOption.REPLACE_EXISTING);
+        Files.move(next, file, StandardCopyOption.ATOMIC_MOVE);
+    }
+    // @end
+
+    // @start region="quit-a-program-permissions"
+    static void writePrivate(Path link, List<String> titles)
+            throws IOException {
+        Path file = link.toRealPath();
+        Path next = file.resolveSibling(file.getFileName() + ".new");
+        Files.deleteIfExists(next);
+        Files.createFile(next, PosixFilePermissions.asFileAttribute(
+                Files.getPosixFilePermissions(file)));
+        Files.write(next, titles);
+        Files.move(next, file, StandardCopyOption.ATOMIC_MOVE);
     }
     // @end
 }

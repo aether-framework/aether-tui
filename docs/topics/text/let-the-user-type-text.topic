@@ -21,6 +21,7 @@
         <li><p>They run on the thread of the event loop. While one runs, no key is handled and nothing is drawn, so save the task with
             <a href="load-data-in-the-background.topic">work in the background</a>.</p></li>
     </list>
+    <p>To search while you type, let <code>onChange</code> <a href="show-a-list.topic" anchor="filter">filter a list</a>.</p>
     <chapter title="Pass keys to the field and draw it" id="keys-and-drawing">
         <p>The class is a <code>View</code>: one layer of the screen that draws itself and handles its own keys. A field receives keys only through its view. Add
             it to a <code>FocusRing</code>, which passes the keys to the field that has the focus. Give the ring every input that the view does not use itself:</p>

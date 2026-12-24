@@ -39,6 +39,7 @@
             <code-block lang="plain text" src="samples/untrusted/paste-before.txt"/>
             <code-block lang="plain text" src="samples/untrusted/paste-after.txt"/>
         </compare>
+        <p>The list does not scroll. In a window with fewer than 21 rows, the last lines of a long paste are not visible when the program asks. Lower the limit, or <a href="show-long-text.topic">let the text scroll</a>.</p>
         <p>The tab between two words was replaced as well. A <a href="let-the-user-type-text.topic" anchor="paste">text field</a> takes a paste as one line,
             and the same duty holds for its text.</p>
     </chapter>

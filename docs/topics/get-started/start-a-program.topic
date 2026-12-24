@@ -75,6 +75,23 @@ java --enable-native-access=ALL-UNNAMED `
         <p><code>gradle installDist</code> puts the script and all jars into <path>build/install</path>, and <code>gradle distZip</code> packs them into one
             file. The computer that runs the program needs Java %java% or newer in every case.</p>
     </chapter>
+    <chapter title="Give the program a name of its own" id="script">
+        <p>To type <code>tasks</code> instead of the <code>java</code> command, put a script into a folder of your <code>PATH</code>. It passes its arguments to the program:</p>
+        <tabs group="os">
+            <tab title="Linux and macOS" group-key="unix">
+                <p>Save this as <path>tasks</path>, and run <code>chmod +x tasks</code> once:</p>
+                <code-block lang="shell"><![CDATA[#!/bin/sh
+# The jar and its folder lib are in the folder tasks.
+exec java -jar "$HOME/tasks/tasks.jar" "$@"]]></code-block>
+            </tab>
+            <tab title="Windows" group-key="windows">
+                <p>Save this as <path>tasks.cmd</path>:</p>
+                <code-block lang="shell"><![CDATA[@echo off
+java -jar "%USERPROFILE%\tasks\tasks.jar" %*]]></code-block>
+            </tab>
+        </tabs>
+        <p>The program still reads and writes files in the folder where you call it, not in the folder of the jar.</p>
+    </chapter>
     <chapter title="Check the start" id="check">
         <p>Start the program and quit it. The window looks as before, and Java printed no line that begins with
             <code>WARNING: A restricted method</code>. If it did, the permission is missing, or it comes after the name of the main class. There it is an argument of your

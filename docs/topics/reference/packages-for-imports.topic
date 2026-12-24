@@ -40,8 +40,8 @@
                     <code>TextInput</code></td></tr>
         </table>
         <p>For a type with a dot, such as <code>Msg.Input</code>, import the part before the dot.</p>
-        <p>A class such as <code>Task</code> belongs to the samples.
-            <a href="tasks-example.topic">The Tasks example</a> has the ones that most samples share.</p>
+        <p>A class such as <code>Task</code> or <code>TaskStore</code> belongs to the samples, not to the library. Its code is on the
+            page that uses it or on a page linked there.</p>
     </chapter>
     <chapter title="Classes of other libraries" id="other-libraries">
         <p>The samples use these packages as they stand here:</p>
@@ -52,6 +52,6 @@
             <tr><td><code>org.junit.jupiter.api.io</code></td>
                 <td><code>TempDir</code></td></tr>
         </table>
-        <p><a href="modules-and-versions.topic">Modules and supported versions</a> says which module brings each library along.</p>
+        <p>They belong to JUnit, which you <a href="test-a-view-without-a-terminal.topic" anchor="add-junit">add to your build</a>.</p>
     </chapter>
 </topic>

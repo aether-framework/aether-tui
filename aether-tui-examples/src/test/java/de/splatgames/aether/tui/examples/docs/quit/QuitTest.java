@@ -11,10 +11,13 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 final class QuitTest {
 
@@ -55,6 +58,20 @@ final class QuitTest {
         EditTasks.write(file, List.of("Buy milk", "New task"));
         assertEquals(List.of("Buy milk", "New task"), Files.readAllLines(file));
         assertFalse(Files.exists(folder.resolve("tasks.txt.new")));
+    }
+
+    @Test
+    void aPrivateFileStaysPrivateAndALinkStaysALink(@TempDir Path folder) throws IOException {
+        assumeTrue(folder.getFileSystem().supportedFileAttributeViews().contains("posix"));
+        Path file = Files.write(folder.resolve("real.txt"), List.of("Buy milk"));
+        Files.setPosixFilePermissions(file, PosixFilePermissions.fromString("rw-------"));
+        Path link = Files.createSymbolicLink(folder.resolve("tasks.txt"), file);
+        Files.writeString(folder.resolve("real.txt.new"), "left over");
+        EditTasks.writePrivate(link, List.of("Call Ada"));
+        assertTrue(Files.isSymbolicLink(link));
+        assertEquals(List.of("Call Ada"), Files.readAllLines(file));
+        assertEquals("rw-------", PosixFilePermissions.toString(Files.getPosixFilePermissions(file)));
+        assertFalse(Files.exists(folder.resolve("real.txt.new")));
     }
 
     @Test

@@ -71,7 +71,7 @@ printf q | timeout 60 script -qec "sh run-in-terminal.sh" screen.log
 echo "exit code: $?"]]></code-block>
         <p>The exit code is 0 only if the program ended without an exception and the terminal has its old settings. The file
             <path>screen.log</path> holds what was drawn, with all escape sequences. The class path comes from
-            <a href="run-your-first-program.topic" anchor="run-it">the file that Maven writes</a>.</p>
+            <a href="start-a-program.topic">the file that Maven writes</a>.</p>
     </chapter>
     <seealso>
         <category ref="concepts">

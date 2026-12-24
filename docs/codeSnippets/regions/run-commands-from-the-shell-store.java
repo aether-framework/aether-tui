@@ -32,12 +32,12 @@ final class TaskStore {
         return store;
     }
 
-    /** Writes a second file and moves it, so no half file is left. */
+    /** The old file stays until the second one is complete. */
     void saveIfChanged(Path file) throws IOException {
         if (changed) {
             Path next = file.resolveSibling(file.getFileName() + ".new");
             Files.write(next, tasks.stream().map(Task::toString).toList());
-            Files.move(next, file, StandardCopyOption.REPLACE_EXISTING);
+            Files.move(next, file, StandardCopyOption.ATOMIC_MOVE);
             changed = false;
         }
     }

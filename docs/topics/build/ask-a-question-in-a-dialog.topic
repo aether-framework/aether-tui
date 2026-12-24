@@ -42,7 +42,7 @@
             is missing:</p>
         <code-block lang="plain text" src="samples/views/dialog-narrow.txt"/>
         <p>In a window with one row, only the question remains, and y still deletes. A long title pushes the question mark out of the window in the
-            same way. Shorten the title before you build the question, or put it on a row of its own.</p>
+            same way. Shorten the title before you build the question, for example with <a href="how-wide-text-is.topic" anchor="cut-and-fill"><code>Columns.cut(task.title(), 40)</code></a>, or put it on a row of its own.</p>
     </chapter>
     <seealso>
         <category ref="concepts">

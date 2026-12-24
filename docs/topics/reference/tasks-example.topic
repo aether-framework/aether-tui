@@ -19,7 +19,7 @@
 java --enable-native-access=ALL-UNNAMED -cp CLASSPATH tasks.Tasks list</code-block>
         <p>After both commands, the shell shows:</p>
         <code-block lang="plain text" src="samples/example/shell.txt"/>
-        <p>The exit code is 0, or 2 if the command line was wrong. It is 1 if the file cannot be written, or if a command cannot read it. The tasks are in <path>tasks.txt</path> in the current folder. If the file does not
+        <p>The exit code is 0, or 2 if the command line was wrong. It is 1 if the file cannot be written, if a command cannot read it, or if the screen finds no terminal. The tasks are in <path>tasks.txt</path> in the current folder. If the file does not
             exist, the list is empty.</p>
     </chapter>
     <chapter title="Keys and commands" id="keys">
@@ -65,7 +65,7 @@ java --enable-native-access=ALL-UNNAMED -cp CLASSPATH tasks.Tasks list</code-blo
         <list>
             <li><p>The file is saved after the event loop has ended, and only if it was loaded and the tasks have changed. Looking at the list, or quitting during the load, leaves the file as it was.</p></li>
             <li><p>Until the tasks are loaded, Enter adds nothing. The text stays in the field, and the last row says why.</p></li>
-            <li><p><code>TaskFile</code> writes a second file and then moves it over the old one. If writing fails, the old file is still complete.</p></li>
+            <li><p><code>TaskFile</code> writes a second file and then moves it over the old one. If the program ends in the middle of the write, the old file is still complete; <a href="quit-a-program.topic" anchor="permissions">a private or linked file</a> needs one step more.</p></li>
             <li><p><code>Task</code> replaces control characters in a title with a space. The titles are printed to the shell by <code>list</code>, where the
                 library does not filter them.</p></li>
         </list>

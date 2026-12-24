@@ -19,5 +19,5 @@ public static void main(String[] args) {
 static void write(Path file, List<String> titles) throws IOException {
     Path next = file.resolveSibling(file.getFileName() + ".new");
     Files.write(next, titles);
-    Files.move(next, file, StandardCopyOption.REPLACE_EXISTING);
+    Files.move(next, file, StandardCopyOption.ATOMIC_MOVE);
 }

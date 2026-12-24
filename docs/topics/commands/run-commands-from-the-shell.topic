@@ -15,18 +15,18 @@
         parameter out. A handler then prints to <code>shell.out()</code> after
         <code>if (context instanceof CommandContext.ProcessInvocation shell)</code>.</p>
     <p>The class starts with its imports, constants, and fields. <code>PlainText</code> is
-        <a href="run-commands-from-the-shell.topic" anchor="text-from-others">a class to copy</a>, so change its import to your own package:</p>
+        <a href="run-commands-from-the-shell.topic" anchor="text-from-others">a class to copy</a> and not part of the library. Its import names the package of these samples: write your own package there, or delete the line if both classes are in one package:</p>
     <code-block lang="java" src="regions/run-commands-from-the-shell-fields.java" collapsible="true" collapsed-title="TaskCommands.java, the start"/>
     <p>These are two of its handlers. The others are <code>done</code> with <code>answer</code>, and <code>importFile</code>, both in
         <a href="run-typed-commands.topic"/>. The argument <code>number</code> is in <a href="complete-commands.topic" anchor="values"/>:</p>
     <code-block lang="java" src="regions/run-commands-from-the-shell-handlers.java" collapsible="true" collapsed-title="TaskCommands.java, add and list"/>
     <p>The tasks are in <path>tasks.txt</path> in the folder where the command is started. It is saved through a second
-        file, so an interrupted command leaves no half file. Two calls at the same time
+        file, so a command that is stopped leaves the old file complete. <a href="quit-a-program.topic" anchor="permissions">A private or linked file</a> needs one step more. Two calls at the same time
         can lose a task: see <a href="add-an-interactive-mode.topic" anchor="share"/>.</p>
     <p>This class reads and writes the file:</p>
     <code-block lang="java" src="regions/run-commands-from-the-shell-store.java" collapsible="true" collapsed-title="TaskStore.java"/>
     <chapter title="Check it" id="check">
-        <p>Here, <code>tasks</code> is a script that <a href="start-a-program.topic">starts the program</a>. Without one, write your <code>java</code> command
+        <p>Here, <code>tasks</code> is <a href="start-a-program.topic" anchor="script">a script of a few lines</a> that starts the program. Without one, write your <code>java</code> command
             in its place:</p>
         <code-block lang="shell"><![CDATA[tasks add Buy milk
 tasks add "Call Ada"

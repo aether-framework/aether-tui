@@ -1,6 +1,7 @@
 package de.splatgames.aether.tui.examples.docs.commands;
 
 import de.splatgames.aether.tui.core.EventLoop;
+import de.splatgames.aether.tui.examples.docs.untrusted.PlainText;
 import de.splatgames.aether.tui.terminal.Terminal;
 import de.splatgames.aether.tui.view.ViewStack;
 
@@ -20,7 +21,8 @@ public final class TasksMain {
                     ? TasksCli.run(FILE, List.of(args), System.out, System.err)
                     : openScreen();
         } catch (IOException e) {
-            System.err.println("error: " + e);
+            System.err.println(
+                    "error: " + PlainText.clean(e.toString(), 200));
             status = 1;
         }
         System.exit(status);
@@ -37,7 +39,7 @@ public final class TasksMain {
             terminal = Terminal.open();
         } catch (IOException e) {
             System.err.println("error: no terminal for the screen: "
-                    + e.getMessage());
+                    + PlainText.clean(e.getMessage(), 200));
             System.err.println(
                     "Name a command instead, such as: tasks list");
             return 2;

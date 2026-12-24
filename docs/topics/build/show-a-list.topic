@@ -29,9 +29,20 @@
         <p><code>setItems</code> copies your list. After you add a task to your own list, call it again. Neither <code>setItems</code> nor
             <code>select</code> calls a listener; only keys, clicks, and the wheel do.</p>
     </chapter>
+    <chapter title="Filter the list while you type" id="filter">
+        <p>Give a <a href="let-the-user-type-text.topic">text field</a> the first row, and the list the others. Its <code>onChange</code> gives the list only the tasks that match, and Enter in the list marks a task as done. <code>refresh</code> is the method that keeps the selection:</p>
+        <code-block lang="java" src="regions/show-a-list-filter.java"/>
+        <p>The first row of the filtered list is seldom the first of your tasks. Take the object from the listener or from <code>selectedItem()</code>, and find it in the full list by its number, not by its position.</p>
+        <p>Tab moves between the field and the list. After "ada", Tab, and Enter, delete the text, and the right task is marked:</p>
+        <compare type="top-bottom" first-title="After ada" second-title="After Enter and an empty field">
+            <code-block lang="plain text" src="samples/parts/filter-typed.txt"/>
+            <code-block lang="plain text" src="samples/parts/filter-cleared.txt"/>
+        </compare>
+        <p>If nothing matches, the list is blank, so draw a sentence such as "No task matches". <code>setText</code> calls no listener: after you clear the field yourself, call <code>showMatches</code>.</p>
+    </chapter>
     <chapter title="React to the selection" id="listeners">
         <p><code>onSubmit</code> runs for Enter. <code>onSelectionChange</code> runs when another row is selected, for example to show details beside
-            the list. Both return an <tooltip term="effect">effect</tooltip> and run on the thread of the event loop, so slow work belongs into the background.</p>
+            the list. Both return an <tooltip term="effect">effect</tooltip> and run on the thread of the event loop, so slow work belongs in the background.</p>
         <p>Without an <code>onSubmit</code> listener or without rows, the list ignores Enter, and your view can use it. The list also ignores all
             letters: they are free for <a href="bind-keys-to-actions.topic">key bindings</a> of your own.</p>
         <p>For clicks and the wheel, <code>mouseMode()</code> of the view must return <code>MouseMode.BUTTONS</code>. A click selects a row

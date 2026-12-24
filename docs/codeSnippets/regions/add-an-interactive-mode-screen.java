@@ -7,7 +7,7 @@ private static int openScreen() throws IOException {
         terminal = Terminal.open();
     } catch (IOException e) {
         System.err.println("error: no terminal for the screen: "
-                + e.getMessage());
+                + PlainText.clean(e.getMessage(), 200));
         System.err.println(
                 "Name a command instead, such as: tasks list");
         return 2;

@@ -70,6 +70,13 @@ final class TasksCliTest {
     }
 
     @Test
+    void anEmptyTitleIsRefused() {
+        assertEquals(2, tasks("add", " "));
+        assertTrue(printed(err).startsWith("error: the title is empty\n"));
+        assertFalse(Files.exists(folder.resolve("tasks.txt")));
+    }
+
+    @Test
     void aFileThatCannotBeReadIsAnError() throws IOException {
         Files.createDirectory(folder.resolve("tasks.txt"));
         assertEquals(1, tasks("list"));
@@ -118,7 +125,8 @@ final class TasksCliTest {
     }
 
     @Test
-    @EnabledOnOs(OS.LINUX)
+    @EnabledOnOs(value = OS.LINUX,
+            disabledReason = "the message holds an errno of Linux, and Windows opens the console itself")
     void withoutATerminalAndWithoutArgumentsItSaysWhatToDo() throws Exception {
         assertEquals(Screens.expected("commands/no-terminal.txt"), runMain(2));
     }

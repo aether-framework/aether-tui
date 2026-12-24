@@ -104,8 +104,12 @@ final class TaskCommands {
     // @end
 
     // @start region="run-commands-from-the-shell-handlers"
-    private Cmd add(CommandContext context) {
+    private Cmd add(CommandContext context) throws CommandException {
         String title = String.join(" ", context.args().values(TITLE));
+        if (title.isBlank()) {
+            throw new CommandException(
+                    "the title is empty", context.args().path());
+        }
         tasks.add(title);
         answer(context, "added: " + title);
         return Cmd.none();

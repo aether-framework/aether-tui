@@ -47,8 +47,9 @@ echo $?]]></code-block>
             one more caller.</p>
         <warning><p>Let only one process at a time change the tasks. If a command runs while the screen is open, or two run at once,
             the one that saves last overwrites the other change.</p></warning>
-        <p>Loading the file again before each change does not prevent this, because another process can save in between. If several processes write, each one holds a lock from loading to saving. Take it with <code>FileChannel.lock()</code> on a separate file, because
-            <path>tasks.txt</path> itself is replaced when it is saved. The screen holds the lock until it is closed, and a command waits that long.</p>
+        <p>Loading the file again before each change does not prevent this, because another process can save in between. If several processes write, each one holds a lock from loading to saving. Take it with <code>FileChannel.tryLock()</code> on a separate file, because
+            <path>tasks.txt</path> itself is replaced when it is saved.</p>
+        <p><code>tryLock()</code> returns <code>null</code> while another process holds the lock. Print then that the tasks are open elsewhere, and return 1. With <code>lock()</code>, a command waits without a word until the screen of the other process is closed.</p>
     </chapter>
     <chapter title="Check both ways" id="check">
         <p>Run <code>tasks add Buy milk</code>, and the line <code>added: Buy milk</code> appears in the shell. Run <code>tasks</code>: the
