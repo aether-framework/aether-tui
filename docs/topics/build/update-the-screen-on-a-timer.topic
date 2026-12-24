@@ -10,7 +10,8 @@
     <p>This <code>Program</code> draws its field <code>time</code> in <code>render</code>:</p>
     <code-block lang="java" src="regions/update-the-screen-on-a-timer-clock.java"/>
     <p>The first timer starts in <code>init</code>. Each <code>Second</code> updates the text and starts the next timer. No thread waits in your
-        program, so keys are handled as before. <code>zone</code> is a <code>ZoneId</code> and <code>TIME</code> a <code>DateTimeFormatter</code>.
+        program, so keys are handled as before.</p>
+    <p><code>zone</code> is a <code>ZoneId</code> and <code>TIME</code> a <code>DateTimeFormatter</code>.
         <a href="run-your-first-program.topic">The first program</a> shows the <code>main</code> method.</p>
     <chapter title="Return the timer only for its own message" id="own-message">
         <p>A timer that you do not return again stops after one message. That is also how you end it: return <code>Cmd.none()</code>.</p>
