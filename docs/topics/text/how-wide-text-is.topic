@@ -15,12 +15,13 @@
         <tr><td>two Chinese characters</td><td>2</td><td>4</td></tr>
         <tr><td>a smiling face</td><td>2</td><td>2</td></tr>
         <tr><td>a family of three as one emoji</td><td>8</td><td>2</td></tr>
-        <tr><td>a red heart, <code>U+2764 U+FE0F</code></td><td>2</td><td>1</td></tr>
+        <tr><td>a red heart, <code>U+2764 U+FE0F</code></td><td>2</td><td>1, but some terminals draw 2</td></tr>
     </table>
     <p>The length counts the <code>char</code> values in memory. Accents and invisible joiners add to it without
-        needing a column. A Chinese, Japanese, or Korean character is one <code>char</code>, but it fills two columns.</p>
+        needing a column. Most Chinese, Japanese, and Korean characters are one <code>char</code>, but fill two columns.</p>
     <chapter id="string-format"><title>Why <code>String.format</code> shifts the columns</title>
-        <p>This loop puts the day after a title that is filled to 16. <code>String.format</code> counts <code>char</code> values:</p>
+        <p>This loop from a <code>render</code> method puts the day after a title that is filled to 16. <code>tasks</code> is the list of the program, and
+            <code>due</code> returns the day. <code>String.format</code> counts <code>char</code> values:</p>
         <code-block lang="java" src="regions/how-wide-text-is-format.java"/>
         <p>With a method that counts columns, the loop stays the same:</p>
         <code-block lang="java" src="regions/how-wide-text-is-columns.java"/>
@@ -32,7 +33,7 @@
         <p>With Chinese characters, the shift goes the other way: <code>String.format</code> adds too many spaces, one for each character.</p>
     </chapter>
     <chapter title="Cut and fill by columns" id="cut-and-fill">
-        <p>The library measures text, but it has no method that cuts a text to a width. This class does both, and other samples use it, too:</p>
+        <p>The library measures text, but it has no method that cuts a text to a width. Copy this class, which does both:</p>
         <code-block lang="java" src="regions/how-wide-text-is-pad.java" collapsible="true" collapsed-title="Columns.java" default-state="expanded"/>
         <p>Two details keep the result correct:</p>
         <list>

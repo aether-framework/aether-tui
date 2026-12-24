@@ -6,8 +6,8 @@
     <link-summary id="summary">Draw file names, messages, and pasted text safely, and know which places outside the screen need clean text from your program.</link-summary>
     <web-summary rel="summary"/>
     <p>Draw it through the <code>ScreenBuffer</code>: <code>putString</code> replaces control characters such as <code>ESC</code> before a cell
-        is written. A file name or a chat message is drawn as text and does not turn into a terminal command. This test shows it:</p>
-    <code-block lang="java" src="regions/show-text-you-do-not-trust-test.java"/>
+        is written. A file name or a chat message is drawn as text and does not turn into a terminal command. This call draws the name of a file:</p>
+    <code-block lang="java" src="regions/show-text-you-do-not-trust-draw.java"/>
     <p>The name contains the sequence that switches a terminal to red text, and a tab. On the screen, each control character is
         <code>U+FFFD</code>, and the rest is ordinary text:</p>
     <code-block lang="plain text" src="samples/untrusted/file-name.txt"/>
@@ -20,21 +20,21 @@
             <tr><td>the output of a command in the shell</td><td>clean and limit it</td></tr>
             <tr><td>a log file, which somebody reads in a terminal</td><td>clean and limit it</td></tr>
             <tr><td>a file, a database, or another service</td><td>check it against the rules of the receiver</td></tr>
-            <tr><td>another program that you start</td><td>pass it as one argument, not as part of a shell line</td></tr>
+            <tr><td>another program that you start</td><td>pass it as one argument, not as part of a shell line, and after <code>--</code> if that program supports it</td></tr>
             <tr><td>a <code>RawByteChannel</code></td><td>do not write it there: the channel writes exactly what it is given</td></tr>
         </table>
-        <p>This class makes one clean line of limited length from any text:</p>
+        <p>This class makes one clean line of limited length from any text. It also replaces characters that change the direction of text, which is good practice:</p>
         <code-block lang="java" src="regions/show-text-you-do-not-trust-clean.java"/>
-        <p>Use it for long lists on the screen, too, for example in the label function of a list. A limit such as 200 characters is more than a
-            row can show.</p>
+        <p>Use it for long lists on the screen, too, for example with <code>new ListWidget&lt;&gt;(name -> PlainText.clean(name, 200))</code>. Choose a limit that
+            is larger than the rows you draw.</p>
     </chapter>
     <chapter title="Check a paste before you use it" id="check-a-paste">
         <p>Pasted text arrives as one <code>PasteEvent</code> and is not decoded as key presses. The event holds the text as it was sent, control
             characters included. Validate it before you execute, store, or forward it.</p>
-        <p>This program takes one task per line. It cleans the lines, refuses more than 20, and shows them before it adds them. <code>tasks</code>,
+        <p>This <code>Program</code> takes one task per line. It cleans the lines, refuses more than 20, and shows them before it adds them. <code>tasks</code>,
             <code>pasted</code>, and <code>status</code> are its fields:</p>
-        <code-block lang="java" src="regions/show-text-you-do-not-trust-paste.java"/>
-        <p>After a paste of two lines, nothing is added until Enter is pressed:</p>
+        <code-block lang="java" src="regions/show-text-you-do-not-trust-paste.java" collapsible="true" collapsed-title="PasteTasks.java" default-state="expanded"/>
+        <p>After a paste of two lines, the program shows them and asks. Enter adds them, and Escape discards them:</p>
         <compare type="top-bottom" first-title="After the paste" second-title="After Enter">
             <code-block lang="plain text" src="samples/untrusted/paste-before.txt"/>
             <code-block lang="plain text" src="samples/untrusted/paste-after.txt"/>
@@ -46,11 +46,14 @@
         <p>A typed command line is input like any other. The command registry parses it and calls the handler, and it does not sandbox the handler. Check in the
             handler what the arguments are allowed to do, especially if they name files.</p>
         <p>The queue of the event loop has no limit, and a paste in progress has none either. If your program
-            <a href="send-messages-from-another-thread.topic">posts messages</a> for data from a network, limit how many wait.</p>
+            posts messages for data from a network, 
+            <a href="send-messages-from-another-thread.topic" anchor="limit-the-queue">limit how many wait</a>.</p>
     </chapter>
     <chapter title="Check your program" id="check">
-        <p>Give the program a text with <code>ESC</code> in every place where text from outside enters: a file name, a message, an argument. Look at the screen, at
-            the output after the program has ended, and at the log. No color changes, and <code>U+FFFD</code> stands where the control character was.</p>
+        <p>Take a program that draws the lines of a file, and add a line with <code>ESC</code> to that file:</p>
+        <code-block lang="shell">printf 'Buy \033[31mmilk\n' &gt;&gt; tasks.txt</code-block>
+        <p>Start the program. No color changes. Text drawn with <code>putString</code> shows <code>U+FFFD</code> where the control character was, and a widget
+            shows nothing there.</p>
     </chapter>
     <seealso>
         <category ref="tasks">

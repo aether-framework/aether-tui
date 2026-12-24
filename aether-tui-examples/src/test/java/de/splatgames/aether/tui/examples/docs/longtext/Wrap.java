@@ -19,9 +19,14 @@ final class Wrap {
         while (!part.isEmpty() && part.length() < rest.length()) {
             int end = part.length();
             int space = rest.lastIndexOf(' ', end);
-            int cut = space > 0 ? space : end;
+            boolean indent =
+                    rest.substring(0, Math.max(0, space)).isBlank();
+            int cut = indent ? end : space;
             parts.add(rest.substring(0, cut));
             rest = rest.substring(cut).stripLeading();
+            if (rest.isEmpty()) {
+                return parts;
+            }
             part = Columns.cut(rest, columns);
         }
         parts.add(part);

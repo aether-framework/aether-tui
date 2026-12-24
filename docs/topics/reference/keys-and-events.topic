@@ -5,9 +5,7 @@
        id="keys-and-events" title="Keys and their events">
     <link-summary id="summary">Every key, mouse action, paste, and size change that reaches a program, with the event it becomes and the modifiers it can carry.</link-summary>
     <web-summary rel="summary"/>
-    <p>Input arrives in <code>update</code> or <code>handle</code> as <code>Msg.Input</code>, which holds one <code>InputEvent</code>. A key is a
-        <code>CharKey</code>, a <code>SpecialKey</code>, or a <code>FunctionKey</code>.</p>
-    <p>These are the four kinds of input:</p>
+    <p>Input arrives in <code>update</code> or <code>handle</code> as <code>Msg.Input</code>, which holds one <code>InputEvent</code>. There are four kinds:</p>
     <table>
         <tr><td>Input</td><td>Event</td><td>Holds</td></tr>
         <tr><td>a key</td><td><code>KeyEvent</code></td><td>a character, a special key, or the number of a function key, and the modifiers</td></tr>
@@ -15,6 +13,9 @@
         <tr><td>a paste</td><td><code>PasteEvent</code></td><td>the whole text</td></tr>
         <tr><td>a new window size</td><td><code>ResizeEvent</code></td><td>columns, then rows</td></tr>
     </table>
+    <p>A key is a <code>CharKey</code>, a <code>SpecialKey</code>, or a <code>FunctionKey</code>. Compare it with a value of the same record:
+        <code>new KeyEvent.CharKey('s', Modifiers.CONTROL)</code> is Ctrl+S, and
+        <code>new KeyEvent.SpecialKey(SpecialKeyType.TAB, Modifiers.SHIFT)</code> is Shift+Tab.</p>
     <chapter title="Keys with a character" id="characters">
         <p>The event is <code>CharKey(codePoint, modifiers)</code>:</p>
         <table>
@@ -22,22 +23,23 @@
             <tr><td>a character, such as a, A, ä, or ?</td><td>the character</td><td>none, also with Shift</td></tr>
             <tr><td>Ctrl+A to Ctrl+Z</td><td>the small letter</td><td>control</td></tr>
             <tr><td>Ctrl+Space</td><td>a space</td><td>control; does not arrive on Windows</td></tr>
-            <tr><td>Ctrl+\ and Ctrl+]</td><td>the same character</td><td>control</td></tr>
+            <tr><td>Ctrl+\, Ctrl+], Ctrl+^, and Ctrl+_</td><td>the same character</td><td>control</td></tr>
+            <tr><td>Ctrl+digit</td><td>often the digit; some arrive as another key, such as Ctrl+3 as Escape</td><td>none for a digit</td></tr>
             <tr><td>Alt+character</td><td>the character, case kept</td><td>alt</td></tr>
             <tr><td>Ctrl+Alt+letter</td><td>the small letter</td><td>control and alt</td></tr>
         </table>
         <!-- gate: allow word-first-person - Ctrl+I is the name of a key -->
-        <p>Three letters are missing with Ctrl: Ctrl+I is Tab, Ctrl+M is Enter, and Ctrl+H is Backspace. The reasons are in
+        <p>Four keys are missing with Ctrl: Ctrl+I is Tab, Ctrl+M is Enter, Ctrl+H is Backspace, and Ctrl+[ is Escape. The reasons are in
             <a href="which-keys-arrive.topic">Which keys a program receives</a>.</p>
     </chapter>
     <chapter title="Special keys" id="special-keys">
         <p>The event is <code>SpecialKey(type, modifiers)</code>:</p>
         <table>
             <tr><td>Key</td><td>Type</td><td>Modifiers that can arrive</td></tr>
-            <tr><td>Enter, also on the number pad, Ctrl+M</td><td><code>ENTER</code></td><td>alt</td></tr>
-            <tr><!-- gate: allow word-first-person - Ctrl+I is the name of a key --><td>Tab, Ctrl+I</td><td><code>TAB</code></td><td>shift for Shift+Tab</td></tr>
-            <tr><td>Backspace</td><td><code>BACKSPACE</code></td><td>alt; control for Ctrl+H</td></tr>
-            <tr><td>Escape</td><td><code>ESCAPE</code></td><td>alt; arrives after the escape time</td></tr>
+            <tr><td>Enter, also on the number pad, Ctrl+M; in most terminals also Shift+Enter and Ctrl+Enter</td><td><code>ENTER</code></td><td>alt</td></tr>
+            <tr><!-- gate: allow word-first-person - Ctrl+I is the name of a key --><td>Tab, Ctrl+I</td><td><code>TAB</code></td><td>shift for Shift+Tab; alt, if the desktop does not take Alt+Tab</td></tr>
+            <tr><td>Backspace, Ctrl+H</td><td><code>BACKSPACE</code></td><td>alt; control for Ctrl+H, in many terminals also for Ctrl+Backspace</td></tr>
+            <tr><td>Escape, Ctrl+[</td><td><code>ESCAPE</code></td><td>alt; arrives <a href="which-keys-arrive.topic" anchor="escape">50 milliseconds later</a></td></tr>
             <tr><td>Up, Down</td><td><code>UP</code>, <code>DOWN</code></td><td>shift, alt, control</td></tr>
             <tr><td>Left, Right</td><td><code>LEFT</code>, <code>RIGHT</code></td><td>shift, alt, control</td></tr>
             <tr><td>Home, End</td><td><code>HOME</code>, <code>END</code></td><td>shift, alt, control</td></tr>
@@ -45,10 +47,11 @@
             <tr><td>Insert, Delete</td><td><code>INSERT</code>, <code>DELETE</code></td><td>shift, alt, control</td></tr>
         </table>
         <p>Whether a combination arrives depends on the terminal. Many terminals use Shift+Page Up themselves to scroll, for example.
-            <code>meta</code> can come with the same keys as <code>control</code>, but few terminals send it.</p>
+            <code>meta</code> can come with the arrow keys, the keys from Home to Delete, and the function keys, but few terminals send it.</p>
     </chapter>
     <chapter title="Function keys" id="function-keys">
-        <p>The event is <code>FunctionKey(number, modifiers)</code>, with the numbers 1 to 20. They can carry the same modifiers as the arrow keys. Many
+        <p>The event is <code>FunctionKey(number, modifiers)</code>, with the numbers 1 to 20. They can carry the same modifiers as the arrow keys. F1 to F5 arrive
+            from the text console of Linux, too, which has sequences of its own for them. Many
             terminals and desktops take some of them first, often F1, F10, and F11.</p>
     </chapter>
     <chapter title="Mouse" id="mouse">
@@ -66,7 +69,7 @@
         <p>The modifiers are shift, alt, and control. Many terminals keep Shift with the mouse for selecting text.</p>
     </chapter>
     <chapter title="Paste and window size" id="paste-and-size">
-        <p>A paste is one <code>PasteEvent</code> and not a series of key presses. Its text is as it was sent, with line breaks and control
+        <p>Pasted text arrives as one <code>PasteEvent</code> and is not decoded as key presses. Its text is as it was sent, with line breaks and control
             characters, see <a href="show-text-you-do-not-trust.topic">Show text you do not trust</a>.</p>
         <p>A <code>ResizeEvent</code> is the first message of every program and arrives again after each change of the window. If the size
             changes several times in a short time, you can get one event for all of them. Its order is columns, rows. The record
@@ -75,11 +78,12 @@
     <chapter title="Input without an event" id="without-an-event">
         <p>Nothing arrives for this input, and the program continues:</p>
         <list>
-            <li><p>Releasing a key, or pressing a modifier alone.</p></li>
+            
             <li><p>Function keys after F20, and mouse buttons beyond the three and the wheel.</p></li>
             <li><p>The window gaining or losing the focus.</p></li>
-            <li><p>Sequences that the library does not know, such as those of newer keyboard protocols.</p></li>
+            
         </list>
+        <p><a href="which-keys-arrive.topic" anchor="keys-that-never-arrive">Keys that never arrive</a> has the others, such as a modifier alone.</p>
         <p>Bytes that are no valid UTF-8 arrive as the character <code>U+FFFD</code>.</p>
     </chapter>
     <seealso>

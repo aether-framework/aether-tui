@@ -1,8 +1,8 @@
 Press any key. Ctrl+C: quit
 PasteEvent 8 chars
 MouseEvent PRESS LEFT x=4 y=1
-CharKey x ALT
+CharKey x U+0078 ALT
 SpecialKey LEFT CONTROL
 SpecialKey TAB
-CharKey A
+CharKey A U+0041
 ResizeEvent 40 x 9

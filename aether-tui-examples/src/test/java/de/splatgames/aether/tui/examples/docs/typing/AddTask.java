@@ -27,8 +27,6 @@ import java.util.List;
 /** A view with one text field that adds tasks. */
 public final class AddTask implements View {
 
-    private static final KeyEvent CTRL_C = new KeyEvent.CharKey('c', Modifiers.CONTROL);
-
     private final List<String> tasks = new ArrayList<>();
     private ViewContext context;
 
@@ -61,6 +59,9 @@ public final class AddTask implements View {
     // @end
 
     // @start region="let-the-user-type-text-view"
+    private static final KeyEvent CTRL_C =
+            new KeyEvent.CharKey('c', Modifiers.CONTROL);
+
     @Override
     public Cmd onEnter(ViewContext context) {
         this.context = context;

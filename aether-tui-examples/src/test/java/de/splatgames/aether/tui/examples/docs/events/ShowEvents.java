@@ -21,6 +21,7 @@ import de.splatgames.aether.tui.terminal.Terminal;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /** Shows every input event that reaches a program, the latest one first. */
 // @start region="which-keys-arrive-show-events"
@@ -53,7 +54,8 @@ public final class ShowEvents implements Program {
     private static String describe(InputEvent event) {
         return switch (event) {
             case KeyEvent.CharKey(int key, Modifiers modifiers) ->
-                    "CharKey " + Character.toString(key) + " " + names(modifiers);
+                    String.format(Locale.ROOT, "CharKey %s U+%04X ",
+                            Character.toString(key), key) + names(modifiers);
             case KeyEvent.SpecialKey(SpecialKeyType key, Modifiers modifiers) ->
                     "SpecialKey " + key + " " + names(modifiers);
             case KeyEvent.FunctionKey(int number, Modifiers modifiers) ->

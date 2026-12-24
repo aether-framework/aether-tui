@@ -5,15 +5,16 @@
        id="show-long-text" title="Show and scroll long text">
     <link-summary id="summary">Wrap a log or a help text to the width of the window, scroll in it with the usual keys, and follow new lines at the end.</link-summary>
     <web-summary rel="summary"/>
-    <p>There is no ready widget for long text, but two small classes are enough. One splits lines at the width of the window, and the other
-        remembers the position. A program uses them like this:</p>
+    <p>There is no ready widget for long text, but three small classes are enough. <code>Wrap</code> splits lines at the width of the window,
+        <code>ScrollText</code> remembers the position, and <code>Columns</code> measures. A <code>Program</code> for a log uses them like this:</p>
     <code-block lang="java" src="regions/show-long-text-program.java"/>
-    <p>The program starts at the end of the text. The arrow keys, Page Up, Page Down, Home, and End move through it. In a window with 24 columns and 4
-        rows, a help text of three lines looks like this:</p>
+    <p>The program starts at the end of the log. The arrow keys, Page Up, Page Down, Home, and End move through it. In a window with 24 columns and 4
+        rows, a log of three lines looks like this:</p>
     <compare type="top-bottom" first-title="At the start" second-title="After Home">
         <code-block lang="plain text" src="samples/longtext/end.txt"/>
         <code-block lang="plain text" src="samples/longtext/start.txt"/>
     </compare>
+    <p>For a help text, start at the top: set <code>following</code> in <code>ScrollText</code> to <code>false</code> at its declaration.</p>
     <chapter title="Split lines at the width" id="split-lines">
         <p><code>putString</code> cuts a long line off and does not continue it. This method splits it at spaces, or inside a word that is
             longer than the row:</p>
@@ -29,21 +30,23 @@
         <deflist type="medium">
             <def title="New lines while the user reads" id="new-lines"><p>The view follows new lines only while its end is visible. After Page Up, the text
                 stands still. End follows again.</p></def>
-            <def title="A window of another width" id="another-width"><p>All lines are split again, and the line at the top stays at the
-                top.</p></def>
+            <def title="A window of another width" id="another-width"><p>All lines are split again, and the line at the top stays in view.</p></def>
             <def title="A log that never ends" id="endless-log"><p>Only the last 1,000 lines are kept, and only 2,000 columns of each. Older lines are gone. For
                 the whole log, show the name of the file.</p></def>
-            <def title="A window without space" id="no-space"><p>With a width or height of 0, nothing is drawn and nothing fails.</p></def>
+            <def title="A window without space" id="no-space"><p>With a width or height of 0, nothing is drawn and nothing fails. A window with one column cannot
+                show a wide character, and the rest of its line is missing there.</p></def>
         </deflist>
         <p>Only the visible rows are drawn. The lines are split when the text or the window has changed, and not in every <code>render</code>.</p>
     </chapter>
     <chapter title="Add lines from another thread" id="from-another-thread">
-        <p>Do not call <code>add</code> from the thread that reads the log. Send the line as a message, <code>loop.post(new NewLine(line))</code>, and the
-            event loop calls <code>add</code> on its own thread. <a href="send-messages-from-another-thread.topic">Send messages from another
+        <p>Do not call <code>add</code> from the thread that reads the log. Send the line as a message of your own,
+            <code>loop.post(new NewLine(line))</code>, and <code>update</code> calls <code>add</code> on the thread of the event loop. <a href="send-messages-from-another-thread.topic">Send messages from another
             thread</a> shows how to start and end such a reader.</p>
+        <p>Load an existing file with <a href="load-data-in-the-background.topic">work in the background</a>, and add its lines when the result
+            arrives.</p>
     </chapter>
     <chapter title="Check the scrolling" id="check">
-        <p>Press Home, and then add a line: the screen does not move. Press End, add another line, and it appears. Make the window narrower: words move to
+        <p>With a log longer than the window, press Home, and let your program add a line: the screen does not move. Press End, and the next line appears. Make the window narrower: words move to
             the next row, and none is cut off.</p>
     </chapter>
     <seealso>

@@ -1,4 +1,4 @@
-Space marks a task as
-done.
-Type a title and press
-Enter to add a task.
+10:02 Loaded 3 tasks
+from tasks.txt
+10:05 Added: Water the
+plants

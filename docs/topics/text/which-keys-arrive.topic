@@ -10,6 +10,7 @@
     <table>
         <tr><td>Your user presses</td><td>Your program receives</td></tr>
         <tr><!-- gate: allow word-first-person - Ctrl+I is the name of a key --><td>Tab, or Ctrl+I</td><td><code>TAB</code> without a modifier</td></tr>
+        <tr><td>Escape, or Ctrl+[</td><td><code>ESCAPE</code> without a modifier</td></tr>
         <tr><td>Enter, or Ctrl+M</td><td><code>ENTER</code> without a modifier</td></tr>
         <tr><td>Shift+Enter or Ctrl+Enter, in most terminals</td><td>the same <code>ENTER</code></td></tr>
         <tr><td>Ctrl+S, or Ctrl+Shift+S in most terminals</td><td>the letter <code>s</code> with <code>control</code></td></tr>
@@ -25,6 +26,7 @@
         <code-block lang="java" src="regions/which-keys-arrive-show-events.java" collapsible="true" collapsed-title="ShowEvents.java"/>
         <p>Here somebody typed Shift+A, Tab, Ctrl+Left, and Alt+X, clicked, and pasted two words:</p>
         <code-block lang="plain text" src="samples/events/events.txt"/>
+        <p>The line at the bottom is the oldest: every program receives the size of the window first.</p>
         <p>Run it when a key seems to do nothing. If no new line appears, the key never reached your program. If a line appears, compare its name and
             its modifiers with the ones that your code expects.</p>
     </chapter>
@@ -32,7 +34,7 @@
         <p>Shift+A arrives as the character <code>A</code>, without the modifier <code>shift</code>. The same holds for <code>?</code>
             and every other character. Compare with the character that you want, not with a key and Shift: where a character is depends on
             the keyboard.</p>
-        <p>Ctrl with a letter always arrives as the small letter. With Alt, the case is kept: Alt+X and Alt+Shift+X are different.</p>
+        <p>Ctrl with a letter arrives as the small letter, except for the three letters in the table. With Alt, the case is kept: Alt+X and Alt+Shift+X are different.</p>
     </chapter>
     <chapter title="Check the modifiers, too" id="check-the-modifiers">
         <p>A comparison of the character alone matches too much. <code>key == 'q'</code> is also true for Ctrl+Q and Alt+Q. This method accepts
@@ -45,8 +47,7 @@
         <p>The Escape key sends one character, and every arrow key sends a sequence that begins with the same one. After it, the
             <tooltip term="event loop">event loop</tooltip> waits 50 milliseconds for more. If nothing follows, your program receives
             <code>ESCAPE</code>.</p>
-        <p>If the rest of an arrow key takes longer than that, for example over a slow connection, the key falls apart. Your program then
-            receives <code>ESCAPE</code> and two characters such as <code>[</code> and <code>A</code>. For
+        <p>If the rest of an arrow key takes longer than that, for example over a slow connection, the key falls apart. Your program then receives, for example, <code>ESCAPE</code> and the two characters <code>[</code> and <code>A</code>. For
             <a href="run-over-ssh-and-in-containers.topic" anchor="slow-connection">a slow connection</a>, set a longer time with
             <code>escapeTimeout</code> when you build the event loop. The price is that the Escape key reacts later.</p>
         <p>Holding Alt sends the same first character and then the key. That is why Escape followed by x within the waiting time is Alt+X.</p>

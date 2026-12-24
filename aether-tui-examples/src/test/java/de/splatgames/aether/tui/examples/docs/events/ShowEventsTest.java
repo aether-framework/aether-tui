@@ -55,10 +55,13 @@ final class ShowEventsTest {
             7F            | BACKSPACE
             00            | CharKey SPACE CONTROL
             1C            | CharKey \\ CONTROL
+            1D            | CharKey ] CONTROL
+            1E            | CharKey ^ CONTROL
             1F            | CharKey _ CONTROL
             1B x          | CharKey x ALT
             1B X          | CharKey X ALT
             1B 01         | CharKey a CONTROL ALT
+            1B 09         | TAB ALT
             1B 0D         | ENTER ALT
             1B 7F         | BACKSPACE ALT
             1B 1B [ A     | UP ALT

@@ -18,10 +18,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class LongTextTest {
 
-    private static final String HELP = """
-            Space marks a task as done.
-            Type a title and press Enter to add a task.
-            Delete removes a task.""";
+    private static final String LOG = """
+            10:02 Loaded 3 tasks from tasks.txt
+            10:05 Added: Water the plants
+            10:07 Saved tasks.txt""";
 
     @Test
     void splitsAtSpacesAndByColumns() {
@@ -34,21 +34,24 @@ final class LongTextTest {
         assertEquals(List.of(""), Wrap.lines("", 5));
         assertEquals(List.of(""), Wrap.lines("Buy", 0));
         assertEquals(List.of("  Buy"), Wrap.lines("  Buy", 5));
+        assertEquals(List.of("  very", "longwo", "rd"), Wrap.lines("  verylongword", 6));
+        assertEquals(List.of("Buy"), Wrap.lines("Buy   ", 3));
+        assertEquals(List.of("   "), Wrap.lines("     ", 3));
     }
 
     @Test
     void scrollsAndFollowsTheEnd() throws IOException {
-        try (ProgramRun run = ProgramRun.start(new ShowHelp(HELP), 24, 4)) {
-            assertEquals(Screens.expected("longtext/end.txt"), run.await("Delete"));
+        try (ProgramRun run = ProgramRun.start(new ShowLog(LOG), 24, 4)) {
+            assertEquals(Screens.expected("longtext/end.txt"), run.await("Saved"));
             run.type("\u001b[H");
-            assertEquals(Screens.expected("longtext/start.txt"), run.await("Space marks"));
-            assertTrue(run.loop().post(new ShowHelp.NewLine("Escape closes this help.")));
+            assertEquals(Screens.expected("longtext/start.txt"), run.await("Loaded"));
+            assertTrue(run.loop().post(new ShowLog.NewLine("10:08 Added: Call Ada")));
             run.type("\u001b[F");
-            run.await("Escape closes");
-            assertTrue(run.loop().post(new ShowHelp.NewLine("One more")));
+            run.await("Call Ada");
+            assertTrue(run.loop().post(new ShowLog.NewLine("One more")));
             run.await("One more");
             run.terminal().resize(50, 4);
-            run.await("Type a title and press Enter to add a task.\n");
+            run.await("10:05 Added: Water the plants\n");
             run.type("q");
             run.awaitEnd();
         }
@@ -74,6 +77,21 @@ final class LongTextTest {
             Screens.draw(size, size, screen ->
                     text.render(screen, new Region(0, 0, columns, columns), Style.DEFAULT));
         }
+    }
+
+    @Test
+    void newLinesDoNotMoveTheTextInsideALongLine() {
+        ScrollText text = new ScrollText();
+        text.add("first");
+        text.add("aaaa bbbb cccc dddd eeee ffff gggg");
+        text.add("last");
+        assertEquals("gggg\nlast\n", draw(text, 5));
+        text.handleKey(new KeyEvent.SpecialKey(SpecialKeyType.UP, Modifiers.NONE));
+        text.handleKey(new KeyEvent.SpecialKey(SpecialKeyType.UP, Modifiers.NONE));
+        assertEquals("eeee\nffff\n", draw(text, 5));
+        text.add("new");
+        assertEquals("eeee\nffff\n", draw(text, 5));
+        assertEquals("aaaa bbbb cccc dddd eeee ffff gggg\nlast\n", draw(text, 40));
     }
 
     private static String draw(ScrollText text, int columns) {

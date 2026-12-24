@@ -1,6 +1,9 @@
+public record NewLine(String text) implements Msg {
+}
+
 private final ScrollText text = new ScrollText();
 
-public ShowHelp(String content) {
+public ShowLog(String content) {
     content.lines().forEach(text::add);
 }
 

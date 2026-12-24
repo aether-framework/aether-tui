@@ -14,17 +14,16 @@ import de.splatgames.aether.tui.view.Region;
 
 import java.io.IOException;
 
-/** Shows a text that can be longer than the window. */
-public final class ShowHelp implements Program {
+/** Shows a log and follows its end. */
+public final class ShowLog implements Program {
 
-    /** A line for the text, sent from any thread with {@code loop.post}. */
+    // @start region="show-long-text-program"
     public record NewLine(String text) implements Msg {
     }
 
-    // @start region="show-long-text-program"
     private final ScrollText text = new ScrollText();
 
-    public ShowHelp(String content) {
+    public ShowLog(String content) {
         content.lines().forEach(text::add);
     }
 
@@ -51,13 +50,13 @@ public final class ShowHelp implements Program {
     // @end
 
     public static void main(String[] args) throws IOException {
-        String help = """
-                Space marks a task as done, and Delete removes it from the list.
-                Type a title and press Enter to add a task.
+        String log = """
+                10:02 Loaded 3 tasks from tasks.txt
+                10:05 Added: Water the plants on the balcony
                 """.repeat(20);
         try (Terminal terminal = Terminal.open();
                 EventLoop loop = EventLoop.builder(terminal).build()) {
-            loop.run(new ShowHelp(help));
+            loop.run(new ShowLog(log));
         }
     }
 }

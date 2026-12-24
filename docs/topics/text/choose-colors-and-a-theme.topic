@@ -8,7 +8,10 @@
     <p>Pass a <code>Theme</code> to the event loop. The library does not adapt colors to the terminal, it only reports how many colors there
         are. Your program chooses by that report:</p>
     <code-block lang="java" src="regions/choose-colors-and-a-theme-by-depth.java"/>
-    <p>Call the method when you build the event loop. <code>light</code> is a choice of your user, for example an option <code>--light</code>:</p>
+    <p>The numbers are entries of the table of 256 colors, in the order background, foreground, accent, error, success. The themes for 16 colors and for
+        no color use <code>Color.DEFAULT</code>, the colors of the terminal itself. They fit a light and a dark one, so <code>light</code> is not needed there.</p>
+    <p>Call the method when you build the event loop. <code>light</code> is a choice of your user. In the smallest case, <code>main</code> passes
+        <code>List.of(args).contains("--light")</code>:</p>
     <code-block lang="java" src="regions/choose-colors-and-a-theme-run.java"/>
     <p>Without <code>theme</code>, a program uses <code>Theme.dark()</code>, also in a light terminal. The library cannot see which background the
         terminal has, so offer the choice.</p>
@@ -27,8 +30,8 @@
             ignores them.</p>
     </chapter>
     <chapter title="Use the colors of the theme" id="use-the-theme">
-        <p>Take every style from the theme, so that one change reaches the whole screen. <code>baseStyle()</code> is the foreground on the
-            background. The other colors are for the selection, for errors, and for success:</p>
+        <p>Take every style from the theme, so that one change reaches the whole screen. <code>baseStyle()</code> is for ordinary text: the
+            foreground color of the theme on its background color. The other colors are for the selection, for errors, and for success:</p>
         <code-block lang="java" src="regions/choose-colors-and-a-theme-render.java"/>
         <p>A <code>Style</code> does not change. Each <code>with</code> method returns a new one, so keep the result. Besides colors, it can be bold,
             dim, italic, underlined, reversed, or struck through.</p>
@@ -50,12 +53,15 @@
     </chapter>
     <chapter title="Change the theme while the program runs" id="change-the-theme">
         <p>The theme of the event loop is fixed. Keep a <code>Theme</code> in a field of your program instead, and change the field when a key is
-            pressed. Your own drawing uses it, and every widget takes it as an argument of its <code>render</code> method.</p>
+            pressed. In <code>render</code>, replace <code>AetherContext.current().theme()</code> with this field, and pass it to the <code>render</code> method of
+            every widget.</p>
     </chapter>
     <chapter title="Check the colors" id="check">
-        <p>Set <code>NO_COLOR</code> to <code>1</code> in the shell and start your program. It must appear in the colors of the terminal, and every state must still
-            be readable. Then set <code>COLORTERM</code> to an empty value and <code>TERM</code> to <code>xterm-256color</code> to see the version with 256
-            colors.</p>
+        <p>Start the program with and without <code>--light</code>, once in a light and once in a dark terminal. Every text must be readable in all four
+            cases.</p>
+        <p>Set <code>NO_COLOR</code> to <code>1</code> in the shell and start it again. It must appear in the colors of the terminal, and every state must still
+            be readable. Then remove the variable, for example with <code>unset NO_COLOR</code>. Set <code>COLORTERM</code> to an empty value and
+            <code>TERM</code> to <code>xterm-256color</code>, and you see the version with 256 colors.</p>
     </chapter>
     <seealso>
         <category ref="tasks">

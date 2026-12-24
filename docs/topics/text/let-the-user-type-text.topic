@@ -18,13 +18,15 @@
     <list>
         <li><p>Both return an <tooltip term="effect">effect</tooltip>. Return <code>Cmd.none()</code> if there is nothing to do, and not <code>null</code>.</p></li>
         <li><p>The field keeps its text after Enter. <code>setText("")</code> clears it, and calls no listener.</p></li>
-        <li><p>They run on the thread of the event loop. Save the task with <a href="load-data-in-the-background.topic">work in the
-            background</a>, or the screen stands still.</p></li>
+        <li><p>They run on the thread of the event loop. While one runs, no key is handled and nothing is drawn, so save the task with
+            <a href="load-data-in-the-background.topic">work in the background</a>.</p></li>
     </list>
     <chapter title="Pass keys to the field and draw it" id="keys-and-drawing">
-        <p>A field receives keys only through the view that contains it. Add it to a <code>FocusRing</code>, and give the ring every input that the
-            view does not use itself. <code>CTRL_C</code> is the key press for Ctrl+C:</p>
+        <p>The class is a <code>View</code>: one layer of the screen that draws itself and handles its own keys. A field receives keys only through its view. Add
+            it to a <code>FocusRing</code>, which passes the keys to the field that has the focus. Give the ring every input that the view does not use itself:</p>
         <code-block lang="java" src="regions/let-the-user-type-text-view.java"/>
+        <p>Start it with <code>views.push(new AddTask())</code> and <code>loop.run(views)</code>, where <code>views</code> is a <code>ViewStack</code>.
+            <a href="views-and-the-stack.topic">Views and who receives input</a> shows the complete <code>main</code>.</p>
         <p>The label is ordinary text. <code>putString</code> returns the column after it, and the field gets the rest of the row:</p>
         <code-block lang="java" src="regions/let-the-user-type-text-render.java"/>
         <p>The hint in the empty field is the placeholder. It is not part of <code>text()</code>. With a second field, Tab moves between them,
@@ -40,8 +42,8 @@
         <p>One press of Backspace deletes one visible character, also an emoji that consists of several code points.</p>
     </chapter>
     <chapter title="Pasted text" id="paste">
-        <p>A paste is inserted at the cursor as one change, so <code>onChange</code> runs once. Each line break and each tab becomes a space, and
-            other control characters are removed. <code>onSubmit</code> is not called for a paste.</p>
+        <p>Pasted text arrives as one <code>PasteEvent</code> and is not decoded as key presses. The field inserts it at the cursor as one change, so
+            <code>onChange</code> runs once. Each line break and each tab becomes a space, and other control characters are removed.</p>
         <p>What the field holds is still text from outside. <a href="show-text-you-do-not-trust.topic">Check it before you store it or pass it on</a>.</p>
     </chapter>
     <chapter title="What a text field cannot do" id="limits">
@@ -50,8 +52,8 @@
             <def title="Passwords" id="passwords"><p>There is no hidden input. Read the secret from a file or an environment variable.</p></def>
             <def title="Several lines" id="several-lines"><p>Offer one field for each line, or write a
                 <a href="write-your-own-widget.topic">widget of your own</a>.</p></def>
-            <def title="Earlier inputs" id="earlier-inputs"><p>There is no history. The field ignores the up and down arrows, so your view can
-                use them to call <code>setText</code>.</p></def>
+            <def title="Earlier inputs" id="earlier-inputs"><p>There is no history, and the field ignores the up and down arrows. Keep the earlier
+                texts in a list, and call <code>setText</code> for these keys in <code>handle</code>, before <code>focus.dispatch</code>.</p></def>
         </deflist>
     </chapter>
     <chapter title="Check the field" id="check">

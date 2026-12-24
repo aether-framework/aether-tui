@@ -53,17 +53,23 @@ public final class ScrollText {
         following = top == last;
     }
 
-    /** Splits all lines again and keeps the line at the top in its place. */
+    /** Splits all lines again and keeps the row at the top in its place. */
     private void wrap() {
         long line = top < rows.size() ? rows.get(top).line() : firstLine;
+        int inside = 0;
+        while (inside < top && top < rows.size()
+                && rows.get(top - inside - 1).line() == line) {
+            inside++;
+        }
         List<Row> wrapped = new ArrayList<>();
         int start = 0;
         for (int index = 0; index < lines.size(); index++) {
             long number = firstLine + index;
+            List<String> parts = Wrap.lines(lines.get(index), width);
             if (number == line) {
-                start = wrapped.size();
+                start = wrapped.size() + Math.min(inside, parts.size() - 1);
             }
-            for (String part : Wrap.lines(lines.get(index), width)) {
+            for (String part : parts) {
                 wrapped.add(new Row(number, part));
             }
         }

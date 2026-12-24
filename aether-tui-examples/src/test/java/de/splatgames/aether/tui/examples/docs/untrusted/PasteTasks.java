@@ -36,6 +36,11 @@ public final class PasteTasks implements Program {
                 status = pasted.size() + " added";
                 pasted = List.of();
             }
+            case Msg.Input(KeyEvent.SpecialKey(SpecialKeyType key, _))
+                    when key == SpecialKeyType.ESCAPE && !pasted.isEmpty() -> {
+                status = "Nothing added";
+                pasted = List.of();
+            }
             case Msg.Input(KeyEvent.CharKey(int key, Modifiers modifiers))
                     when key == 'c' && modifiers.control() -> {
                 return Cmd.quit();
@@ -48,13 +53,13 @@ public final class PasteTasks implements Program {
     private void check(String text) {
         List<String> lines = text.lines()
                 .filter(line -> !line.isBlank())
-                .limit(21)
+                .limit(21)   // one more than allowed, to notice too many
                 .map(line -> PlainText.clean(line.strip(), 60))
                 .toList();
         boolean tooMany = lines.size() > 20;
         pasted = tooMany ? List.of() : lines;
         status = tooMany ? "At most 20 tasks at once"
-                : "Enter: add these " + lines.size();
+                : "Enter: add these " + lines.size() + ", Escape: discard";
     }
     // @end
 

@@ -1,3 +1,6 @@
+private static final KeyEvent CTRL_C =
+        new KeyEvent.CharKey('c', Modifiers.CONTROL);
+
 @Override
 public Cmd onEnter(ViewContext context) {
     this.context = context;

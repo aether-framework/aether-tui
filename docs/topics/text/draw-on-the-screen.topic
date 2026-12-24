@@ -8,9 +8,11 @@
     <p>Draw in the <code>render</code> method, into a grid of cells as large as the window. Columns and rows count from 0 at the top left.
         This method draws a title in two colors, a box with tasks, and a line at the bottom:</p>
     <code-block lang="java" src="regions/draw-on-the-screen-render.java"/>
-    <p><code>tasks</code> is a list of titles in the program. In a window with 30 columns and 7 rows, you see this:</p>
+    <p>The class is a <code>Program</code>, and <code>tasks</code> is its list of titles. The second title is longer than the box, so its end is cut off. In a window with 30
+        columns and 7 rows, you see this:</p>
     <code-block lang="plain text" src="samples/drawing/box.txt"/>
-    <p>Two calls do most of the work here:</p>
+    <p>A <code>Style</code> holds the colors and marks such as bold, and a <code>Theme</code> the colors of the whole program. A <code>Cell</code> is one
+        character with its style. Two calls to notice:</p>
     <list>
         <li><p><code>fill</code> comes first and gives every cell the background of the theme. Cells that you do not draw keep the color of the terminal,
             and the screen gets patches in two colors.</p></li>
@@ -19,7 +21,7 @@
     <p>The buffer is empty at the start of every <code>render</code>. Draw everything each time, also what did not change. The event loop
         compares the result with the last screen and writes only the difference. More about styles is in
         <a href="choose-colors-and-a-theme.topic">Choose colors and a theme</a>.</p>
-    <chapter title="Draw a box" id="draw-a-box">
+    <chapter title="Draw a box or a line" id="draw-a-box">
         <p>Aether TUI has no borders. They are characters like any other, and this class draws them:</p>
         <code-block lang="java" src="regions/draw-on-the-screen-box.java"/>
         <p>A horizontal line is a string of <code>─</code>, and a vertical one is a <code>fill</code> with the width 1. The text inside has a
@@ -35,6 +37,7 @@
             <li><p><code>get</code>, <code>set</code>, and <code>setCursor</code> throw an exception for a position outside the window.</p></li>
             <li><p><code>fill</code> and <code>new ScreenBuffer</code> refuse a negative size. Limit a calculated size with
                 <code>Math.max(0, size)</code>.</p></li>
+            <li><p><code>fill</code> takes only characters that are one column wide, and <code>set</code> refuses a wide one in the last column.</p></li>
         </list>
         <p>An exception in <code>render</code> ends the program. How to divide the window, and what to show if it is too small, is in
             <a href="lay-out-a-screen.topic">Lay out a screen that can be resized</a>.</p>

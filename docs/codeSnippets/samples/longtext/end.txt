@@ -1,4 +1,4 @@
-done.
-Type a title and press
-Enter to add a task.
-Delete removes a task.
+from tasks.txt
+10:05 Added: Water the
+plants
+10:07 Saved tasks.txt

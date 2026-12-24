@@ -42,7 +42,8 @@ public final class DrawTasks implements Program {
         screen.fill(0, 0, width, height, new Cell(" ", style));
 
         int next = screen.putString(0, 0, "Tasks ", style.withBold(true));
-        screen.putString(next, 0, "2 open", style.withForeground(theme.accent()));
+        screen.putString(next, 0, tasks.size() + " open",
+                style.withForeground(theme.accent()));
 
         Box.draw(screen, 0, 1, 20, tasks.size() + 2, style);
         ScreenBuffer inside = new ScreenBuffer(18, tasks.size());

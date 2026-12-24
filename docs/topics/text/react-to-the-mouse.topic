@@ -5,12 +5,12 @@
        id="react-to-the-mouse" title="React to clicks and the wheel">
     <link-summary id="summary">Turn the mouse on, let a list react to clicks and the wheel, and highlight a text under the pointer that can be clicked.</link-summary>
     <web-summary rel="summary"/>
-    <p>Mouse events are off until a view asks for them with <code>mouseMode</code>. This view passes them to a button first, and then to a
-        list:</p>
-    <code-block lang="java" src="regions/react-to-the-mouse-view.java"/>
-    <p><code>list</code> is a <code>ListWidget</code>, <code>focus</code> the <code>FocusRing</code>, and <code>hover</code> a <code>HoverTracker</code>. A
-        click selects a row, and the wheel moves the selection. A click does not move the focus by itself, so the sample does it when the list has
-        used the click.</p>
+    <p>Mouse events are off until a view asks for them with <code>mouseMode</code>. Pass them to the list: a click selects a row, and the wheel moves the
+        selection. These methods belong to a <code>View</code>:</p>
+    <code-block lang="java" src="regions/react-to-the-mouse-list.java"/>
+    <p><code>list</code> is a <code>ListWidget</code>. <code>handleKey</code> handles the keys of the view, as in
+        <a href="bind-keys-to-actions.topic">Bind keys to actions</a>. Start the view on a <code>ViewStack</code>, see
+        <a href="views-and-the-stack.topic">Views and who receives input</a>.</p>
     <p>The method <code>mouseMode</code> decides which events arrive:</p>
     <table>
         <tr><td>Mode</td><td>You receive</td></tr>
@@ -20,25 +20,29 @@
         <tr><td><code>ALL_MOTION</code></td><td>also movement without a button</td></tr>
     </table>
     <p>Use <code>BUTTONS</code> if nothing on your screen changes under the pointer. <code>ALL_MOTION</code> sends an event for each cell that the pointer
-        crosses. A program without views returns <code>Cmd.mouseMode</code> from <code>init</code> instead. In a view, leave that to
-        the <tooltip term="view stack">view stack</tooltip>, which follows the open views.</p>
+        crosses. A program without views returns <code>Cmd.mouseMode</code> from <code>init</code> instead, and receives the events in
+        <code>update</code>. In a view, leave that to the <tooltip term="view stack">view stack</tooltip>, which follows the open views.</p>
     <chapter title="Make a text clickable" id="clickable-text">
         <p>Aether TUI has no button. This one is a text that remembers where it was drawn. It is highlighted under the pointer and runs an action when
             it is clicked:</p>
         <code-block lang="java" src="regions/react-to-the-mouse-button.java" collapsible="true" collapsed-title="Button.java" default-state="expanded"/>
-        <p>Register it once, in the constructor of the view, with <code>hover.register(delete)</code>. The tracker compares each event with the
-            areas of the registered objects. Two details matter here:</p>
+        <p>Create it as a field, <code>new Button("[ Delete ]", this::deleteSelected)</code>, and register it once in the constructor of the view with
+            <code>hover.register(delete)</code>. <code>hover</code> is a <code>HoverTracker</code>, which compares each event with the areas of the registered
+            objects. <code>deleteSelected</code> is your method and returns an effect, or <code>Cmd.none()</code>.</p>
+        <p>Call <code>delete.render</code> in the <code>render</code> method of the view: the button is clickable where it was drawn last. In
+            <code>handle</code>, pass each mouse event to <code>handleMouse</code>:</p>
+        <code-block lang="java" src="regions/react-to-the-mouse-button-view.java"/>
+        <p>The button comes first, then the list. A click does not move the focus by itself, so the sample does it when the list has used the click. Three
+            details matter here:</p>
         <list>
+            <li><p>A <code>HoverTracker</code> needs <code>ALL_MOTION</code>: without movement, it takes the first click after the pointer has left a button.</p></li>
             <li><p><code>onClick</code> runs for every button of the mouse, so the sample checks for the left one.</p></li>
-            <li><p>If another view opens on top, no more events arrive, and the text would stay highlighted. End that in
-                <code>onSuspend</code>.</p></li>
+            <li><p>If a dialog opens on top, no more events arrive, and the text would stay highlighted. <code>onSuspend</code> ends that.</p></li>
         </list>
-        <p>This is the method for the view:</p>
-        <code-block lang="java" src="regions/react-to-the-mouse-suspend.java"/>
     </chapter>
     <chapter title="Keep a key for every click" id="keys-too">
-        <p>Some terminals have no mouse, and some people do not use it. In the sample, the Delete key does the same as the button. Show such keys on
-            the screen, as in <a href="bind-keys-to-actions.topic">Bind keys to actions</a>.</p>
+        <p>Some terminals have no mouse, and some people do not use it. Let the Delete key do the same as the button, and show such keys on
+            the screen.</p>
         <p>The mouse also costs your user something. While it is on, dragging no longer selects text in the terminal. In many terminals,
             holding Shift brings that back. If people copy text from your program, leave the mode at <code>OFF</code> or let them switch it off.</p>
     </chapter>
@@ -46,11 +50,11 @@
         <p>Columns and rows count from 0 at the top left of the window, not of your list. A position can lie outside what you drew, for example right after the
             window became smaller. Compare it with the area, as <code>Region.contains</code> does, before you use it as an index.</p>
         <p>The list and the table remember their area from the last <code>render</code>, and ignore events outside it. After
-            <code>setItems</code>, they ignore the mouse until they are drawn again. That way, a click cannot hit a row that nobody has seen yet.</p>
+            <code>setItems</code> or <code>setRows</code>, they ignore the mouse until they are drawn again. That way, a click cannot hit a row that nobody has seen yet.</p>
     </chapter>
     <chapter title="Check the mouse" id="check">
-        <p>Click the second row, and then the button:</p>
-        <compare type="top-bottom" first-title="At the start" second-title="After both clicks">
+        <p>The empty row at the top is a text field. Click "Call Ada", and then the button. The task is gone:</p>
+        <compare type="top-bottom" first-title="Before the clicks" second-title="After both clicks">
             <code-block lang="plain text" src="samples/mouse/start.txt"/>
             <code-block lang="plain text" src="samples/mouse/deleted.txt"/>
         </compare>

@@ -3,15 +3,6 @@ public MouseMode mouseMode() {
     return MouseMode.ALL_MOTION;
 }
 
-@Override
-public DispatchResult handle(Msg msg) {
-    return switch (msg) {
-        case Msg.Input(MouseEvent mouse) -> handleMouse(mouse);
-        case Msg.Input(InputEvent event) -> handleKey(event);
-        default -> DispatchResult.ignored();
-    };
-}
-
 private DispatchResult handleMouse(MouseEvent mouse) {
     if (hover.handle(mouse) instanceof DispatchResult.Consumed onButton) {
         return onButton;
@@ -23,4 +14,9 @@ private DispatchResult handleMouse(MouseEvent mouse) {
                 Cmd.batch(effect, focus.focus(list)));
     }
     return onList;
+}
+
+@Override
+public Cmd onSuspend() {
+    return hover.clear();
 }

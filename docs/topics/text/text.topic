@@ -5,7 +5,7 @@
        id="text" title="Text, input, and rendering">
     <section-starting-page>
         <title>Text, input, and rendering</title>
-        <description>Read keys, text, and clicks, and draw what your program has to say in any terminal.</description>
+        <description>Read keys, text, and clicks, and draw text in columns and colors.</description>
         <spotlight>
             <a href="let-the-user-type-text.topic" type="start" summary="A field with a hint, a check, and a message.">Let the user type a line of text</a>
             <a href="which-keys-arrive.topic" type="learn" summary="Why some keys look the same to your program.">Find out why a key does not arrive</a>
@@ -23,6 +23,7 @@
                     <a href="show-text-you-do-not-trust.topic" summary="File names, messages, and pasted text."/>
                 </group>
                 <group><title>Other input</title>
+                    <a href="keys-and-events.topic" summary="The event for every key, click, and paste."/>
                     <a href="react-to-the-mouse.topic" summary="Clicks, the wheel, and a highlight under the pointer."/>
                     <a href="read-single-keys.topic" summary="One key or a yes or no, without a whole program."/>
                 </group>

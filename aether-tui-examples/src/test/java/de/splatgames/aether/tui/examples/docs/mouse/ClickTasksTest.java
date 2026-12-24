@@ -9,6 +9,9 @@ import de.splatgames.aether.tui.input.MouseEvent.Action;
 import de.splatgames.aether.tui.input.Modifiers;
 import de.splatgames.aether.tui.input.ResizeEvent;
 import de.splatgames.aether.tui.render.ScreenBuffer;
+import de.splatgames.aether.tui.render.Theme;
+import de.splatgames.aether.tui.view.DispatchResult;
+import de.splatgames.aether.tui.view.HoverTracker;
 import de.splatgames.aether.tui.view.ViewStack;
 import org.junit.jupiter.api.Test;
 
@@ -16,6 +19,7 @@ import java.io.IOException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 final class ClickTasksTest {
@@ -35,6 +39,36 @@ final class ClickTasksTest {
             run.type("\u0003");
             run.awaitEnd();
         }
+    }
+
+    @Test
+    void theListReactsToClicksAndTheWheel() {
+        views.push(new ClickList());
+        try (ProgramRun run = ProgramRun.start(views, 28, 5)) {
+            run.await("Selected: Buy milk");
+            run.type("\u001b[<0;3;2M\u001b[<0;3;2m");
+            run.await("Selected: Call Ada");
+            run.type("\u001b[<65;3;2M");
+            run.await("Selected: Water the plants");
+            run.type("\u001b[<64;3;2M");
+            run.await("Selected: Call Ada");
+            run.type("\u0003");
+            run.awaitEnd();
+        }
+    }
+
+    /** Without movement, the first click after the button only ends the highlight. */
+    @Test
+    void withoutMovementTheTrackerTakesTheNextClick() {
+        HoverTracker hover = new HoverTracker();
+        Button button = new Button("[ Delete ]", Cmd::none);
+        hover.register(button);
+        Screens.draw(24, 1, screen -> button.render(screen, 0, 0, Theme.dark()));
+        MouseEvent onButton = new MouseEvent(Action.PRESS, MouseEvent.Button.LEFT, 1, 0, Modifiers.NONE);
+        MouseEvent elsewhere = new MouseEvent(Action.PRESS, MouseEvent.Button.LEFT, 1, 3, Modifiers.NONE);
+        assertInstanceOf(DispatchResult.Consumed.class, hover.handle(onButton));
+        assertInstanceOf(DispatchResult.Consumed.class, hover.handle(elsewhere));
+        assertEquals(DispatchResult.ignored(), hover.handle(elsewhere));
     }
 
     @Test

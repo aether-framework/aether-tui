@@ -15,10 +15,16 @@ public final class PlainText {
             boolean printable = type != Character.CONTROL
                     && type != Character.SURROGATE
                     && type != Character.LINE_SEPARATOR
-                    && type != Character.PARAGRAPH_SEPARATOR;
+                    && type != Character.PARAGRAPH_SEPARATOR
+                    && !changesDirection(character);
             line.appendCodePoint(printable ? character : 0xFFFD);
         });
         return line.toString();
+    }
+
+    private static boolean changesDirection(int character) {
+        return (character >= 0x202A && character <= 0x202E)
+                || (character >= 0x2066 && character <= 0x2069);
     }
 }
 // @end

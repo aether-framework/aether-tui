@@ -64,19 +64,10 @@ public final class ClickTasks implements View {
         return Cmd.none();
     }
 
-    // @start region="react-to-the-mouse-view"
+    // @start region="react-to-the-mouse-button-view"
     @Override
     public MouseMode mouseMode() {
         return MouseMode.ALL_MOTION;
-    }
-
-    @Override
-    public DispatchResult handle(Msg msg) {
-        return switch (msg) {
-            case Msg.Input(MouseEvent mouse) -> handleMouse(mouse);
-            case Msg.Input(InputEvent event) -> handleKey(event);
-            default -> DispatchResult.ignored();
-        };
     }
 
     private DispatchResult handleMouse(MouseEvent mouse) {
@@ -91,7 +82,21 @@ public final class ClickTasks implements View {
         }
         return onList;
     }
+
+    @Override
+    public Cmd onSuspend() {
+        return hover.clear();
+    }
     // @end
+
+    @Override
+    public DispatchResult handle(Msg msg) {
+        return switch (msg) {
+            case Msg.Input(MouseEvent mouse) -> handleMouse(mouse);
+            case Msg.Input(InputEvent event) -> handleKey(event);
+            default -> DispatchResult.ignored();
+        };
+    }
 
     private DispatchResult handleKey(InputEvent event) {
         if (event.equals(CTRL_C)) {
@@ -103,13 +108,6 @@ public final class ClickTasks implements View {
         }
         return focus.dispatch(event);
     }
-
-    // @start region="react-to-the-mouse-suspend"
-    @Override
-    public Cmd onSuspend() {
-        return hover.clear();
-    }
-    // @end
 
     @Override
     public void render(ScreenBuffer screen) {
