@@ -1,0 +1,7 @@
+Tasks
+⠋ Loading
+
+
+
++ New task
+Space: done  d: delete  Tab: new task  q: quit

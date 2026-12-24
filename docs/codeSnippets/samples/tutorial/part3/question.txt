@@ -1,0 +1,8 @@
+Tasks
+[ ] Buy milk
+[ ] Call Ada
+[ ] Water th  Delete "Call Ada"?
+              y: delete  n: keep
+
++ New task
+Space: done  d: delete  Tab: new task  q: quit

@@ -1,0 +1,8 @@
+Tasks
+[ ] Buy milk
+[ ] Call Ada
+[ ] Water the plants
+[ ] Buy quinoa
+
++ New task
+Enter: add  Tab: list  Ctrl+C: quit

@@ -1,0 +1,8 @@
+Tasks
+[ ] Buy milk
+[ ] Water the plants
+
+
+
++ New task
+Space: done  d: delete  Tab: new task  q: quit
