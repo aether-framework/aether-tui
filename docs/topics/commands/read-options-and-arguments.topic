@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="read-options-and-arguments" title="Read options and arguments">
+    <link-summary id="summary">Declare flags, options with a value, and arguments of a command, read them as numbers, dates, or lists, and refuse wrong values.</link-summary>
+    <web-summary rel="summary"/>
+    <p>Declare each option and argument once as a constant, and read its value with the same constant. A converter such as
+        <code>Integer::parseInt</code> turns the text into your type, so the handler never sees a wrong value.</p>
+    <p>These are the options and the argument of a command <code>plan</code>:</p>
+    <code-block lang="java" src="regions/read-options-and-arguments-declare.java"/>
+    <p>Add them to the command. The order of the options is the order in the help:</p>
+    <code-block lang="java" src="regions/read-options-and-arguments-command.java"/>
+    <p>The handler reads the values from <code>context.args()</code>:</p>
+    <code-block lang="java" src="regions/read-options-and-arguments-read.java"/>
+    <chapter title="Choose the kind" id="kinds">
+        <p>Each kind has its own way to read it and its own result if nothing was typed:</p>
+        <table>
+            <tr><td>Declared with</td><td>Typed as</td><td>Read as</td><td>If absent</td></tr>
+            <tr><td><code>OptionSpec.flag</code></td><td><code>--first</code></td><td><code>boolean</code></td><td><code>false</code></td></tr>
+            <tr><td><code>OptionSpec.value</code></td><td><code>--minutes 5</code></td><td><code>Optional</code></td><td>the default or empty</td></tr>
+            <tr><td><code>OptionSpec.repeatable</code></td><td><code>--tag home --tag shop</code></td><td><code>List</code></td><td>an empty list</td></tr>
+            <tr><td><code>PositionalSpec.single</code></td><td><code>7</code></td><td><code>Optional</code></td><td>an error, because it is required</td></tr>
+            <tr><td><code>PositionalSpec.rest</code></td><td><code>Buy milk</code></td><td><code>List</code></td><td>an empty list</td></tr>
+        </table>
+        <p>A single argument is required, and all others are optional. Change that with <code>withRequired</code>, or give a value or a single
+            argument a default with <code>withDefault</code>. A repeatable option has neither. If it must be there, check the list in the
+            handler.</p>
+        <p>For a list of files, declare <code>PositionalSpec.rest("file", Path::of)</code>. The converter then runs for every word.</p>
+    </chapter>
+    <chapter title="Check the values" id="check">
+        <p>The sample <code>plan</code> puts what it read into one line. Try a command with every kind of option:</p>
+        <code-block lang="shell">plan --first -m 5 --due=2026-12-31 --tag home --tag shop Buy milk</code-block>
+        <p>The handler gets these values:</p>
+        <code-block lang="plain text">Buy milk, 5 minutes, 2026-12-31, first, tags [home, shop]</code-block>
+        <p>Options can also stand behind the title: <code>plan Buy milk -m 5</code> means the same as <code>plan -m 5 Buy milk</code>.</p>
+    </chapter>
+    <chapter title="Refuse a value with your own sentence" id="converters">
+        <p>A converter refuses a text with an <code>IllegalArgumentException</code>. Its message appears behind the name of the option.
+            <code>Integer::parseInt</code> gives <code>For input string: "soon"</code>, which helps programmers more than others. This converter
+            for a date says what it expects:</p>
+        <code-block lang="java" src="regions/read-options-and-arguments-date.java"/>
+        <p>The person who types <code>plan --due tomorrow milk</code> reads this:</p>
+        <code-block lang="plain text">invalid value 'tomorrow' for option '--due': expected a date such as 2026-12-31</code-block>
+        <p>Do the same for the constants of an enum. The message of <code>valueOf</code> contains the full class name, and only the exact
+            spelling of the constant is accepted.</p>
+        <p>A converter must not return <code>null</code>. It is the place for checks on one value. Checks that need other data, such as
+            whether task 7 exists, belong into the handler.</p>
+    </chapter>
+    <chapter title="Values that start with a dash" id="dashes">
+        <p>An option takes the next word as its value, whatever it is. <code>-m -5</code> is therefore minus five, but
+            <code>--tag --first milk</code> gives the tag <code>--first</code> and sets no flag.</p>
+        <p>An argument that starts with a dash looks like an option: <code>plan -5 degrees</code> is refused with
+            <code>unknown option '-5' for 'plan'</code>. Two dashes end the options, so <code>plan -- -5 degrees</code> works. All
+            forms are listed in <a href="command-line-syntax.topic"/>.</p>
+    </chapter>
+    <chapter title="Keep the constants" id="constants">
+        <p>Two declarations with the same text can be different: a lambda that is written twice makes two objects. Reading with something the
+            command does not declare throws an <code>IllegalArgumentException</code>:</p>
+        <code-block lang="plain text">option '--all' is not declared by 'list'</code-block>
+        <p>That is a mistake in the program and not in the command line. One constant for each option prevents it. If an option needs data
+            of your program, for example for completion, keep it in a final field.</p>
+    </chapter>
+    <seealso>
+        <category ref="reference">
+            <a href="command-errors.topic"/>
+        </category>
+        <category ref="api">
+            <a href="%api%/de/splatgames/aether/tui/command/OptionSpec.html">OptionSpec</a>
+            <a href="%api%/de/splatgames/aether/tui/command/PositionalSpec.html">PositionalSpec</a>
+        </category>
+    </seealso>
+</topic>

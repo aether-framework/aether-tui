@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="command-line-syntax" title="Command line syntax">
+    <link-summary id="summary">See which forms of options, arguments, quotes, and names a command line can contain, and which common forms are refused.</link-summary>
+    <web-summary rel="summary"/>
+    <p>What a command line can contain, and how it is read. Splitting at spaces and quotes applies to lines typed into the program. In a shell,
+        the shell does that before your program starts.</p>
+    <chapter title="Options" id="options">
+        <p>Examples for a command <code>add</code> with the flag <code>-a</code> and an option <code>--title</code> that also has the name
+            <code>-t</code>:</p>
+        <table>
+            <tr><td>Typed</td><td>Result</td></tr>
+            <tr><td><code>--title Milk</code></td><td>title <code>Milk</code></td></tr>
+            <tr><td><code>--title=Milk</code></td><td>title <code>Milk</code></td></tr>
+            <tr><td><code>-t Milk</code></td><td>title <code>Milk</code></td></tr>
+            <tr><td><code>--title=</code></td><td>title is an empty text</td></tr>
+            <tr><td><code>--title=a=b</code></td><td>title <code>a=b</code></td></tr>
+            <tr><td><code>--title --a=b</code></td><td>title <code>--a=b</code>, because the next word is always the value</td></tr>
+            <tr><td><code>-t=Milk</code></td><td>error, <code>=</code> works only after a long name</td></tr>
+            <tr><td><code>-tMilk</code></td><td>error</td></tr>
+            <tr><td><code>-ab</code> or <code>-vv</code></td><td>error, short options are not joined</td></tr>
+            <tr><td><code>--tit Milk</code></td><td>error, long names are not shortened</td></tr>
+            <tr><td><code>--no-a</code></td><td>error, unless you declare a flag with this name</td></tr>
+        </table>
+        <p>Every error names what was typed: <code>unknown option '-tMilk' for 'add'</code>. An option with one value and a flag can stand once in a
+            line, a repeatable option any number of times.</p>
+    </chapter>
+    <chapter title="Arguments" id="arguments">
+        <p>Everything that does not start with a dash is an argument or the name of a command:</p>
+        <table>
+            <tr><td>Typed</td><td>Result</td></tr>
+            <tr><td><code>add x -a y</code></td><td>arguments <code>x</code> and <code>y</code>, and the flag</td></tr>
+            <tr><td><code>add -- -a</code></td><td>argument <code>-a</code></td></tr>
+            <tr><td><code>add -</code></td><td>argument <code>-</code></td></tr>
+            <tr><td><code>add "-a"</code></td><td>the flag, quotes do not protect a dash</td></tr>
+            <tr><td><code>add -5</code></td><td>error, use <code>add -- -5</code></td></tr>
+            <tr><td><code>Add x</code></td><td>error, upper and lower case differ</td></tr>
+        </table>
+        <p>Options can stand before, between, and after the arguments. Options of a group stand before the name of its subcommand. After
+            <code>--</code>, every word is an argument, so a subcommand must stand before it.</p>
+    </chapter>
+    <chapter title="Quotes and spaces in a typed line" id="quotes">
+        <p>These rules apply to <code>execute(String, ViewStack)</code>, <code>parse(String)</code>, and completion:</p>
+        <table>
+            <tr><td>Typed</td><td>Read as</td></tr>
+            <tr><td><code>'Buy milk'</code></td><td>one word, everything between the quotes is literal</td></tr>
+            <tr><td><code>"Buy milk"</code></td><td>one word</td></tr>
+            <tr><td><code>Buy\ milk</code></td><td>one word, the backslash keeps the space</td></tr>
+            <tr><td><code>Buy" "milk</code></td><td>one word, quotes can start in the middle</td></tr>
+            <tr><td><code>"say \"hi\""</code></td><td><code>say "hi"</code></td></tr>
+            <tr><td><code>"a\b"</code></td><td><code>a\b</code>, a backslash in quotes escapes only <code>"</code> and <code>\</code></td></tr>
+            <tr><td><code>a\b</code></td><td><code>ab</code></td></tr>
+            <tr><td><code>''</code></td><td>an empty word</td></tr>
+            <tr><td><code>don't</code></td><td>error <code>unterminated quote</code></td></tr>
+            <tr><td><code>a\</code></td><td>error <code>unfinished escape at end of line</code></td></tr>
+        </table>
+        <p><code>$HOME</code>, <code>~</code>, <code>*</code>, <code>|</code>, <code>;</code>, and <code>#</code> are plain text. Typographic
+            quotes are ordinary characters. A prefix such as <code>/</code> is part of the first word, so
+            <a href="run-typed-commands.topic" anchor="submit">remove it</a> before you pass the line.</p>
+    </chapter>
+    <chapter title="Valid names" id="names">
+        <p>A declaration with any other name throws an <code>IllegalArgumentException</code>:</p>
+        <table>
+            <tr><td>Name of</td><td>Allowed</td><td>Example</td></tr>
+            <tr><td>a command or alias</td><td>any characters except spaces, control characters, quotes, backslash, and <code>=</code>; no dash at the start</td><td><code>add</code></td></tr>
+            <tr><td>a short option</td><td>one dash and one letter or digit of ASCII</td><td><code>-t</code></td></tr>
+            <tr><td>a long option</td><td>two dashes, a letter or digit, then letters, digits, <code>-</code>, <code>_</code>, <code>.</code></td><td><code>--dry-run</code></td></tr>
+            <tr><td>an argument or a value in the help</td><td>any characters except spaces, control characters, and <code>&lt; &gt; [ ]</code></td><td><code>title</code></td></tr>
+        </table>
+    </chapter>
+    <seealso>
+        <category ref="tasks">
+            <a href="read-options-and-arguments.topic"/>
+        </category>
+        <category ref="reference">
+            <a href="command-errors.topic"/>
+        </category>
+    </seealso>
+</topic>

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="complete-commands" title="Complete commands while typing">
+    <link-summary id="summary">Complete command names, options, and values such as task numbers with the Tab key, and show the candidates over the text field.</link-summary>
+    <web-summary rel="summary"/>
+    <p>Ask the registry what fits at the cursor when Tab is pressed. One candidate goes into the text field, and several are shown over it.
+        Keep this helper beside the <code>TextInput</code> of your view:</p>
+    <code-block lang="java" src="regions/complete-commands-field.java"/>
+    <p>Commands start with a slash in this field. The registry does not know it, so the line starts one character later and the cursor moves with it. <code>apply</code> replaces
+        only the part of the word before the cursor and adds a space. A value with a space gets quotes.</p>
+    <chapter title="Take Tab before the focus does" id="tab">
+        <p>A <code>FocusRing</code> uses Tab to move to the next field. In the <code>handle</code> method of your view, check for Tab first:</p>
+        <code-block lang="java" src="regions/complete-commands-tab.java"/>
+        <p>Without a slash in the field, Tab still moves the focus. Any other key clears the candidates, because they belong to the old
+            text.</p>
+        <p>The library has no ready list of suggestions. Draw them in <code>render</code>, for example this text in the row over the field:</p>
+        <code-block lang="java" src="regions/complete-commands-hint.java"/>
+        <p>A row that is longer than the window is cut off at its edge.</p>
+    </chapter>
+    <chapter title="Offer values of your program" id="values">
+        <p>The registry completes the names of commands, subcommands, and options by itself. For a value, add a completer. This one offers the
+            numbers of the open tasks and shows their titles:</p>
+        <code-block lang="java" src="regions/complete-commands-numbers.java"/>
+        <p>The registry does not filter these candidates. Compare with <code>request.word()</code>, which is the text before the cursor, or
+            every task is offered after every letter.</p>
+        <p>A <code>Candidate</code> has the value for the field, the text for the screen, and a description. The last parameter says
+            that the value is complete. Use <code>false</code> for a folder name that continues, and no space is added.</p>
+        <p>A completer runs on the thread that calls <code>complete</code>, here the event loop. Do not read folders or ask a server in it.
+            Load such names in the background, and let the completer look at the loaded list.</p>
+    </chapter>
+    <chapter title="What is offered where" id="where">
+        <p>The place of the cursor decides. The commands here are those of the task list:</p>
+        <table>
+            <tr><td>Text before the cursor</td><td>Offered</td></tr>
+            <tr><td><code>l</code></td><td><code>list</code> and its alias <code>ls</code></td></tr>
+            <tr><td><code>tag</code> and a space</td><td>the subcommands <code>add</code> and <code>remove</code></td></tr>
+            <tr><td><code>list -</code></td><td>the option <code>--open</code></td></tr>
+            <tr><td><code>list</code> and a space</td><td>nothing; options need a dash first</td></tr>
+            <tr><td><code>done</code> and a space</td><td>what the completer of the argument returns</td></tr>
+            <tr><td><code>on --day</code> and a space</td><td>what the completer of the option returns</td></tr>
+            <tr><td><code>on --day=</code></td><td>nothing; the value needs a space before it</td></tr>
+        </table>
+        <p>An unknown command or an argument without a completer gives an empty list. An open quote is no error here.</p>
+    </chapter>
+    <chapter title="Check it with two tasks" id="check">
+        <p>Tasks 1 and 3 are open. Type <code>/d</code> and press Tab: the field shows <code>/done</code> with a space. Press Tab again, and the
+            two tasks appear over the field:</p>
+        <code-block lang="plain text" src="samples/commands/candidates.txt"/>
+        <p>Type 3 and press Tab, and the number is taken.</p>
+    </chapter>
+    <seealso>
+        <category ref="tasks">
+            <a href="run-typed-commands.topic"/>
+            <a href="bind-keys-to-actions.topic"/>
+        </category>
+        <category ref="api">
+            <a href="%api%/de/splatgames/aether/tui/command/CompletionRequest.html">CompletionRequest</a>
+        </category>
+    </seealso>
+</topic>

@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="command-errors" title="Command errors and fixes">
+    <link-summary id="summary">Find the message that a command printed, such as unknown option or unterminated quote, with its cause and what to change.</link-summary>
+    <web-summary rel="summary"/>
+    <p>Search for the message that your command printed. The messages about what was typed come first, then those about a mistake in the
+        program. Names and values in your message differ.</p>
+    <chapter id="help-option">
+        <title>unknown option '--help' for 'add'</title>
+        <p>The library has no built-in <code>--help</code>. The same message appears for any option that the command does not declare.</p>
+        <p>For help, add a command <code>help</code> and send <code>--help</code> to it, as in <a href="show-help.topic"/>. For any other option, compare the spelling with the help of the command. Short options cannot be joined: write <code>-a -b</code> and not <code>-ab</code>.</p>
+    </chapter>
+    <chapter id="dash-value">
+        <title>unknown option '-5' for 'add'</title>
+        <p>An argument that starts with a dash is read as an option. Quotes do not change that.</p>
+        <p>Put two dashes before it: <code>add -- -5 degrees</code>. The value of an option needs no dashes before it: <code>--minutes -5</code> works.</p>
+    </chapter>
+    <chapter id="unknown-command">
+        <title>unknown command 'frob'</title>
+        <p>No registered command has this name or alias. Upper and lower case are different names.</p>
+        <p>If the message shows a slash, as in <code>unknown command '/add'</code>, your program passed the typed line with its prefix. <a href="run-typed-commands.topic" anchor="submit">Remove the slash</a> before you call <code>execute</code>.</p>
+        <p>If the name is correct, print <code>registry.commands()</code>. A command that belongs to a <code>CommandSource</code> is unknown after the source has been removed.</p>
+    </chapter>
+    <chapter id="missing-command">
+        <title>missing command</title>
+        <p>The list of arguments or the typed line is empty. In <code>main</code>, look at <code>args.length</code> first and decide what your tool does without arguments: show the help, or <a href="add-an-interactive-mode.topic">open a screen</a>. In a text field, ignore a blank line.</p>
+    </chapter>
+    <chapter id="subcommand">
+        <title>missing subcommand for 'tag'</title>
+        <p>The command is a group, and the word that names the action is missing or wrong. In the second case the message is <code>unknown subcommand 'home' for 'tag'</code>.</p>
+        <p>Type the subcommand: <code>tag add home</code>. If <code>tag</code> alone has a meaning, give the group a handler.</p>
+    </chapter>
+    <chapter id="missing-argument">
+        <title>missing required argument &lt;title&gt; for 'add'</title>
+        <p>The command needs a value that was not typed. An option can also have taken it: <code>add --tag milk</code> uses <code>milk</code> as the tag, and no title is left.</p>
+        <p>A required option gives <code>missing required option '--title' for 'add'</code>. If the value is not needed, declare it with <code>withRequired(false)</code> or with a default.</p>
+    </chapter>
+    <chapter id="unexpected-argument">
+        <title>unexpected argument 'extra' for 'list'</title>
+        <p>There are more words than the command declares. Usually a value with a space has no quotes: <code>import my tasks.txt</code> is two arguments, <code>import "my tasks.txt"</code> is one.</p>
+        <p>If the command is meant to take any number of words, declare the last argument with <a href="read-options-and-arguments.topic" anchor="kinds"><code>PositionalSpec.rest</code></a>.</p>
+    </chapter>
+    <chapter id="invalid-value">
+        <title>invalid value 'x' for argument &lt;number&gt;: For input string: "x"</title>
+        <p>The converter refused the text. For an option, the message says <code>for option '--minutes'</code>. The part after the last colon is the message of the converter.</p>
+        <p>Type a value of the right kind. To replace the last part with a sentence that helps, write <a href="read-options-and-arguments.topic" anchor="converters">your own converter</a>.</p>
+    </chapter>
+    <chapter id="requires-value">
+        <title>option '--due' requires a value</title>
+        <p>The option stands at the end of the line. Type its value, or remove the option.</p>
+        <p>The opposite is <code>option '--first' does not take a value</code>: a flag was typed as <code>--first=yes</code>. Type <code>--first</code> alone.</p>
+    </chapter>
+    <chapter id="given-more-than-once">
+        <title>option '--first' given more than once</title>
+        <p>A flag or an option with one value stands twice in the line, possibly once with its short name. Remove one of them.</p>
+        <p>To accept several values, declare the option with <code>OptionSpec.repeatable</code>.</p>
+    </chapter>
+    <chapter id="unterminated-quote">
+        <title>unterminated quote</title>
+        <p>A typed line has a quotation mark without a partner. Often it is an apostrophe: <code>/add don't forget</code>. Type <code>/add "don't forget"</code>.</p>
+        <p>The message <code>unfinished escape at end of line</code> means that the line ends with a backslash. Type two backslashes for one.</p>
+    </chapter>
+    <chapter id="nothing-happens">
+        <title>A command runs, but nothing happens</title>
+        <p>The handler returned an effect, such as <code>Cmd.run</code> or <code>Cmd.quit</code>, and nobody ran it. There are two places to check:</p>
+        <list>
+            <li><p>In the shell, no event loop exists. The handler has to <a href="run-commands-from-the-shell.topic" anchor="returned-effect">do the work itself</a>.</p></li>
+            <li><p>In the program, the result of <code>execute</code> must be returned from the method that handled the key.</p></li>
+        </list>
+        <p>To see which case it is, print or show the result of <code>execute</code>. For a handler that has finished its work it equals <code>Cmd.none()</code>.</p>
+    </chapter>
+    <chapter id="not-declared">
+        <title>option '--all' is not declared by 'list'</title>
+        <p>This is an <code>IllegalArgumentException</code> from the handler. It read an option that was not added to the command, or a second object with the same name.</p>
+        <p>Add the option with <code>.option(...)</code>, and use one constant for the declaration and for reading. For an argument, the message is <code>argument &lt;day&gt; is not declared by 'show'</code>.</p>
+    </chapter>
+    <chapter id="already-registered">
+        <title>command name already registered: 'add'</title>
+        <p>Two commands have the same name, or an alias of one is the name of the other. The second one is not added, and the first one stays.</p>
+        <p>Search your code for both declarations. The message <code>source already registered</code> means that <code>registerAll</code> got the same source twice.</p>
+    </chapter>
+    <chapter id="no-handler">
+        <title>command 'tag' has neither a handler nor subcommands</title>
+        <p>The declaration was built before it was complete. Add <code>.handler(...)</code> or <code>.subcommand(...)</code> before <code>.build()</code>.</p>
+        <p>Other rules for a declaration, each with an <code>IllegalArgumentException</code>, are listed in <a href="define-a-command.topic" anchor="mistakes"/>.</p>
+    </chapter>
+</topic>

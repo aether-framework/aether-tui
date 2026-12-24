@@ -9,7 +9,7 @@ private Cmd done(CommandContext context) throws CommandException {
 }
 
 private void answer(CommandContext context, String text) {
-    String line = Printable.line(text);
+    String line = PlainText.clean(text, 200);
     switch (context) {
         case CommandContext.ProcessInvocation shell ->
                 shell.out().println(line);

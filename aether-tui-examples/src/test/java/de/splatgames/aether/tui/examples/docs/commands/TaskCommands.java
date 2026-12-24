@@ -10,6 +10,7 @@ import de.splatgames.aether.tui.command.OptionSpec;
 import de.splatgames.aether.tui.command.PositionalSpec;
 import de.splatgames.aether.tui.core.Cmd;
 import de.splatgames.aether.tui.core.Msg;
+import de.splatgames.aether.tui.examples.docs.untrusted.PlainText;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -98,7 +99,7 @@ final class TaskCommands {
     }
 
     private void answer(CommandContext context, String text) {
-        String line = Printable.line(text);
+        String line = PlainText.clean(text, 200);
         switch (context) {
             case CommandContext.ProcessInvocation shell ->
                     shell.out().println(line);

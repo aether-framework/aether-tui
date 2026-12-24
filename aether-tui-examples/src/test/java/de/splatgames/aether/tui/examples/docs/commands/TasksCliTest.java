@@ -79,7 +79,7 @@ final class TasksCliTest {
     void aListFromSomebodyElseStaysOneLineForEachTask() throws IOException {
         Files.writeString(folder.resolve("tasks.txt"), "[ ] Buy\tmilk\u001b[2J\n");
         assertEquals(0, tasks("list"));
-        assertEquals("1 [ ] Buy?milk?[2J\n", printed(out));
+        assertEquals("1 [ ] Buy\uFFFDmilk\uFFFD[2J\n", printed(out));
     }
 
     @Test

@@ -1,6 +1,7 @@
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -31,9 +32,12 @@ final class TaskStore {
         return store;
     }
 
+    /** Writes a second file and moves it, so no half file is left. */
     void saveIfChanged(Path file) throws IOException {
         if (changed) {
-            Files.write(file, tasks.stream().map(Task::toString).toList());
+            Path next = file.resolveSibling(file.getFileName() + ".new");
+            Files.write(next, tasks.stream().map(Task::toString).toList());
+            Files.move(next, file, StandardCopyOption.REPLACE_EXISTING);
             changed = false;
         }
     }

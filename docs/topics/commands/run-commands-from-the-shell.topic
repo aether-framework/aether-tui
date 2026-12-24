@@ -11,7 +11,8 @@
     <p>No terminal is opened, so the commands also work in scripts, in a pipe, and on a build server.</p>
     <p><code>TaskCommands</code> builds the registry. The function <code>_ -> { }</code> receives answers for a screen, and there is none here:</p>
     <code-block lang="java" src="regions/run-commands-from-the-shell-registry.java"/>
-    <p>The tasks are in <path>tasks.txt</path> in the folder where the command is started. Loading and saving are ordinary Java:</p>
+    <p>The tasks are in <path>tasks.txt</path> in the folder where the command is started. It is saved through a second
+        file, so an interrupted command leaves no half file:</p>
     <code-block lang="java" src="regions/run-commands-from-the-shell-store.java" collapsible="true" collapsed-title="TaskStore.java"/>
     <chapter title="Check it" id="check">
         <p>These calls assume a start script with the name <code>tasks</code>:</p>
@@ -43,9 +44,9 @@ tasks list]]></code-block>
     </chapter>
     <chapter title="Print text from others" id="text-from-others">
         <p>A task can come from a file that somebody else wrote, and an error message repeats what was typed. Text that you print to a shell does
-            not pass through the screen buffer. Remove control characters and limit the length before you print it:</p>
-        <code-block lang="java" src="regions/run-commands-from-the-shell-printable.java"/>
-        <p>With it, every task stays on one line of the output. What the library does for text on a screen is explained on
+            not pass through the screen buffer. Replace control characters and limit the length before you print it:</p>
+        <code-block lang="java" src="regions/show-text-you-do-not-trust-clean.java"/>
+        <p>With it, every task stays on one line of the output. The rules for text on a screen are in
             <a href="show-text-you-do-not-trust.topic"/>.</p>
     </chapter>
     <chapter title="Finish the work inside the handler" id="returned-effect">

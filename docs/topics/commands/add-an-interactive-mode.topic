@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="add-an-interactive-mode" title="Add an interactive mode to a tool">
+    <link-summary id="summary">Open a screen when a command-line tool starts without arguments, and print a clear error when there is no terminal to open it in.</link-summary>
+    <web-summary rel="summary"/>
+    <p>Look at the arguments in <code>main</code>. With arguments, the tool runs one command. Without, it opens a
+        screen, or says that there is no terminal:</p>
+    <code-block lang="java" src="regions/add-an-interactive-mode-main.java"/>
+    <p><code>TasksCli.run</code> is the <a href="run-commands-from-the-shell.topic">part for the shell</a>. The other way loads the same file and starts the event loop with a view:</p>
+    <code-block lang="java" src="regions/add-an-interactive-mode-screen.java"/>
+    <p><code>TasksView</code> is the view from <a href="run-typed-commands.topic"/>. Any other view or program works in its place.</p>
+    <chapter title="When there is no terminal" id="no-terminal">
+        <p>In a pipe, in a scheduled job, or on a build server, <code>Terminal.open()</code> throws an <code>IOException</code>. Only this call
+            stands in the <code>try</code> block, so an error while the program runs is not reported as a missing terminal.</p>
+        <p>Test it with an input that is not a terminal. On Linux and macOS:</p>
+        <code-block lang="shell"><![CDATA[tasks < /dev/null
+echo $?]]></code-block>
+        <p>On Linux, the tool prints this to standard error, and the exit code is 2:</p>
+        <code-block lang="plain text" src="samples/commands/no-terminal.txt"/>
+        <p>The part after the first colon comes from the operating system and differs between platforms.</p>
+    </chapter>
+    <chapter title="Print a result after the session" id="result">
+        <p>While the event loop runs, the screen belongs to it. Print only after the <code>try</code> block, when the terminal is closed. The
+            line then stands in the shell after the call, and the screen of the program is gone.</p>
+        <p>The output cannot be redirected in this mode. <code>tasks > list.txt</code> has no terminal to draw on and ends with the error. Offer a
+            command such as <code>list</code> for that.</p>
+    </chapter>
+    <chapter title="Share the logic, keep your parser" id="share">
+        <p>Both ways use <code>TaskStore</code>, which knows neither a terminal nor arguments. Keep your logic in such a class, and the screen is
+            one more caller.</p>
+        <p>You do not need the command registry for this. If your tool already parses its arguments with another library, call it where
+            <code>TasksCli.run</code> stands. Use the registry when the same commands are also typed
+            into the program.</p>
+        <p>Both ways also write the same file. A task added from another shell while the screen is open is lost when the screen saves its own
+            tasks. If that can happen, load the file again before each change and save directly after it.</p>
+    </chapter>
+    <chapter title="Check both ways" id="check">
+        <p>Run <code>tasks add Buy milk</code>, and the line <code>added: Buy milk</code> appears in the shell. Run <code>tasks</code>, type
+            <code>/list</code> and Enter, and the same task is on the screen. Type <code>/quit</code>, and the shell shows
+            <code>1 open tasks</code>.</p>
+    </chapter>
+    <seealso>
+        <category ref="tasks">
+            <a href="program-does-not-start.topic"/>
+            <a href="quit-a-program.topic"/>
+        </category>
+    </seealso>
+</topic>

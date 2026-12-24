@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="show-help" title="Show help for commands">
+    <link-summary id="summary">Add a help command and the option --help, print the help in the shell, and show the same text on a screen inside the program.</link-summary>
+    <web-summary rel="summary"/>
+    <p>Register a command <code>help</code> that renders the descriptions of your commands. There is no built-in help and no built-in
+        <code>--help</code>, but the text is generated for you.</p>
+    <p>The command prints in the shell and opens a view in the program:</p>
+    <code-block lang="java" src="regions/show-help-command.java"/>
+    <p>Register it like any other command. It reads the registry when it runs, so commands that are added later are listed as well:</p>
+    <code-block lang="java" src="regions/show-help-register.java"/>
+    <p>The method <code>find</code> turns the words <code>tag add</code> into the two commands that they name:</p>
+    <code-block lang="java" src="regions/show-help-find.java"/>
+    <chapter title="Accept --help" id="help-option">
+        <p>People type <code>done --help</code>. Turn that into <code>help done</code> before you call <code>execute</code>:</p>
+        <code-block lang="java" src="regions/show-help-option.java"/>
+        <p>In <code>main</code>, call <code>registry.execute(helpFirst(args), out, err)</code>. <code>--help</code> without a command gives the
+            overview.</p>
+        <p>A flag <code>--help</code> on each command is not enough. <code>done</code> has a required argument, and
+            <code>done --help</code> is refused because the number is missing, before a handler runs.</p>
+        <p>Words behind two dashes are left alone: <code>add -- --help</code> adds a task with the title <code>--help</code>.</p>
+    </chapter>
+    <chapter title="Check the output" id="check">
+        <p>Run <code>help</code>, and every command is listed with its aliases and its description:</p>
+        <code-block lang="plain text" src="samples/commands/help-overview.txt"/>
+        <p>Run <code>done --help</code> for one command:</p>
+        <code-block lang="plain text" src="samples/commands/help-done.txt"/>
+        <p>For options, the help also shows what is required, repeatable, or used by default:</p>
+        <code-block lang="plain text" src="samples/commands/help-plan.txt"/>
+        <p>The usage line starts with the command and not with the name of your program. Lines are not wrapped, so keep descriptions short. A
+            line break in a description starts a new line at the same column.</p>
+    </chapter>
+    <chapter title="Show help inside the program" id="view">
+        <p>A <code>HelpText</code> has lines, and each line has parts with a role, such as heading or option. This view gives each role a style
+            and closes with Esc:</p>
+        <code-block lang="java" src="regions/show-help-view.java" collapsible="true" collapsed-title="HelpView.java"/>
+        <p>After <code>/help done</code>, the screen shows this until Esc is pressed:</p>
+        <code-block lang="plain text" src="samples/commands/help-screen.txt"/>
+        <p>In a window that is too small, this view leaves out the last lines and keeps the row with Esc. If you have many commands,
+            <a href="show-long-text.topic">let the text scroll</a>.</p>
+    </chapter>
+    <chapter title="Change the layout of the help" id="own-renderer">
+        <p>Implement <code>HelpRenderer</code> if the standard text does not fit, for example to put your program name into the usage line. Its two
+            methods get the declared commands and return a <code>HelpText</code>. Use it in the place of
+            <code>HelpRenderer.standard()</code>.</p>
+    </chapter>
+    <seealso>
+        <category ref="tasks">
+            <a href="run-commands-from-the-shell.topic"/>
+        </category>
+        <category ref="api">
+            <a href="%api%/de/splatgames/aether/tui/command/HelpRenderer.html">HelpRenderer</a>
+            <a href="%api%/de/splatgames/aether/tui/command/HelpText.html">HelpText</a>
+        </category>
+    </seealso>
+</topic>

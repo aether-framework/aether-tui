@@ -65,6 +65,25 @@ final class CommandsTest {
     }
 
     @Test
+    void aSubcommandReadsTheOptionOfItsGroup() throws CommandException {
+        OptionSpec.Value<String> file = OptionSpec.value("--file").withRequired(true);
+        List<String> read = new ArrayList<>();
+        CommandRegistry registry = new CommandRegistry();
+        registry.register(Command.named("tag").option(file).subcommand(Command.named("add").handler(context -> {
+            read.add(context.args().value(file).orElseThrow());
+            return Cmd.none();
+        }).build()).build());
+        run(registry, "tag", "--file", "a.txt", "add");
+        assertEquals(List.of("a.txt"), read);
+        assertEquals("missing required option '--file' for 'tag'", message(registry, "tag", "add"));
+        assertEquals("unknown option '--file' for 'tag add'",
+                message(registry, "tag", "--file", "a.txt", "add", "--file", "b.txt"));
+        assertEquals("unexpected argument 'add' for 'tag'", message(registry, "tag", "--", "add"));
+        assertEquals("unexpected argument 'extra' for 'quit'",
+                message(new TaskCommands(new TaskStore(), line -> { }).registry(), "quit", "extra"));
+    }
+
+    @Test
     void aSourceComesAndGoesTogether() throws CommandException {
         List<String> calls = new ArrayList<>();
         CommandRegistry registry = new CommandRegistry();

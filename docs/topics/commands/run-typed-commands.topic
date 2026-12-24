@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="run-typed-commands" title="Run commands typed into the program">
+    <link-summary id="summary">Run a command such as /done 1 from a text field, show its answer on the screen, and use one handler for the shell and the program.</link-summary>
+    <web-summary rel="summary"/>
+    <p>Send the text of a text field to the registry, and return the <tooltip term="effect">effect</tooltip> that comes back. One handler
+        serves the shell and the program. Here, only <code>answer</code> knows where the command came from:</p>
+    <code-block lang="java" src="regions/run-typed-commands-handler.java"/>
+    <p>A command from the shell brings two print streams. A typed command brings none, because printed text would land in the
+        middle of the screen. It brings the <code>ViewStack</code> instead.</p>
+    <p>The answer goes to <code>screen</code>, a <code>Consumer&lt;String></code> that the view
+        passed when it created the commands. <code>PlainText.clean</code> is explained under
+        <a href="run-commands-from-the-shell.topic" anchor="text-from-others">text from others</a>.</p>
+    <chapter title="Send the line to the registry" id="submit">
+        <p>In this view, a line that starts with a slash is a command, and any other line is a new task. The method <code>submit</code> makes
+            the difference:</p>
+        <code-block lang="java" src="regions/run-typed-commands-view.java" collapsible="true" default-state="expanded" collapsed-title="TasksView.java"/>
+        <p>Three things matter in <code>submit</code>:</p>
+        <list>
+            <li><p>The registry knows no slash. Remove it, or the message is <code>unknown command '/done'</code>.</p></li>
+            <li><p>Return the effect. If you drop it, <code>/quit</code> does nothing.</p></li>
+            <li><p>A <code>CommandException</code> becomes a line on the screen. The text stays in the field and can be corrected.</p></li>
+        </list>
+        <p>A new task whose title starts with a slash goes through the command: <code>/add /etc is full</code>.</p>
+    </chapter>
+    <chapter title="Check it on the screen" id="check">
+        <p>Start the view on a <code>ViewStack</code>, as in <a href="add-an-interactive-mode.topic"/>. Type <code>Buy milk</code>,
+            <code>/add Call Ada</code>, <code>/done 1</code>, <code>/list</code>, and <code>/done 7</code>, each with Enter:</p>
+        <code-block lang="plain text" src="samples/commands/typed.txt"/>
+        <p>When there are more lines than rows, this view shows the newest ones. It keeps 500 lines, so a long session does not collect them without
+            end.</p>
+    </chapter>
+    <chapter title="Do slow work in the background" id="slow-work">
+        <p>In the program, a handler runs on the thread of the event loop. While it reads a large file, no key is handled. Return the work as an
+            effect there, and do it directly in the shell, where nobody runs an effect:</p>
+        <code-block lang="java" src="regions/run-typed-commands-import.java"/>
+        <p>The result comes back to the view as the message <code>Imported</code> or <code>NotImported</code>. The view changes the
+            tasks, never the background thread. What happens to work that is still running at the end is explained in
+            <a href="load-data-in-the-background.topic"/>.</p>
+    </chapter>
+    <chapter title="Open a view from a command" id="open-a-view">
+        <p>A handler can push a view, for example a help screen or a question before something is deleted:</p>
+        <code-block lang="java" src="regions/show-help-command.java"/>
+        <p><code>typed.stack().push(...)</code> puts the view on top. It takes the keys from the next key press on.</p>
+    </chapter>
+    <chapter title="How a typed line is split" id="quotes">
+        <p>In the program there is no shell in front of your command. The registry splits the line at spaces itself, and quotes keep words
+            together: <code>/import "my tasks.txt"</code>. Variables such as <code>$HOME</code>, <code>~</code>, and <code>*</code> stay plain
+            text.</p>
+        <p>An apostrophe opens a quote, so <code>/add don't forget</code> is refused with <code>unterminated quote</code>. Type
+            <code>/add "don't forget"</code>.</p>
+        <p>A paste arrives as one event. The field takes it as one line, and you can read it before you press Enter.</p>
+    </chapter>
+    <seealso>
+        <category ref="tasks">
+            <a href="complete-commands.topic"/>
+            <a href="show-help.topic"/>
+        </category>
+        <category ref="reference">
+            <a href="command-line-syntax.topic"/>
+        </category>
+    </seealso>
+</topic>
