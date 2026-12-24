@@ -1,0 +1,8 @@
+Usage: done <number>
+
+Mark a task as done
+
+Arguments:
+  <number>  the number that list shows
+
+Esc: back

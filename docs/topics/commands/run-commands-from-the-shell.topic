@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="run-commands-from-the-shell" title="Run commands from the shell">
+    <link-summary id="summary">Pass the arguments of main to your commands, print errors to standard error, and return an exit code that scripts can check.</link-summary>
+    <web-summary rel="summary"/>
+    <p>Pass the <code>args</code> of <code>main</code> to the registry, catch <code>CommandException</code>, and return an exit code. This program
+        loads the tasks, runs one command, and saves them if they changed:</p>
+    <code-block lang="java" src="regions/run-commands-from-the-shell-main.java"/>
+    <p>No terminal is opened, so the commands also work in scripts, in a pipe, and on a build server.</p>
+    <p><code>TaskCommands</code> builds the registry. The function <code>_ -> { }</code> receives answers for a screen, and there is none here:</p>
+    <code-block lang="java" src="regions/run-commands-from-the-shell-registry.java"/>
+    <p>The tasks are in <path>tasks.txt</path> in the folder where the command is started. Loading and saving are ordinary Java:</p>
+    <code-block lang="java" src="regions/run-commands-from-the-shell-store.java" collapsible="true" collapsed-title="TaskStore.java"/>
+    <chapter title="Check it" id="check">
+        <p>These calls assume a start script with the name <code>tasks</code>:</p>
+        <code-block lang="shell"><![CDATA[tasks add Buy milk
+tasks add "Call Ada"
+tasks done 1
+tasks list]]></code-block>
+        <p>Together they print this:</p>
+        <code-block lang="plain text" src="samples/commands/shell-output.txt"/>
+        <p>Your shell splits the line and removes the quotes before <code>main</code> starts. Both ways to write a title therefore work.</p>
+    </chapter>
+    <chapter title="Return an exit code" id="exit-codes">
+        <p>The library never ends the Java process and sets no exit code. The numbers here are the choice of this program:</p>
+        <table>
+            <tr><td>Exit code</td><td>When</td></tr>
+            <tr><td>0</td><td>The command did its work.</td></tr>
+            <tr><td>2</td><td>The command line was wrong, or the handler refused it.</td></tr>
+            <tr><td>1</td><td>The file could not be read or written.</td></tr>
+        </table>
+        <p>Without <code>System.exit</code>, a failed command ends with 0, and a script that calls it goes on as if nothing had happened. Any
+            other exception of a handler ends <code>main</code>: Java prints the stack trace and returns 1.</p>
+    </chapter>
+    <chapter title="Print errors for people" id="errors">
+        <p><code>tasks done x</code> prints this to standard error, so a file that receives the output does not contain it:</p>
+        <code-block lang="plain text" src="samples/commands/shell-error.txt"/>
+        <p>The second line comes from <code>path()</code>, the commands that were found before the error. It is empty for an unknown command and
+            for an exception that a handler created without a path. The usage line is then left out.</p>
+        <p>Nothing is saved after an error, because the exception skips <code>saveIfChanged</code>.</p>
+    </chapter>
+    <chapter title="Print text from others" id="text-from-others">
+        <p>A task can come from a file that somebody else wrote, and an error message repeats what was typed. Text that you print to a shell does
+            not pass through the screen buffer. Remove control characters and limit the length before you print it:</p>
+        <code-block lang="java" src="regions/run-commands-from-the-shell-printable.java"/>
+        <p>With it, every task stays on one line of the output. What the library does for text on a screen is explained on
+            <a href="show-text-you-do-not-trust.topic"/>.</p>
+    </chapter>
+    <chapter title="Finish the work inside the handler" id="returned-effect">
+        <p>In the shell there is no event loop, and nobody runs the <tooltip term="effect">effect</tooltip> that a handler returns.
+            <code>execute</code> hands it back to you, and this program ignores it. A handler that returns <code>Cmd.run(...)</code> therefore
+            does nothing here.</p>
+        <p>A handler for the shell reads and writes files directly, because no screen is waiting for it. One handler can do both:
+            <a href="run-typed-commands.topic" anchor="slow-work">work directly in the shell and in the background in the program</a>.</p>
+    </chapter>
+    <chapter title="Test it with two streams" id="test">
+        <p><code>run</code> takes its streams as parameters and returns the exit code instead of calling <code>System.exit</code>. A test can
+            read both:</p>
+        <code-block lang="java" src="regions/run-commands-from-the-shell-test.java"/>
+        <p>Handlers must print to <code>out()</code> and <code>err()</code> of their context for this. Text sent to <code>System.out</code>
+            does not reach the streams of the test.</p>
+    </chapter>
+    <seealso>
+        <category ref="tasks">
+            <a href="show-help.topic"/>
+            <a href="add-an-interactive-mode.topic"/>
+        </category>
+        <category ref="reference">
+            <a href="command-errors.topic"/>
+        </category>
+    </seealso>
+</topic>

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="define-a-command" title="Define a command">
+    <link-summary id="summary">Declare a command such as add with its arguments, register it, and group commands such as tag add and tag remove below one name.</link-summary>
+    <web-summary rel="summary"/>
+    <p>A command is a named action with options and arguments, such as <code>add Buy milk</code>. Declare it once, and it runs from the shell
+        and from a text field in your program. Here, <code>TaskStore</code> holds the tasks:</p>
+    <code-block lang="java" src="regions/define-a-command-add.java"/>
+    <p>The words after <code>add</code> are the title. <code>rest</code> takes all of them, and <code>withRequired(true)</code> refuses the
+        command if there is none. The alias <code>new</code> runs the same command. The description appears in the help.</p>
+    <chapter title="What the handler does" id="handler">
+        <p>The handler runs after the command line has been checked, so the title is there. It returns an
+            <tooltip term="effect">effect</tooltip>, which is something for the event loop to do afterwards. <code>Cmd.none()</code> means
+            that nothing is left to do.</p>
+        <p>A handler that cannot do its work throws a <code>CommandException</code> with a sentence for the person who typed the command:
+            <code>throw new CommandException("there is no task 7")</code>. The caller of the command catches it and shows the message.</p>
+        <p>A handler runs on the thread that executes the command. In the shell that is your main thread. In a running program it is the
+            thread of the event loop, and no key is handled until the handler returns.</p>
+    </chapter>
+    <chapter title="Register the command and test it" id="register">
+        <p>A <code>CommandRegistry</code> finds commands by name. A test needs no terminal:</p>
+        <code-block lang="java" src="regions/define-a-command-test.java"/>
+        <p>The first element of the list is the name of the command, exactly as in the <code>args</code> of <code>main</code>. Names are
+            case-sensitive: <code>Add</code> is an unknown command.</p>
+    </chapter>
+    <chapter title="Group commands below one name" id="subcommands">
+        <p>For <code>tag add home</code> and <code>tag remove home</code>, build two commands and add them to a third one:</p>
+        <code-block lang="java" src="regions/define-a-command-group.java"/>
+        <p>The group has no handler here, so <code>tag</code> alone is refused with <code>missing subcommand for 'tag'</code>. Give the group a
+            handler if <code>tag</code> alone does something, for example list the tags.</p>
+        <p>A command has either arguments or subcommands, never both. Options are possible on both levels. An option of the group stands
+            before the name of the subcommand, and the handler of the subcommand can read it.</p>
+    </chapter>
+    <chapter title="Add and remove several commands together" id="command-source">
+        <p>Some commands make sense only for a while, such as <code>save</code> and <code>close</code> while a file is open. Put them into a
+            <code>CommandSource</code>. The method <code>command</code> stands for your own code that builds a command:</p>
+        <code-block lang="java" src="regions/define-a-command-source.java"/>
+        <p><code>registerAll</code> adds all commands or none. Keep the source in a field: <code>unregisterAll</code> removes only what came from
+            the same object. After that, <code>save</code> is an unknown command again.</p>
+        <p>Do this on the thread of the event loop while the program runs. The registry has no lock.</p>
+    </chapter>
+    <chapter title="Mistakes in the declaration" id="mistakes">
+        <p>A wrong declaration throws an <code>IllegalArgumentException</code> when the command is built or registered, before anybody types
+            something. These are the rules it checks:</p>
+        <list>
+            <li><p>Names and aliases are unique in the registry: <code>command name already registered: 'add'</code>.</p></li>
+            <li><p>A name has no space, quote, backslash, or equals sign, and does not start with a dash.</p></li>
+            <li><p>A command has a handler or subcommands.</p></li>
+            <li><p>An argument made with <code>rest</code> is the last one.</p></li>
+            <li><p>A required argument does not follow an optional one.</p></li>
+        </list>
+        <p>Build the registry in one place that a test calls, and a mistake fails the test instead of the start of your program.</p>
+    </chapter>
+    <seealso>
+        <category ref="tasks">
+            <a href="read-options-and-arguments.topic"/>
+            <a href="run-commands-from-the-shell.topic"/>
+            <a href="run-typed-commands.topic"/>
+        </category>
+        <category ref="api">
+            <a href="%api%/de/splatgames/aether/tui/command/Command.html">Command</a>
+        </category>
+    </seealso>
+</topic>
