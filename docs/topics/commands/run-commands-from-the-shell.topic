@@ -53,7 +53,7 @@ tasks list]]></code-block>
         <code-block lang="plain text" src="samples/commands/shell-error.txt"/>
         <p>The second line is the usage of the command. <code>e.path()</code> names the command that was found before the error. It is empty for an
             unknown command, and for an exception that a handler created without a path. There is no usage line then.</p>
-        <p>Nothing is saved after an error, because the exception skips <code>saveIfChanged</code>.</p>
+        <p>Nothing is saved after an error, because the exception skips <code>saveIfChanged</code>. If the save itself fails, the answer of the command is already printed, so scripts must check the exit code.</p>
     </chapter>
     <chapter title="Print text from others" id="text-from-others">
         <p>Text that you print to a shell does not pass through the screen buffer. Replace control characters and limit the length before you
