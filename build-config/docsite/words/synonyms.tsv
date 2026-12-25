@@ -1,0 +1,15 @@
+# Discouraged term, then the one word the site uses.
+discouraged	preferred
+keystroke	key press
+hotkey	key binding
+keyboard shortcut	key binding
+textbox	text field
+text box	text field
+input field	text field
+popup	dialog
+pop-up	dialog
+main loop	event loop
+redraw	render
+subcommand	command
+CLI flag	flag
+autocompletion	completion

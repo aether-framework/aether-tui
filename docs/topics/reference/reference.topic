@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="reference" title="Reference">
+    <link-summary id="summary">Look up keys, widgets, command line syntax, limits, platforms, modules, packages, and terms of Aether TUI, or read the complete example.</link-summary>
+    <web-summary rel="summary"/>
+    <section-starting-page>
+        <title>Reference</title>
+        <description>Look up a key, a default, a platform, or a term, or read the complete example.</description>
+        <spotlight>
+            <a href="keys-and-events.topic" type="key" summary="Which event a key sends, and which keys never arrive.">Keys and their events</a>
+            <a href="tasks-example.topic" type="documents" summary="The whole task list, file by file.">The Tasks example</a>
+        </spotlight>
+        <primary>
+            <title>Write the program</title>
+            <a href="widgets-and-their-keys.topic" summary="Which keys each widget takes, and when it calls you."/>
+            <a href="command-line-syntax.topic" summary="Which forms of options, quotes, and dashes are understood."/>
+            <a href="limits-and-defaults.topic" summary="Waiting times, sizes, and what is set if you set nothing."/>
+        </primary>
+        <secondary>
+            <title>Set up the project</title>
+            <a href="platforms-and-terminals.topic" summary="Systems, processors, terminals, and color detection."/>
+            <a href="modules-and-versions.topic" summary="Which artifact contains which class, and which Java it needs."/>
+            <a href="packages-for-imports.topic" summary="The package of every class in the samples."/>
+            <a href="glossary.topic" summary="Terms with a fixed meaning on every page."/>
+        </secondary>
+    </section-starting-page>
+</topic>

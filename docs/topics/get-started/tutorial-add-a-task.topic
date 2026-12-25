@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="tutorial-add-a-task" title="Add a task with a text field">
+    <link-summary id="summary">Part 2 of the tutorial: add a text field below the list, move between both with Tab, and keep letters such as q usable in the text.</link-summary>
+    <web-summary rel="summary"/>
+    <p>Give the task list a text field. Tab moves from the list to the field, and Enter adds what you typed:</p>
+    <compare type="top-bottom" first-title="After Tab and the text" second-title="After Enter">
+        <code-block lang="plain text" src="samples/tutorial/part2/typed.txt"/>
+        <code-block lang="plain text" src="samples/tutorial/part2/added.txt"/>
+    </compare>
+    <p>The last row changes with the part that takes the keys. You continue with the four files of <a href="tutorial-show-a-task-list.topic">part 1</a>.
+        Only <path>TaskList.java</path> and <path>TaskView.java</path> change. The complete view with all imports stands at the end.</p>
+    <chapter title="Add the field and the focus" id="field">
+        <p>The list needs a way to grow. Add this method to <code>TaskList</code>:</p>
+        <code-block lang="java" src="regions/tutorial-2-add.java"/>
+        <p>With two widgets, somebody has to decide which of them gets a key. That is the job of a <code>FocusRing</code>: one member has the
+            <tooltip term="focus">focus</tooltip>, and Tab moves it to the next. Keep the three constants, and replace the
+            other fields and the constructor of <code>TaskView</code>:</p>
+        <code-block lang="java" src="regions/tutorial-2-fields.java"/>
+        <p>The view stack calls <code>onEnter</code> when the view opens. The list is added first, so it has the focus at the start. Enter in the
+            field calls <code>submit</code>, which is a new method:</p>
+        <code-block lang="java" src="regions/tutorial-2-submit.java"/>
+        <p>The list keeps its own copy of the tasks, so it needs <code>setItems</code> after each change. Spaces alone add nothing.</p>
+    </chapter>
+    <chapter title="Draw the field" id="draw">
+        <p>The field takes the last row but one. Replace <code>render</code>, and add <code>hint</code>:</p>
+        <code-block lang="java" src="regions/tutorial-2-render.java"/>
+        <p>With only one or two rows in the window, the field is left out.</p>
+    </chapter>
+    <chapter title="Let the field have its letters" id="letters">
+        <p>The keys are last. It is tempting to leave the first lines of <code>handle</code> as they are and to send only the rest to the focus
+            ring:</p>
+        <code-block lang="java" src="regions/tutorial-2-handle-first.java"/>
+        <p>Start the program, press Tab, and type <code>Buy quinoa</code>. After the first word, the space marks a task in the list and never reaches the
+            field:</p>
+        <code-block lang="plain text" src="samples/tutorial/part2/space-taken.txt"/>
+        <p>The next letter is q, and the program ends. A plain character belongs to the list only while the list has the focus. Ask for that in
+            both cases, and replace <code>handle</code>:</p>
+        <code-block lang="java" src="regions/tutorial-2-handle.java"/>
+        <p>Ctrl+C has no such condition. It is no text, so it quits from the field too. <a href="bind-keys-to-actions.topic">Bind keys to
+            actions</a> shows the same order for a program with many keys.</p>
+    </chapter>
+    <chapter title="Try it" id="try-it">
+        <p>Build and start the program again. Press Tab, type <code>Buy quinoa</code>, and press Enter. The task appears at the end of the list.
+            Press Tab and Space, and it gets its mark.</p>
+        <p>Paste a text with several lines into the field: it becomes one task, with spaces in place of the line breaks. A text that is longer
+            than the field scrolls inside it.</p>
+    </chapter>
+    <chapter title="Compare the complete view" id="complete">
+        <p>This is <path>TaskView.java</path> at the end of part 2:</p>
+        <code-block lang="java" collapsible="true" collapsed-title="TaskView.java" src="samples/tutorial/part2/TaskView.txt"/>
+    </chapter>
+    <seealso>
+        <category ref="next">
+            <a href="tutorial-ask-before-deleting.topic"/>
+        </category>
+    </seealso>
+</topic>

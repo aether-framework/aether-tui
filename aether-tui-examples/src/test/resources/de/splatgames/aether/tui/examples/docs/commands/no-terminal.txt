@@ -1,0 +1,2 @@
+error: no terminal for the screen: file descriptor 0 is not a terminal (errno 25)
+Name a command instead, such as: tasks list

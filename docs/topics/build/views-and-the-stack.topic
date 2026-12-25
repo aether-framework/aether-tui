@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="views-and-the-stack" title="Views and who receives input">
+    <link-summary id="summary">Learn which view gets a key while a dialog is open, what stays visible behind it, and why a result still reaches the list.</link-summary>
+    <web-summary rel="summary"/>
+    <p>While a dialog is open, every key goes to the dialog, and the list behind it gets none. Results of background work still reach the list.
+        The list and the dialog are views, and a view stack runs them as one program:</p>
+    <code-block lang="java" src="regions/views-and-the-stack-main.java"/>
+    <p>A view is an object that draws one layer and handles its own keys. The stack holds the list at the bottom and the dialog on top.</p>
+    <chapter id="which-one">
+        <title><code>Program</code>, <code>View</code>, or <code>TeaView</code></title>
+        <p>The event loop runs one <code>Program</code>. Implement that interface yourself while there is one screen and nothing opens on top of
+            it. For a dialog or a second screen, write views: <code>ViewStack</code> is then the program.</p>
+        <table>
+            <tr><td>Type</td><td>You write</td><td>Choose it for</td></tr>
+            <tr><td><code>Program</code></td><td><code>init</code>, <code>update</code>, <code>render</code></td><td>one screen without dialogs</td></tr>
+            <tr><td><code>View</code></td><td><code>handle</code>, <code>render</code>, fields of your own</td><td>several screens or dialogs; the usual choice</td></tr>
+            <tr><td><code>TeaView</code></td><td><code>init</code>, <code>route</code>, <code>update</code>, <code>render</code></td><td>a view whose state is <a href="write-a-view-with-an-immutable-model.topic">one immutable model</a>; a <code>TeaViewHost</code> puts it on the stack</td></tr>
+        </table>
+        <p>To turn a <code>Program</code> into a view, move the code of <code>update</code> into <code>handle</code> and wrap each returned effect in
+            <code>DispatchResult.consumed</code>. Return <code>DispatchResult.ignored()</code> for what the view does not use. The code of <code>init</code>
+            belongs in <code>onEnter</code>.</p>
+    </chapter>
+    <chapter title="Who gets a key" id="who-gets-a-key">
+        <p>A key press takes two steps. First the stack picks the view, then the view picks the widget.</p>
+        <p>The stack starts at the top. It gives the key to a view and stops if the view consumes it or is modal. Only a view
+            that is not modal and ignores the key lets it pass to the next one. A paste and a mouse event take the same way.</p>
+        <p>Inside the view, your <code>handle</code> method decides:</p>
+        <code-block lang="java" src="regions/views-and-the-stack-handle.java"/>
+        <p>Here Ctrl+C and Delete belong to the view. Every other key goes to the focus ring, the object that knows which widget has the focus and passes the key to it.
+            <code>DispatchResult.consumed()</code> means "this was for me", and it can carry an effect for the event loop, such as <code>Cmd.quit()</code>.
+            <code>DispatchResult.ignored()</code> means "ask the next one".</p>
+        <p>After new data, a real program also <a href="show-a-list.topic" anchor="new-data">selects the same task again</a>, which this short
+            sample leaves out.</p>
+        <p>Press Ctrl+C while the dialog is open. The dialog is modal, so the list does not see the key. If the dialog ignores it, nothing happens at all. So each modal view handles Ctrl+C itself, or you <a href="quit-a-program.topic" anchor="control-c">wrap the stack once</a> if nothing has to be asked before the end.</p>
+    </chapter>
+    <chapter title="Modal and opaque" id="modal-and-opaque">
+        <p>Two methods of a view answer two separate questions. <code>isModal()</code> says whether keys stop here.
+            <code>isOpaque()</code> says whether the views behind are left out of the drawing. Both return <code>true</code> unless you
+            override them:</p>
+        <table>
+            <tr><td>View</td><td>Modal</td><td>Opaque</td><td>Behind it</td></tr>
+            <tr><td>settings that fill the screen</td><td>yes</td><td>yes</td><td>not drawn, gets no keys</td></tr>
+            <tr><td>dialog over the list</td><td>yes</td><td>no</td><td>drawn, gets no keys</td></tr>
+            <tr><td>notice in a corner</td><td>no</td><td>no</td><td>drawn, gets the keys that the notice ignores</td></tr>
+        </table>
+        <p>A small dialog that forgets to override <code>isOpaque()</code> stands alone on an empty screen. The list is still there and keeps
+            its state, but the stack does not draw it. With a view that is opaque but not modal, keys can reach a list that nobody sees, so avoid
+            that combination.</p>
+        <p>The stack draws from the topmost opaque view upwards, each view over the one before. It hides the text cursor of a
+            view that gets no keys.</p>
+    </chapter>
+    <chapter title="Where results and other messages go" id="messages">
+        <p>A message that is not input ignores the modal flag. The stack offers it to every view from the top down until one consumes it.
+            So when the file is loaded while the dialog is open, the dialog ignores the message, and the list shows the new tasks behind
+            it.</p>
+        <p>This works only if a view ignores what it does not know. End <code>handle</code> with <code>default</code> and
+            <code>DispatchResult.ignored()</code>. A dialog that consumes everything also swallows the result that the list waits for. Give
+            each result a record of its own, so that its owner recognizes it.</p>
+        <p>A new window size goes to all views on the stack from the bottom up, and no view can stop it. A view that you open later <a href="lay-out-a-screen.topic" anchor="react">asks for the size</a> in <code>onEnter</code>.</p>
+    </chapter>
+    <chapter title="What a view is told about its life" id="life-cycle">
+        <p>Four callbacks tell a view that its place on the stack has changed. Each returns an effect:</p>
+        <table>
+            <tr><td>Callback</td><td>Called when</td><td>Typical use</td></tr>
+            <tr><td><code>onEnter</code></td><td>the view is put on the stack</td><td>keep the <code>ViewContext</code>, start loading</td></tr>
+            <tr><td><code>onSuspend</code></td><td>another view is put on top of it</td><td>stop an animation</td></tr>
+            <tr><td><code>onResume</code></td><td>it is on top again</td><td>continue, read changed settings</td></tr>
+            <tr><td><code>onExit</code></td><td>it leaves the stack</td><td>stop timers</td></tr>
+        </table>
+        <p>The <code>ViewContext</code> from <code>onEnter</code> leads back to the stack: <code>context.stack()</code> opens another view, and
+            <code>context.close()</code> removes this one. A covered view is not frozen. It still receives results, and it is drawn as long as no
+            opaque view hides it.</p>
+        <p>All of these methods run on the thread of the event loop. When the last view has left the stack, the program ends.</p>
+        <p><code>Cmd.quit()</code> ends the program without calling <code>onExit</code>, so do not save there.
+            <a href="quit-a-program.topic" anchor="save-before-the-end">Save after the event loop has returned</a>.</p>
+    </chapter>
+    <seealso>
+        <category ref="tasks">
+            <a href="ask-a-question-in-a-dialog.topic"/>
+            <a href="switch-between-screens.topic"/>
+            <a href="move-the-focus-between-fields.topic"/>
+        </category>
+        <category ref="api">
+            <a href="%api%/de/splatgames/aether/tui/view/View.html">View</a>
+            <a href="%api%/de/splatgames/aether/tui/view/ViewStack.html">ViewStack</a>
+        </category>
+    </seealso>
+</topic>

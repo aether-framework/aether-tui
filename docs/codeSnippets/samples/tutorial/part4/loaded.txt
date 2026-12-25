@@ -1,0 +1,7 @@
+Tasks
+[x] Buy milk
+[ ] Call Ada
+
+
++ New task
+Space: done  d: delete  Tab: new task  q: quit

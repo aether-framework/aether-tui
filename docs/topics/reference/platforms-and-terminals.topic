@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="platforms-and-terminals" title="Platforms and terminals">
+    <link-summary id="summary">See which operating systems, processors, and terminals the library supports, how it detects colors, and what has been tested.</link-summary>
+    <web-summary rel="summary"/>
+    <p>%product% runs on Java %java% or newer, on Linux, macOS, and Windows, for the processors in this table. On every other combination,
+        <code>Terminal.open()</code> throws an <code>UnsupportedOperationException</code>.</p>
+    <table id="operating-systems">
+        <tr><td>System</td><td>Processor (<code>os.arch</code>)</td><td>Interactive check by hand</td></tr>
+        <tr><td>Linux</td><td><code>amd64</code>, <code>aarch64</code></td><td>yes, in real terminals</td></tr>
+        <tr><td>macOS</td><td><code>aarch64</code>, <code>x86_64</code></td><td>no</td></tr>
+        <tr><td>Windows</td><td><code>amd64</code></td><td>no</td></tr>
+    </table>
+    <p>Windows on Arm is not supported. Commands, tests without a terminal, and drawing into a <code>ScreenBuffer</code> need no native access
+        and work wherever Java %java% runs.</p>
+    <chapter title="What has been tested" id="what-has-been-tested">
+        <p>The automated tests run on Linux, Windows, and macOS for each change. On each system they call its own functions for the terminal. They run on one kind of processor per system, so they
+            do not cover each processor of the table.</p>
+        <p>Interactive use
+            has been checked by hand on Linux only. In the terminal windows of macOS and Windows, that has not been done for version
+            %version%.</p>
+        <p>The tests on Linux run on Ubuntu, which uses <code>glibc</code>. Distributions with another C library, such as Alpine, are not part of
+            the tests, and neither are SSH, tmux, and containers. Try your program there before you ship it.</p>
+    </chapter>
+    <chapter title="What the terminal must understand" id="what-the-terminal-must-understand">
+        <p>The library writes the escape sequences of xterm and reads the same family. It does not look at <code>TERM</code> to choose others.
+            If the terminal lacks one of these, only the named part is missing or wrong:</p>
+        <table>
+            <tr><td>Sequence</td><td>Used for</td></tr>
+            <tr><td><code>?1049</code></td><td>second screen, so that the shell looks as before afterwards</td></tr>
+            <tr><td><code>?25</code></td><td>hiding and showing the cursor</td></tr>
+            <tr><td><code>?2004</code></td><td>pasted text as one event; without it, a paste arrives as keys</td></tr>
+            <tr><td><code>?1000</code>, <code>?1002</code>, <code>?1003</code>, <code>?1006</code></td><td>mouse, only if a view asks for it</td></tr>
+            <tr><td><code>38;5</code>, <code>48;5</code></td><td>indexed colors from 16 to 255</td></tr>
+            <tr><td><code>38;2</code>, <code>48;2</code></td><td>RGB colors, which both built-in themes use</td></tr>
+        </table>
+        <p>Newer keyboard protocols, such as the one of kitty, and reports about the focus of the window are not decoded. Key combinations that
+            only they can express do not arrive.</p>
+        <p>On Windows, the console must accept virtual terminal output, as Windows Terminal does. <code>Terminal.open()</code> refuses any other with
+            <code>the console does not support virtual terminal output</code>. The library turns the output mode on, together with UTF-8, and puts the
+            old settings back when the terminal is closed.</p>
+    </chapter>
+    <chapter title="Color detection" id="color-detection">
+        <p><code>terminal.capabilities().colorDepth()</code> looks only at environment variables. The first row that fits decides:</p>
+        <table>
+            <tr><td>Environment</td><td>Result</td></tr>
+            <tr><td><code>NO_COLOR</code> is set and not empty</td><td><code>NONE</code></td></tr>
+            <tr><td><code>TERM</code> is <code>dumb</code></td><td><code>NONE</code></td></tr>
+            <tr><td><code>COLORTERM</code> is <code>truecolor</code> or <code>24bit</code>, in any case</td><td><code>TRUE_COLOR</code></td></tr>
+            <tr><td><code>TERM</code> contains <code>256color</code></td><td><code>INDEXED_256</code></td></tr>
+            <tr><td>anything else, also without <code>TERM</code></td><td><code>BASIC_16</code></td></tr>
+        </table>
+        <p>The library reports this value and does not apply it. A program that must respect it chooses its own colors:
+            <a href="choose-colors-and-a-theme.topic">choose colors and a theme</a>.</p>
+    </chapter>
+    <chapter title="Java and native access" id="java-and-native-access">
+        <p>The library calls functions of the operating system through the Foreign Function and Memory API of Java. It loads no native library of
+            its own. Java asks for a permission: <a href="start-a-program.topic">start a program in a real terminal</a>.</p>
+        <p>There is no configuration for GraalVM native images.</p>
+    </chapter>
+</topic>

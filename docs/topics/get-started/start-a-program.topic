@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="start-a-program" title="Start a program in a real terminal">
+    <link-summary id="summary">Start a terminal application from the shell instead of the IDE console, allow native access, and ship it as one jar or one start script.</link-summary>
+    <web-summary rel="summary"/>
+    <p>Build the program, open a terminal window, and start it there with <code>java</code>. In the run console of an IDE,
+        <code>Terminal.open()</code> usually refuses to start. If your build makes no executable jar and no start script, let Maven write the class path:</p>
+    <tabs group="os">
+        <tab title="Linux and macOS" group-key="unix">
+            <code-block lang="shell"><![CDATA[mvn compile
+mvn dependency:build-classpath "-Dmdep.outputFile=cp.txt"
+java --enable-native-access=ALL-UNNAMED \
+  -cp "target/classes:$(cat cp.txt)" Tasks]]></code-block>
+        </tab>
+        <tab title="Windows" group-key="windows">
+            <p>In PowerShell:</p>
+            <code-block lang="shell"><![CDATA[mvn compile
+mvn dependency:build-classpath "-Dmdep.outputFile=cp.txt"
+java --enable-native-access=ALL-UNNAMED `
+  -cp "target/classes;$(Get-Content cp.txt)" Tasks]]></code-block>
+        </tab>
+    </tabs>
+    <p>The build file of <a href="run-your-first-program.topic">your first program</a> makes a jar or a script that needs one command instead.</p>
+    <p>The first command compiles the classes, and the second one writes the class path to a file. If <code>Tasks</code> is in a package, write its full name. The file <path>cp.txt</path> stays valid until a dependency changes, so after a change of the
+        code, <code>mvn compile</code> and the last command are enough.</p>
+    <p>With Gradle and its plugin <code>application</code>, run <code>gradle installDist</code> and start the script in <path>build/install</path>.</p>
+    <chapter title="Where a program finds a terminal" id="where">
+        <p>Standard input and standard output must both be the terminal. The way you start the program decides that:</p>
+        <table>
+            <tr><td>Started</td><td>What to do</td></tr>
+            <tr><td>in a terminal window</td><td>nothing: this works</td></tr>
+            <tr><td>with the run button of an IDE</td><td>build there, and start it in the terminal tab of the IDE or in a window</td></tr>
+            <tr><td>with <code>gradle run</code></td><td>use <code>gradle installDist</code> and the start script</td></tr>
+            <tr><td>with a pipe or a redirection</td><td>remove it, or offer a command without a screen</td></tr>
+        </table>
+        <p>Without a terminal, the program ends with an <code>IOException</code> such as <code>file descriptor 0 is not a terminal</code>.
+            <a href="program-does-not-start.topic">The program does not start</a> lists the messages and their causes.</p>
+        <p>To use the debugger of an IDE, start the program in a terminal with the option
+            <code>-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=5005</code>. Then attach the debugger to port 5005. The option prints one line
+            before the screen opens.</p>
+    </chapter>
+    <chapter title="Allow native access" id="native-access">
+        <p>The library changes the mode of the terminal through functions of the operating system. Java asks for a permission before such a call, and
+            prints a warning if it has none. There are three places for it:</p>
+        <table>
+            <tr><td>Place</td><td>Good for</td></tr>
+            <tr><td><code>--enable-native-access=ALL-UNNAMED</code> before <code>-cp</code></td><td>a start command or a script</td></tr>
+            <tr><td><code>Enable-Native-Access: ALL-UNNAMED</code> in the manifest</td><td>a program started with <code>java -jar</code></td></tr>
+            <tr><td>the option in the variable <code>JDK_JAVA_OPTIONS</code></td><td>a start command that you cannot change</td></tr>
+        </table>
+        <p><code>ALL-UNNAMED</code> means the whole class path. Every library on it is allowed to call native functions then, not only %product%.</p>
+        <p>With the variable, <code>java</code> prints a line about it at every start, and the option applies to every Java program of that
+            shell.</p>
+    </chapter>
+    <chapter title="Ship it as one command" id="ship">
+        <p>With Maven, two plugins make an executable jar. Both belong in the element <code>plugins</code> of <code>build</code>. The first one copies
+            the libraries to <path>target/lib</path>:</p>
+        <code-block lang="xml" src="regions/start-a-program-copy-libraries.xml"/>
+        <p>The second one writes the main class, the class path, and the permission into the manifest:</p>
+        <code-block lang="xml" src="regions/start-a-program-jar.xml"/>
+        <p>In <code>build</code>, also set <code>finalName</code> to <code>tasks</code> for a short file name. After
+            <code>mvn package</code>, this is all it takes:</p>
+        <code-block lang="shell">java -jar target/tasks.jar</code-block>
+        <p>The jar looks for <path>lib</path> in its own folder. Copy both together, or the start fails with a
+            <code>NoClassDefFoundError</code> that names a class of <code>de/splatgames/aether/tui</code>.</p>
+        <p>With Gradle, the plugin <code>application</code> writes a start script for each system. The script contains the option from
+            <code>applicationDefaultJvmArgs</code>:</p>
+        <code-block lang="kotlin"><![CDATA[application {
+    mainClass = "Tasks"
+    applicationDefaultJvmArgs =
+        listOf("--enable-native-access=ALL-UNNAMED")
+}]]></code-block>
+        <p><code>gradle installDist</code> puts the script and all jars into <path>build/install</path>, and <code>gradle distZip</code> packs them into one
+            file. The computer that runs the program needs Java %java% or newer in every case.</p>
+    </chapter>
+    <chapter title="Give the program a name of its own" id="script">
+        <p>To type <code>tasks</code> instead of the <code>java</code> command, put a script into a folder of your <code>PATH</code>. It passes its arguments to the program:</p>
+        <tabs group="os">
+            <tab title="Linux and macOS" group-key="unix">
+                <p>Save this as <path>tasks</path>, and run <code>chmod +x tasks</code> once:</p>
+                <code-block lang="shell"><![CDATA[#!/bin/sh
+# The jar and its folder lib are in the folder tasks.
+exec java -jar "$HOME/tasks/tasks.jar" "$@"]]></code-block>
+            </tab>
+            <tab title="Windows" group-key="windows">
+                <p>Save this as <path>tasks.cmd</path>:</p>
+                <code-block lang="shell"><![CDATA[@echo off
+java -jar "%USERPROFILE%\tasks\tasks.jar" %*]]></code-block>
+            </tab>
+        </tabs>
+        <p>The program still reads and writes files in the folder where you call it, not in the folder of the jar.</p>
+    </chapter>
+    <chapter title="Check the start" id="check">
+        <p>Start the program and quit it. The window looks as before, and Java printed no line that begins with
+            <code>WARNING: A restricted method</code>. If it did, the permission is missing, or it comes after the name of the main class. There it is an argument of your
+            program.</p>
+    </chapter>
+    <seealso>
+        <category ref="tasks">
+            <a href="tutorial-show-a-task-list.topic"/>
+        </category>
+    </seealso>
+</topic>

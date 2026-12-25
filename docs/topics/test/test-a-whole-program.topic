@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="test-a-whole-program" title="Test a whole program">
+    <link-summary id="summary">Run a terminal program in a JUnit test with a terminal in memory: type keys, wait for text on the screen, and check that it ends.</link-summary>
+    <web-summary rel="summary"/>
+    <p>Run the program on the real event loop, but with a terminal in memory. The test types keys, waits until the screen shows a text,
+        and checks that the program ends.</p>
+    <p>This test marks a task as done and quits with Ctrl+C:</p>
+    <code-block lang="java" src="regions/test-a-program-keys.java"/>
+    <p>The class <code>ProgramRun</code> is not part of the library. You copy it into your tests, with the two classes that it needs, in the next
+        chapter. These are the imports of the tests:</p>
+    <code-block lang="java" src="regions/test-a-program-imports.java" collapsible="true" collapsed-title="Imports of TaskProgramTest.java"/>
+    <p><code>type</code> sends the bytes that a real terminal sends, so the test also covers the decoding of keys. After Ctrl+C the
+        program must have quit and given back <tooltip term="raw mode">raw mode</tooltip>. The view <code>TaskView</code> is the one from the
+        page about testing a view. A program without views is started directly: <code>ProgramRun.start(new Tasks(), 40, 8)</code>.</p>
+    <p>Use such a test for the decoding of keys, work in the background, and the end of the program.
+        <a href="test-a-view-without-a-terminal.topic">A view alone</a> needs no event loop.</p>
+    <p>If the program throws, <code>await</code> fails at once with that exception as its cause. If the text never appears, it fails after
+        a minute and prints the last screen.</p>
+    <chapter title="Copy the terminal in memory" id="copy-the-terminal">
+        <p>The library has no test kit, but <a href="%api%/de/splatgames/aether/tui/terminal/Terminal.html"><code>Terminal</code></a> is an interface that a test can
+            implement. Copy two classes into your test sources. The first is the terminal: a queue for the keys and a buffer for
+            the output.</p>
+        <code-block lang="java" src="regions/harness-memory-terminal.java" collapsible="true" collapsed-title="MemoryTerminal.java"/>
+        <p>The second runs a program with it and keeps the screen of each render:</p>
+        <code-block lang="java" src="regions/harness-program-run.java" collapsible="true" collapsed-title="ProgramRun.java"/>
+        <p><code>ProgramRun</code> also needs the class <code>Screens</code> with the methods that
+            <a href="test-a-view-without-a-terminal.topic" anchor="turn-the-screen-into-text">turn a screen into text</a>. Put all three
+            into the package of your test.</p>
+    </chapter>
+    <chapter title="Type special keys" id="type-special-keys">
+        <p>Letters and Space are typed as they are. A special key is a short sequence of characters:</p>
+        <table>
+            <tr><td>Key</td><td>Java text</td></tr>
+            <tr><td>Enter</td><td><code>"\r"</code></td></tr>
+            <tr><td>Tab, Shift+Tab</td><td><code>"\t"</code>, <code>"\u001b[Z"</code></td></tr>
+            <tr><td>Backspace</td><td><code>"\u007f"</code></td></tr>
+            <tr><td>Escape</td><td><code>"\u001b"</code></td></tr>
+            <tr><td>Up, Down</td><td><code>"\u001b[A"</code>, <code>"\u001b[B"</code></td></tr>
+            <tr><td>Right, Left</td><td><code>"\u001b[C"</code>, <code>"\u001b[D"</code></td></tr>
+            <tr><td>Ctrl+C</td><td><code>"\u0003"</code></td></tr>
+        </table>
+        <p>After Escape, wait for its effect before you type the next key. Otherwise both arrive as one key with Alt, as in a real
+            terminal.</p>
+    </chapter>
+    <chapter title="Wait for the screen, not for a time" id="wait-for-the-screen">
+        <p>The program runs on another thread. A pause of fixed length is too short on a busy build server and too long everywhere else.
+            Wait for a text that only the new screen has.</p>
+        <p>To see a state that passes quickly, let the test decide when the work ends. Here the list is loaded when the test completes
+            <code>file</code>:</p>
+        <code-block lang="java" src="regions/test-a-program-background.java"/>
+    </chapter>
+    <chapter title="Change the window size" id="change-the-window-size">
+        <p>Set another size while the program runs. The event loop asks the terminal for its size again and again, so the program receives a
+            <code>ResizeEvent</code> and draws anew:</p>
+        <code-block lang="java" src="regions/test-a-program-resize.java"/>
+    </chapter>
+    <chapter title="Try the real terminal on a build server" id="real-terminal-on-a-build-server">
+        <p>The terminal in memory does not cover native access and the settings of the operating system. For those, start the program once in
+            a pseudo terminal. This script, <path>run-in-terminal.sh</path>, compares the settings before and after:</p>
+        <code-block lang="shell"><![CDATA[stty rows 24 cols 80
+before=$(stty -g)
+java --enable-native-access=ALL-UNNAMED -cp "$CP" Tasks || exit 1
+test "$before" = "$(stty -g)"]]></code-block>
+        <p>On Linux, the command <code>script</code> creates the pseudo terminal. <code>printf</code> types q, the key that quits, and the time limit
+            ends a program that hangs:</p>
+        <code-block lang="shell"><![CDATA[export CP="target/classes:$(cat cp.txt)"
+printf q | timeout 60 script -qec "sh run-in-terminal.sh" screen.log
+echo "exit code: $?"]]></code-block>
+        <p>The exit code is 0 only if the program ended without an exception and the terminal has its old settings. The file
+            <path>screen.log</path> holds what was drawn, with all escape sequences. The class path comes from
+            <a href="start-a-program.topic">the file that Maven writes</a>.</p>
+    </chapter>
+    <seealso>
+        <category ref="concepts">
+            <a href="how-the-terminal-is-restored.topic"/>
+        </category>
+        <category ref="tasks">
+            <a href="program-does-not-start.topic"/>
+        </category>
+    </seealso>
+</topic>

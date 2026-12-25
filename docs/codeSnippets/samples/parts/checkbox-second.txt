@@ -1,0 +1,3 @@
+[x] Show done tasks
+[x] Show names
+names on

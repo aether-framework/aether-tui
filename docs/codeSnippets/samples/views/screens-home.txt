@@ -1,0 +1,4 @@
+Tasks
+[ ] Buy milk
+
+F2: settings  Ctrl+C: quit

@@ -1,0 +1,7 @@
+Buy milk
+Call Ada
+Water th Delete "Buy milk"?
+         y: yes  Esc: no
+
+
+Delete: delete  Ctrl+C: quit

@@ -1,0 +1,6 @@
+Call Ada
+Water the plants
+
+
+New task
+d: delete  q: quit  Ctrl+N: new task  Ctrl+C: quit

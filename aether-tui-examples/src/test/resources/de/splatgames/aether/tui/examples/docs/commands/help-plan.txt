@@ -1,0 +1,12 @@
+Usage: plan [options] <title>...
+
+Plan a task
+
+Arguments:
+  <title>...  the words of the task
+
+Options:
+  --first                  put the task at the top
+  --minutes, -m <minutes>  how long it takes (default: 15)
+  --due <date>             the last day, such as 2026-12-31
+  --tag <tag>              a tag of the task (repeatable)

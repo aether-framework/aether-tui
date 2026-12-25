@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="home" title="Aether TUI">
+    <link-summary id="summary">Build full-screen terminal applications in plain Java: start with a small program, then find the task you want to solve.</link-summary>
+    <web-summary rel="summary"/>
+    <section-starting-page>
+        <title>Aether TUI</title>
+        <description>A Java library for programs that fill the terminal window and are driven by keys, with lists, text fields, dialogs, and commands.</description>
+        <spotlight>
+            <a href="run-your-first-program.topic" type="start" summary="A task list that reacts to keys, from an empty folder.">Run your first program</a>
+            <a href="tutorial-show-a-task-list.topic" type="learn" summary="Five parts: list, text field, dialog, loading, commands.">Build an application step by step</a>
+        </spotlight>
+        <primary>
+            <title>Start from what you have</title>
+            <a href="what-aether-tui-does.topic" summary="What fits, which part you need, and what is not included."/>
+            <a href="install.topic" summary="The dependency for Maven and Gradle. You need Java %java%."/>
+            <a href="add-an-interactive-mode.topic" summary="A screen for a command-line tool that you already have."/>
+        </primary>
+        <secondary>
+            <title>Solve a problem</title>
+            <a href="terminal-is-broken.topic" summary="The shell shows nothing you type, or prints strange characters."/>
+            <a href="test-a-view-without-a-terminal.topic" summary="Send keys and compare the screen in a JUnit test."/>
+        </secondary>
+        <misc>
+            <cards>
+                <title>All topics</title>
+                <a href="build.topic" summary="The event loop, views, widgets, keys, dialogs, and slow work.">Build an application</a>
+                <a href="text.topic" summary="Text fields, keys, the mouse, colors, and drawing.">Text, input, and rendering</a>
+                <a href="commands.topic" summary="Commands from the shell and commands typed in the program.">Commands</a>
+                <a href="test.topic" summary="Tests without a terminal, and help when something is wrong.">Test and diagnose</a>
+                <a href="reference.topic" summary="Keys, limits, platforms, modules, and terms.">Reference</a>
+            </cards>
+        </misc>
+    </section-starting-page>
+</topic>

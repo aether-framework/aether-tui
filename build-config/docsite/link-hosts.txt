@@ -1,0 +1,4 @@
+docs.splatgames.de
+github.com
+plugins.jetbrains.com
+semver.org

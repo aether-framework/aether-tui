@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="program-does-not-start" title="The program does not start">
+    <link-summary id="summary">Find the message that your terminal program prints at the start, such as file descriptor 0 is not a terminal, and the command that starts it.</link-summary>
+    <web-summary rel="summary"/>
+    <p>Open a terminal window and start the program there with <code>java</code>. Most programs that do not start were started where there
+        is no real terminal, such as the console of an IDE. If a message still appears, find it in the headings.</p>
+    <chapter title="file descriptor 0 is not a terminal (errno 25)" id="not-a-terminal">
+        <p><code>Terminal.open()</code> throws this <code>IOException</code> when standard input is not a terminal. With descriptor 1,
+            it is standard output. The program needs both; only standard error can go to a file. The number at the end can differ.</p>
+        <p>In a Maven project, type these commands in a terminal window in the folder of the project. They start the class
+            <code>Tasks</code>; on Windows, use PowerShell:</p>
+        <tabs group="os">
+            <tab title="Linux and macOS" group-key="unix">
+                <code-block lang="shell"><![CDATA[mvn compile
+mvn dependency:build-classpath "-Dmdep.outputFile=cp.txt"
+CP="target/classes:$(cat cp.txt)"
+java --enable-native-access=ALL-UNNAMED -cp "$CP" Tasks]]></code-block>
+            </tab>
+            <tab title="Windows" group-key="windows">
+                <code-block lang="shell"><![CDATA[mvn compile
+mvn dependency:build-classpath "-Dmdep.outputFile=cp.txt"
+$CP = "target/classes;$(Get-Content cp.txt)"
+java --enable-native-access=ALL-UNNAMED -cp "$CP" Tasks]]></code-block>
+            </tab>
+        </tabs>
+        <p>Replace <code>Tasks</code> with your main class, including its package. Gradle and a start script are covered in
+            <a href="start-a-program.topic">start a program in a real terminal</a>.</p>
+        <p>If the message stays, the place where you start the program decides what helps:</p>
+        <table>
+            <tr><td>Started</td><td>Correction</td></tr>
+            <tr><td>in the run console of an IDE, or with <code>gradle run</code></td><td>use a terminal window and <code>java</code></td></tr>
+            <tr><td>with <code>|</code>, <code>&lt;</code>, or <code>&gt;</code></td><td>remove the pipe or the redirection</td></tr>
+            <tr><td>with <code>ssh host program</code></td><td>add <code>-t</code></td></tr>
+            <tr><td>with <code>docker run</code></td><td>add <code>-it</code></td></tr>
+            <tr><td>by cron, a service, or a build server</td><td>there is no terminal: run a command without a screen</td></tr>
+        </table>
+        <p>On Linux and macOS, the shell can tell you what it has in that place. It prints 0 for a terminal and 1 for anything else:</p>
+        <code-block lang="shell"><![CDATA[test -t 0; echo "input: $?"
+test -t 1; echo "output: $?"]]></code-block>
+        <p>If your tool must also work without a terminal, decide that before you open one:
+            <a href="add-an-interactive-mode.topic">add an interactive mode to a tool</a>.</p>
+    </chapter>
+    <chapter title="NoClassDefFoundError: de/splatgames/aether/tui/core/Program" id="class-not-found">
+        <p>The class path holds your classes, but not the library. Java also prints <code>Could not find or load main class</code>, although
+            your class is there. Print the class path from the first entry:</p>
+        <code-block lang="shell"><![CDATA[echo "$CP"]]></code-block>
+        <p>It must name four jar files: <code>%terminal%</code>, <code>%engine%</code>, <code>%api-module%</code>, and <code>%widgets%</code>.
+            If they are missing, check the dependency in your <path>pom.xml</path>. Then let Maven write <path>cp.txt</path> again.</p>
+        <p>A <code>ClassNotFoundException</code> with the name of your own class has another cause. The folder with your compiled classes is
+            missing, or the name lacks its package.</p>
+    </chapter>
+    <chapter title="standard input is not a console (GetConsoleMode, GetLastError 6)" id="not-a-console">
+        <p>This is the message of Windows for a program without a real terminal. The number at the end can differ, and the message can name
+            standard output. A process that has no console at all gets <code>standard input has no console handle</code>.</p>
+        <p>Start the program with <code>java</code> in a console window, and remove any pipe or redirection. With <code>javaw</code>, you
+            see no message at all, because there is no console to print it to.</p>
+        <p>Two messages have another cause: <code>the console does not support virtual terminal output</code> and
+            <code>the console did not accept virtual terminal output mode</code>. The console window does not understand escape sequences.
+            Use a newer one, such as Windows Terminal.</p>
+    </chapter>
+    <chapter title="IllegalCallerException: Illegal native access from an unnamed module" id="native-access-denied">
+        <p>Native access is denied, and <code>Terminal.open()</code> cannot work without it. The cause is the option
+            <code>--illegal-native-access=deny</code> without a permission. Look for it in the start command and in the variables that Java
+            reads:</p>
+        <code-block lang="shell"><![CDATA[echo "$JAVA_TOOL_OPTIONS $JDK_JAVA_OPTIONS"]]></code-block>
+        <p>In PowerShell, write <code>$env:JAVA_TOOL_OPTIONS</code> and <code>$env:JDK_JAVA_OPTIONS</code> instead.</p>
+        <p>Add <code>--enable-native-access=ALL-UNNAMED</code>. It grants native access to the whole class path, not only to
+            %product%.</p>
+    </chapter>
+    <chapter title="no terminal backend for os.name=Linux, os.arch=riscv64" id="no-backend">
+        <p>The library does not support this combination of operating system and processor. <code>Terminal.open()</code> throws an
+            <code>UnsupportedOperationException</code> that names both values as Java reports them. To see them without the program:</p>
+        <code-block lang="shell"><![CDATA[java -XshowSettings:properties -version]]></code-block>
+        <p>Compare them with the <a href="platforms-and-terminals.topic">supported platforms</a>. Commands that open no terminal still
+            work on such a machine.</p>
+    </chapter>
+    <chapter title="has been compiled by a more recent version of the Java Runtime (class file version 69.0)" id="class-version">
+        <p>Java throws an <code>UnsupportedClassVersionError</code>: the <code>java</code> that starts the program is older than Java %java%.
+            Look at the version and at the place of the command:</p>
+        <code-block lang="shell"><![CDATA[java -version
+command -v java]]></code-block>
+        <p>In PowerShell, the second command is <code>Get-Command java</code>. A build tool can use another Java than your shell, because it
+            reads <code>JAVA_HOME</code>. Start the program with the <path>bin/java</path> of the installation that compiled it.</p>
+        <p>The compiler of an older Java stops earlier, with <code>release version 25 not supported</code>.</p>
+    </chapter>
+    <chapter title="IllegalStateException: raw mode is already active" id="raw-mode-active">
+        <p>Two parts of the program switch the same terminal to <tooltip term="raw mode">raw mode</tooltip>. The event loop does that itself
+            in <code>run</code>, so your code must not call <code>enterRawMode()</code> before it. Search for that call:</p>
+        <code-block lang="shell"><![CDATA[grep -rn "enterRawMode" src/main]]></code-block>
+        <p>If you read keys on your own first, close the <code>RawModeHandle</code> before you call <code>run</code>.</p>
+    </chapter>
+    <chapter title="IllegalStateException: an EventLoop runs only once" id="runs-only-once">
+        <p><code>run</code> was called a second time on the same object. The message <code>event loop is closed</code> has the same
+            correction: build a new event loop for each run. The terminal can stay open between two of them.</p>
+        <p>The message <code>terminal is closed</code> means that the <code>Terminal</code> was closed too early. Open it first in the
+            <code>try</code> statement and the event loop second; Java then closes them in the opposite order.</p>
+    </chapter>
+    <chapter title="WARNING: A restricted method in java.lang.foreign.Linker has been called" id="restricted-method">
+        <p>The program runs, but Java prints four lines first. The library calls the operating system, and you did not say that it is
+            allowed to. Add the option before the class path:</p>
+        <code-block lang="shell"><![CDATA[java --enable-native-access=ALL-UNNAMED -cp "$CP" Tasks]]></code-block>
+        <p><code>CP</code> holds the class path from the commands in the first entry. An option behind the name of the main class goes to your
+            program as an argument, and the warning stays.</p>
+    </chapter>
+</topic>

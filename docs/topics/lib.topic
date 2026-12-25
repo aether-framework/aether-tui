@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="lib" title="Library" is-library="true">
+    <snippet id="add-dependencies">
+        <tabs group="build-tool">
+            <tab title="Maven" group-key="maven">
+                <p>These blocks belong in the element <code>project</code> of your <path>pom.xml</path>. The first property makes Maven
+                    compile for Java %java%, which the library needs:</p>
+                <code-block lang="xml" ignore-vars="false"><![CDATA[<properties>
+    <maven.compiler.release>%java%</maven.compiler.release>
+    <aether-tui.version>%version%</aether-tui.version>
+</properties>
+
+<dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>%group%</groupId>
+            <artifactId>%bom%</artifactId>
+            <version>${aether-tui.version}</version>
+            <type>pom</type>
+            <scope>import</scope>
+        </dependency>
+    </dependencies>
+</dependencyManagement>]]></code-block>
+                <p>The BOM sets the version of all artifacts, so the dependency has none:</p>
+                <code-block lang="xml" ignore-vars="false"><![CDATA[<dependencies>
+    <dependency>
+        <groupId>%group%</groupId>
+        <artifactId>%widgets%</artifactId>
+    </dependency>
+</dependencies>]]></code-block>
+            </tab>
+            <tab title="Gradle" group-key="gradle">
+                <p>This is a complete <path>build.gradle.kts</path> for Java %java%. If you have one already, add the dependencies to it:</p>
+                <code-block lang="kotlin" ignore-vars="false"><![CDATA[plugins {
+    java
+}
+
+repositories {
+    mavenCentral()
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(%java%)
+    }
+}
+
+dependencies {
+    implementation(
+        platform("%group%:%bom%:%version%")
+    )
+    implementation("%group%:%widgets%")
+}]]></code-block>
+            </tab>
+        </tabs>
+    </snippet>
+    <snippet id="add-junit">
+        <tabs group="build-tool">
+            <tab title="Maven" group-key="maven">
+                <code-block lang="xml" ignore-vars="false"><![CDATA[<dependency>
+    <groupId>org.junit.jupiter</groupId>
+    <artifactId>junit-jupiter</artifactId>
+    <version>%junit%</version>
+    <scope>test</scope>
+</dependency>]]></code-block>
+            </tab>
+            <tab title="Gradle" group-key="gradle">
+                <code-block lang="kotlin" ignore-vars="false"><![CDATA[dependencies {
+    testImplementation("org.junit.jupiter:junit-jupiter:%junit%")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher:%junit%")
+}
+
+tasks.test {
+    useJUnitPlatform()
+}]]></code-block>
+            </tab>
+        </tabs>
+    </snippet>
+</topic>

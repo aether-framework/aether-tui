@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="widgets-and-their-keys" title="Widgets and their keys">
+    <link-summary id="summary">Look up which keys and clicks each of the five widgets takes, which it leaves to your program, and when its listeners run.</link-summary>
+    <web-summary rel="summary"/>
+    <p>A key goes to the widget that has the focus. What the tables list is consumed there, and every other key passes on to the focus ring
+        and your view.</p>
+    <chapter title="Compare the widgets" id="compare">
+        <p>All five are in the module <code>%widgets%</code>. There is no button, checkbox, progress bar, menu, or text field with several lines:
+            <a href="write-your-own-widget.topic">write your own</a> for these.</p>
+        <table>
+            <tr><td>Widget</td><td>Shows</td><td>Takes focus</td><td>Listeners</td></tr>
+            <tr><td><code>TextInput</code></td><td>one line to type in</td><td>yes</td><td><code>onChange</code>, <code>onSubmit</code></td></tr>
+            <tr><td><code>ListWidget</code></td><td>one row per object</td><td>yes</td><td><code>onSelectionChange</code>, <code>onSubmit</code></td></tr>
+            <tr><td><code>Table</code></td><td>rows with columns</td><td>yes</td><td><code>onSelectionChange</code>, <code>onSubmit</code></td></tr>
+            <tr><td><code>TabBar</code></td><td>titles in one row</td><td>yes</td><td><code>onSelectionChange</code></td></tr>
+            <tr><td><code>Spinner</code></td><td>a moving sign</td><td>no</td><td>none</td></tr>
+        </table>
+        <p>No widget consumes Escape, Insert, or a function key, so these are free for <a href="bind-keys-to-actions.topic">key bindings</a> of your view. Tab and Shift+Tab are not consumed either, but the focus ring uses them to move the focus.</p>
+    </chapter>
+    <chapter title="TextInput" id="text-input">
+        <p>The field consumes every character without Ctrl, Alt, or Meta, and these keys:</p>
+        <table>
+            <tr><td>Key</td><td>Effect in the field</td></tr>
+            <tr><td>Left, Right</td><td>one character</td></tr>
+            <tr><td>Ctrl or Alt with Left, Right</td><td>one word</td></tr>
+            <tr><td>Home, Ctrl+A</td><td>to the start</td></tr>
+            <tr><td>End, Ctrl+E</td><td>to the end</td></tr>
+            <tr><td>Backspace, Ctrl+Backspace</td><td>deletes the character before the cursor</td></tr>
+            <tr><td>Delete</td><td>deletes the character at the cursor</td></tr>
+            <tr><td>Ctrl+W, Alt+Backspace</td><td>deletes the word before the cursor</td></tr>
+            <tr><td>Ctrl+U</td><td>deletes to the start</td></tr>
+            <tr><td>Ctrl+K</td><td>deletes to the end</td></tr>
+            <tr><td>Enter</td><td>calls <code>onSubmit</code>; ignored without that listener</td></tr>
+        </table>
+        <p>Up and Down are ignored, so your view can use them, for example to bring back earlier entries. A paste is inserted as one line and
+            calls <code>onChange</code> once. The field takes no mouse events. See
+            <a href="let-the-user-type-text.topic">how to read and check a line</a>.</p>
+    </chapter>
+    <chapter id="list-and-table">
+        <title><code>ListWidget</code> and <code>Table</code></title>
+        <p>Both react to the same keys, without Ctrl, Alt, or Shift:</p>
+        <table>
+            <tr><td>Input</td><td>Effect</td></tr>
+            <tr><td>Up, Down</td><td>selects the row before or after</td></tr>
+            <tr><td>Page Up, Page Down</td><td>moves by the number of visible rows</td></tr>
+            <tr><td>Home, End</td><td>selects the first or last row</td></tr>
+            <tr><td>Enter</td><td>calls <code>onSubmit</code>; ignored without that listener or without rows</td></tr>
+            <tr><td>Left click on a row</td><td>selects it</td></tr>
+            <tr><td>Wheel</td><td>selects the row before or after</td></tr>
+        </table>
+        <p>Characters and pastes are ignored. The selection stops at both ends, and the key is consumed there too. A click on the header of
+            a table is consumed and does nothing.</p>
+        <p>For a table, see also <a href="show-a-table.topic">columns and sorting</a>. Rows and new data are explained for
+            <a href="show-a-list.topic">the list</a>.</p>
+    </chapter>
+    <chapter title="TabBar" id="tab-bar">
+        <p>The bar works from left to right and does not start again after the last tab:</p>
+        <table>
+            <tr><td>Input</td><td>Effect</td></tr>
+            <tr><td>Left, Right</td><td>selects the tab beside it</td></tr>
+            <tr><td>Home, End</td><td>selects the first or last tab</td></tr>
+            <tr><td>Left click on a title</td><td>selects that tab</td></tr>
+            <tr><td>Pointer over a title</td><td>underlines it; without a click only with <code>MouseMode.ALL_MOTION</code></td></tr>
+            <tr><td>Other mouse events on the bar</td><td>consumed without an effect</td></tr>
+        </table>
+        <p>The listener receives the number of the tab, counted from 0. Enter is ignored. An example is in
+            <a href="switch-between-screens.topic" anchor="tabs">tabs for screens of equal rank</a>.</p>
+    </chapter>
+    <chapter title="Spinner" id="spinner">
+        <p>A spinner takes no keys and no clicks. It moves only if the event loop gets the effect of <code>start()</code> and the spinner gets the
+            messages for it through <code>handle</code>. See <a href="show-that-work-is-in-progress.topic">show that work is in progress</a>.</p>
+    </chapter>
+    <chapter title="What holds for all of them" id="all">
+        <p>These rules answer most questions about a widget that does not react as expected:</p>
+        <list>
+            <li><p>A listener runs only after a key, a paste, a click, or a turn of the wheel. <code>setText</code>, <code>setItems</code>, <code>setRows</code>,
+                <code>setTabs</code>, and <code>select</code> call none.</p></li>
+            <li><p>A listener returns an effect, never <code>null</code>: that throws, for example, <code>onSubmit listener returned null</code>.</p></li>
+            <li><p>Mouse events arrive only if <a href="react-to-the-mouse.topic">the view asks for them</a> and passes them to
+                <code>handleMouse</code>. A click does not move the focus.</p></li>
+            <li><p><code>select</code> with a number outside the rows throws <code>index out of range [0, 3): 3</code>.</p></li>
+            <li><p>Line breaks and tabs in a text become one space, and other control characters are left out.</p></li>
+            <li><p>Colors come from the theme. Only the spinner has a style of its own.</p></li>
+        </list>
+    </chapter>
+</topic>

@@ -1,0 +1,6 @@
+Tasks
+> [ ] Buy milk
+  [ ] Call Ada
+  [ ] Water the plants
+
+Space: done  q: quit

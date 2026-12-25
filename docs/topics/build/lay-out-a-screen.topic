@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="lay-out-a-screen" title="Lay out a screen that can be resized">
+    <link-summary id="summary">Divide the window into header, panes, and footer, follow each change of its size, and show a message when it is too small.</link-summary>
+    <web-summary rel="summary"/>
+    <p>Compute the place of every part in <code>render</code>, from the width and height of the screen you get there. The next drawing after
+        a change of the window then fits by itself:</p>
+    <code-block lang="java" src="regions/lay-out-a-screen-render.java"/>
+    <p>The method belongs to <code>PanesView</code>, a class that implements <code>View</code> and runs on <a href="views-and-the-stack.topic">a view stack</a>. <code>people</code> and <code>tasks</code> are two <code>ListWidget</code> fields, and <code>TWO_PANES</code> is 40.</p>
+    <p>A <code>Region</code> is a rectangle in columns and rows, counted from 0 at the top left. Each widget draws into the region that
+        you pass and leaves the rest alone. There is no layout manager that divides the window: the arithmetic is yours. <code>height - 2</code> leaves one row for the header and one for the footer.</p>
+    <p>In a window with at least 40 columns, the people take the left third, one column stays free, and the tasks get the remaining width. In
+        a narrower one <code>left</code> is 0. A widget with an empty region draws nothing.</p>
+    <chapter title="Prepare for a window that is too small" id="too-small">
+        <p>The user of your program can make the window as small as they like. <code>height - 2</code> is then negative. A region with a negative size throws <code>height must not be negative: -1</code>, which ends the program.</p>
+        <p>Decide on a smallest size, as the check at the beginning does, and draw one line instead. If your view stays useful in any size,
+            write <code>Math.max(0, height - 2)</code>. Text that you draw past the edge is cut off and does no harm.</p>
+    </chapter>
+    <chapter title="React to a new size" id="react">
+        <p>Most views have nothing to do when the size changes, because the event loop draws again. This one has: the people disappear from a
+            narrow window and must <a href="move-the-focus-between-fields.topic" anchor="hidden-fields">leave the focus ring</a>. The new size arrives
+            as a <code>ResizeEvent</code>:</p>
+        <code-block lang="java" src="regions/lay-out-a-screen-resize.java"/>
+        <p>The call in <code>onEnter</code> and the one for the event are both needed. When the program starts, <code>context.columns()</code> still returns 0 in <code>onEnter</code>, and the first event follows right
+            after. A view that you open later gets no event until the window changes, but <code>context.columns()</code> already returns the real width there.</p>
+        <p><code>render</code> and <code>resized</code> compare with the same constant. If they differ, keys go to a list that nobody sees.</p>
+        <p>All views on the stack get the event, also those behind a dialog.</p>
+    </chapter>
+    <chapter title="Center a part or align it to an edge" id="center">
+        <p><code>Layout</code> computes the place of a part whose size you know. <code>Layout.center</code> returns the region in the middle, and <code>Layout.place</code> takes an <code>Align</code> for each direction. Here <code>window</code> is <code>new Region(0, 0, 80, 24)</code>:</p>
+        <table>
+            <tr><td>Call</td><td>Region (x, y, width, height)</td></tr>
+            <tr><td><code>center(window, 20, 4)</code></td><td>30, 10, 20, 4</td></tr>
+            <tr><td><code>place(window, 20, 4, END, START)</code></td><td>60, 0, 20, 4</td></tr>
+        </table>
+        <p>If the part is larger than the window, the region is as large as the window. It never starts outside.</p>
+    </chapter>
+    <chapter title="Test it in two sizes" id="check">
+        <p>Drag the edge of the window until the left pane disappears. The tasks move to the left edge:</p>
+        <compare type="top-bottom" first-title="In 45 columns" second-title="In 24 columns">
+            <code-block lang="plain text" src="samples/parts/panes-wide.txt"/>
+            <code-block lang="plain text" src="samples/parts/panes-narrow.txt"/>
+        </compare>
+        <p>A test can do the same with a <a href="test-a-whole-program.topic">terminal in memory</a>.</p>
+    </chapter>
+    <seealso>
+        <category ref="tasks">
+            <a href="draw-on-the-screen.topic"/>
+            <a href="show-long-text.topic"/>
+        </category>
+        <category ref="api">
+            <a href="%api%/de/splatgames/aether/tui/view/Region.html">Region</a>
+            <a href="%api%/de/splatgames/aether/tui/view/Layout.html">Layout</a>
+        </category>
+    </seealso>
+</topic>

@@ -1,0 +1,4 @@
+Buy milk
+ Delete "Buy milk"
+ y: yes  Esc: no
+Delete: delete  Ct

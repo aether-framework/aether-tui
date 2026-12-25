@@ -1,0 +1,7 @@
+init
+update: window of 40 x 5
+render: 0 tasks
+update: added Buy milk
+update: added Call Ada
+render: 2 tasks
+update: quit

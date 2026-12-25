@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="how-wide-text-is" title="How wide a text is">
+    <link-summary id="summary">Why columns shift when a name has an accent, a Chinese character, or an emoji, and how to cut and fill text to a fixed width.</link-summary>
+    <web-summary rel="summary"/>
+    <p>A terminal places text in columns, and <code>String.length()</code> does not count columns. Measure text with <code>TextWidth.of</code>
+        before you align it. The two numbers often differ if a text is not plain English:</p>
+    <table>
+        <tr><td>Text</td><td><code>length()</code></td><td>Columns</td></tr>
+        <tr><td><code>Tasks</code></td><td>5</td><td>5</td></tr>
+        <tr><td><code>café</code>, é as one code point</td><td>4</td><td>4</td></tr>
+        <tr><td><code>café</code>, e followed by a combining accent</td><td>5</td><td>4</td></tr>
+        <tr><td>two Chinese characters</td><td>2</td><td>4</td></tr>
+        <tr><td>a smiling face</td><td>2</td><td>2</td></tr>
+        <tr><td>a family of three as one emoji</td><td>8</td><td>2</td></tr>
+        <tr><td>a red heart, <code>U+2764 U+FE0F</code></td><td>2</td><td>1, but some terminals draw 2</td></tr>
+    </table>
+    <p>The length counts the <code>char</code> values in memory. Accents and invisible joiners add to it without
+        needing a column. Most Chinese, Japanese, and Korean characters are one <code>char</code>, but fill two columns.</p>
+    <chapter id="string-format"><title>Why <code>String.format</code> shifts the columns</title>
+        <p>This loop from a <code>render</code> method puts the day after a title that is filled to 16. <code>tasks</code> is the list of the program, and
+            <code>due</code> returns the day. <code>String.format</code> counts <code>char</code> values:</p>
+        <code-block lang="java" src="regions/how-wide-text-is-format.java"/>
+        <p>With a method that counts columns, the loop stays the same:</p>
+        <code-block lang="java" src="regions/how-wide-text-is-columns.java"/>
+        <p>The word in the second row contains a combining accent. In the first result, its day stands one column too far to the left:</p>
+        <compare type="top-bottom" first-title="Filled with String.format" second-title="Filled by columns">
+            <code-block lang="plain text" src="samples/drawing/by-length.txt"/>
+            <code-block lang="plain text" src="samples/drawing/by-columns.txt"/>
+        </compare>
+        <p>With Chinese characters, the shift goes the other way: <code>String.format</code> adds too many spaces, one for each character.</p>
+    </chapter>
+    <chapter title="Cut and fill by columns" id="cut-and-fill">
+        <p>The library measures text, but it has no method that cuts a text to a width. Copy this class, which does both:</p>
+        <code-block lang="java" src="regions/how-wide-text-is-pad.java" collapsible="true" collapsed-title="Columns.java" default-state="expanded"/>
+        <p>Two details keep the result correct:</p>
+        <list>
+            <li><p><code>BreakIterator</code> steps over whole visible characters. A <code>substring</code> at a fixed index can separate an
+                accent from its letter, or break up an emoji family.</p></li>
+            <li><p>A wide character that fits only half is left out, and <code>pad</code> puts a space there. Two Chinese characters in three
+                columns become one character and a space.</p></li>
+        </list>
+        <p>A <a href="show-a-table.topic">table</a> does this for its cells, so you need the class only for text that you draw yourself.</p>
+    </chapter>
+    <chapter title="At the edge of the window" id="at-the-edge">
+        <p><code>putString</code> measures in the same way. Its result is the column after the text, so you can continue there without
+            a calculation of your own.</p>
+        <p>A wide character needs two free columns. If only the last column is left, a space appears instead of it. If you draw over
+            one half of a wide character, the other half becomes a space, too. Half a character is never on the screen.</p>
+    </chapter>
+    <chapter title="When a terminal disagrees" id="terminals-disagree">
+        <p>Each terminal decides for itself how wide it draws a character. Aether TUI follows the tables of the GNU C library, and most
+            terminals do so for letters and for Chinese, Japanese, and Korean text.</p>
+        <p>Emoji are less certain. Terminals disagree about joined emoji, emoji with the invisible character <code>U+FE0F</code>, and those of
+            new Unicode versions. They draw them with one, two, or more columns. The rest of the row is shifted then, in this terminal only.</p>
+        <p>Your program cannot find that out. If a row must line up everywhere, do not put emoji before other text in it. Place them at the
+            end of the row, or use a letter or a word.</p>
+    </chapter>
+    <chapter title="Check your own columns" id="check">
+        <p>Put a name with a combining accent, <code>"Cafe\u0301"</code>, and one with Chinese characters into your data. The column after them must start at
+            the same place in every row. In a test, compare <code>TextWidth.of(pad(name, 16))</code> with 16.</p>
+    </chapter>
+    <seealso>
+        <category ref="tasks">
+            <a href="draw-on-the-screen.topic"/>
+            <a href="show-long-text.topic"/>
+        </category>
+        <category ref="api">
+            <a href="%api%/de/splatgames/aether/tui/render/TextWidth.html">TextWidth</a>
+        </category>
+    </seealso>
+</topic>

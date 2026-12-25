@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="show-that-work-is-in-progress" title="Show that work is in progress">
+    <link-summary id="summary">Turn a spinner while a file loads, stop it after a result or a failure, and draw a progress bar when you know how much is done.</link-summary>
+    <web-summary rel="summary"/>
+    <p>Put a <code>Spinner</code> into your view, start it together with the work, and stop it when the result or the failure arrives.</p>
+    <p>This <a href="views-and-the-stack.topic"><code>View</code></a> loads a file with <code>source</code> and shows <code>status</code> beside the spinner:</p>
+    <code-block lang="java" src="regions/show-that-work-is-in-progress-view.java"/>
+    <p><code>onEnter</code> is called when the view opens, and <code>handle</code> takes the place of <code>update</code>. <code>Loaded</code> and <code>LoadFailed</code> are messages of the view. Push the view on a <code>ViewStack</code>, and pass the stack to <code>loop.run</code>.</p>
+    <p>For each turn, the event loop sends a timer message. <code>spinner.handle</code> moves to the next character and returns the next timer. Two mistakes let it stand still: <code>onEnter</code> does not return the effect of
+        <code>start()</code>, or <code>handle</code> does not return the result of <code>spinner.handle(msg)</code>.</p>
+    <p>Stop it after a failure as well, as <code>finish</code> does here. A spinner that goes on turning promises a result that never comes.</p>
+    <chapter title="Turn it in a program without views" id="program">
+        <p>In a <code>Program</code>, return the same batch from <code>init</code>. <code>spinner.handle</code> returns a <code>DispatchResult</code>, so take the effect out of it in <code>update</code>:</p>
+        <code-block lang="java" src="regions/show-that-work-is-in-progress-program.java"/>
+        <p>The branches for the result and the failure call <code>spinner.stop()</code>, as in the view.</p>
+    </chapter>
+    <chapter title="Draw the spinner" id="draw">
+        <p>The view draws the spinner only while it runs. <code>frames().width()</code> says how many columns it needs:</p>
+        <code-block lang="java" src="regions/show-that-work-is-in-progress-render.java"/>
+        <p>The first call of <code>fill</code> gives the whole screen the background of the theme, which the spinner uses too. While the file loads, the character in the
+            first column changes. Then the result replaces the line:</p>
+        <compare type="top-bottom" first-title="While the file loads" second-title="After the result arrived">
+            <code-block lang="plain text" src="samples/spinner/loading.txt"/>
+            <code-block lang="plain text" src="samples/spinner/loaded.txt"/>
+        </compare>
+        <p>If the file loads too fast to see it, let the work sleep for two seconds. The spinner has to turn, and q has to quit during that time. If both stop, something
+            <a href="how-the-event-loop-works.topic" anchor="blocked">blocks the event loop</a>.</p>
+    </chapter>
+    <chapter title="Choose the look" id="look">
+        <p><code>new Spinner()</code> turns a dot pattern. If a font does not show it, take one of the sets made of ASCII characters:</p>
+        <table>
+            <tr><td>Set</td><td>Characters</td><td>Columns</td></tr>
+            <tr><td><code>Frames.DOTS</code></td><td>ten Braille patterns, the default</td><td>1</td></tr>
+            <tr><td><code>Frames.LINE</code></td><td>- \ | /</td><td>1</td></tr>
+            <tr><td><code>Frames.ELLIPSIS</code></td><td>one to three dots, then none</td><td>3</td></tr>
+        </table>
+        <p>For your own set, pass a list of texts and the time between two of them to <code>new Spinner.Frames</code>. An empty list throws
+            <code>frames must not be empty</code>. In a region that is too narrow, characters that do not fit are left out.</p>
+    </chapter>
+    <chapter title="Pause under another view" id="pause">
+        <p>If an opaque view covers the screen, the spinner goes on turning where nobody sees it. Pause it in the callbacks of the view:</p>
+        <code-block lang="java" src="regions/show-that-work-is-in-progress-cover.java"/>
+        <p>Return the effect of <code>resume()</code>, or the spinner stands still after the other view is closed. In <code>onExit</code>, <code>stop()</code> ends the spinner, and <code>resume()</code> only ends the pause, so that the same view can be opened again.</p>
+        <p>Leave these methods out if a small dialog covers only a part and the
+            spinner stays visible.</p>
+    </chapter>
+    <chapter title="Show how much is done" id="progress-bar">
+        <p>A spinner says only that something happens. If you know the total, draw a bar. There is no widget for it, but one line of text is enough:</p>
+        <code-block lang="java" src="regions/show-that-work-is-in-progress-bar.java"/>
+        <p>The bar takes at most 40 columns and gets shorter in a small window. This is one quarter in windows of 60 and 20 columns:</p>
+        <compare type="top-bottom" first-title="In a wide window" second-title="In a narrow window">
+            <code-block lang="plain text" src="samples/spinner/bar.txt"/>
+            <code-block lang="plain text" src="samples/spinner/bar-narrow.txt"/>
+        </compare>
+        <p><code>render</code> calls <code>draw</code> with two fields of the view, and <code>handle</code> updates them when a progress message arrives. The numbers come from the thread that does the work. How it reports them without flooding the event loop is shown in
+            <a href="send-messages-from-another-thread.topic" anchor="limit-the-queue">Send messages from another thread</a>.</p>
+    </chapter>
+    <seealso>
+        <category ref="tasks">
+            <a href="load-data-in-the-background.topic"/>
+            <a href="update-the-screen-on-a-timer.topic"/>
+        </category>
+        <category ref="api">
+            <a href="%api%/de/splatgames/aether/tui/widgets/Spinner.html">Spinner</a>
+        </category>
+    </seealso>
+</topic>

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="draw-on-the-screen" title="Draw text, boxes, and lines">
+    <link-summary id="summary">Put colored text at a position, draw a box from characters, show the text cursor, and know what happens at the edge of the window.</link-summary>
+    <web-summary rel="summary"/>
+    <p>Draw in the <code>render</code> method, into a grid of cells as large as the window. Columns and rows count from 0 at the top left.
+        This method draws a title in two colors, a box with tasks, and a line at the bottom:</p>
+    <code-block lang="java" src="regions/draw-on-the-screen-render.java"/>
+    <p>The class is a <code>Program</code>, and <code>tasks</code> is its list of titles. The second title is longer than the box, so its end is cut off. In a window with 30
+        columns and 7 rows, you see this:</p>
+    <code-block lang="plain text" src="samples/drawing/box.txt"/>
+    <p>A <code>Style</code> holds the colors and marks such as bold, and a <code>Theme</code> the colors of the whole program. A <code>Cell</code> is one
+        character with its style. Two calls to notice:</p>
+    <list>
+        <li><p><code>fill</code> comes first and gives every cell the background of the theme. Cells that you do not draw keep the color of the terminal,
+            and the screen gets patches in two colors.</p></li>
+        <li><p><code>putString</code> returns the column after the text. The accent color starts there, however wide the title is.</p></li>
+    </list>
+    <p>The buffer is empty at the start of every <code>render</code>. Draw everything each time, also what did not change. The event loop
+        compares the result with the last screen and writes only the difference. More about styles is in
+        <a href="choose-colors-and-a-theme.topic">Choose colors and a theme</a>.</p>
+    <chapter title="Draw a box or a line" id="draw-a-box">
+        <p>Aether TUI has no borders. They are characters like any other, and this class draws them:</p>
+        <code-block lang="java" src="regions/draw-on-the-screen-box.java"/>
+        <p>A horizontal line is a string of <code>─</code>, and a vertical one is a <code>fill</code> with the width 1. The text inside has a
+            buffer of its own, as large as the space in the box. <code>draw</code> copies it to its place. That is how a long title
+            ends at the border and does not run over it.</p>
+    </chapter>
+    <chapter title="At the edge of the window" id="at-the-edge">
+        <p>Text that does not fit is cut off, and nothing fails. A position outside the window is allowed, also a negative one. With 14 columns, the
+            same program shows this:</p>
+        <code-block lang="plain text" src="samples/drawing/box-narrow.txt"/>
+        <p>A few calls are stricter:</p>
+        <list>
+            <li><p><code>get</code>, <code>set</code>, and <code>setCursor</code> throw an exception for a position outside the window.</p></li>
+            <li><p><code>fill</code> and <code>new ScreenBuffer</code> refuse a negative size. Limit a calculated size with
+                <code>Math.max(0, size)</code>.</p></li>
+            <li><p><code>fill</code> takes only characters that are one column wide, and <code>set</code> refuses a wide one in the last column.</p></li>
+        </list>
+        <p>An exception in <code>render</code> ends the program. How to divide the window, and what to show if it is too small, is in
+            <a href="lay-out-a-screen.topic">Lay out a screen that can be resized</a>.</p>
+    </chapter>
+    <chapter title="One line for each call" id="one-line">
+        <p><code>putString</code> does not start a new line. A line break, a tab, and every other control character appear as the character
+            <code>U+FFFD</code>, often drawn as a question mark in a diamond. Split a text with several lines, and
+            call <code>putString</code> once for each. <a href="show-long-text.topic">Show and scroll long text</a> has the code for that.</p>
+        <p>The text is not read as markup or as a format. <code>%s</code> and <code>[red]</code> appear as they are.</p>
+    </chapter>
+    <chapter title="Show the text cursor" id="text-cursor">
+        <p>The cursor of the terminal is hidden until <code>render</code> places it. This method draws a prompt and puts the cursor after the
+            typed text:</p>
+        <code-block lang="java" src="regions/draw-on-the-screen-cursor.java"/>
+        <p>The check matters: in a narrow window, the end of the text can lie outside, and <code>setCursor</code> would throw. A
+            <a href="let-the-user-type-text.topic">text field</a> places the cursor itself.</p>
+    </chapter>
+    <chapter title="Check the drawing" id="check-the-drawing">
+        <p>Start the program and make the window narrower and wider again. The box is cut off and then complete again, and the background has the same
+            color everywhere. A test can compare the same picture as text, see
+            <a href="test-a-view-without-a-terminal.topic">Test a view without a terminal</a>.</p>
+    </chapter>
+    <seealso>
+        <category ref="concepts">
+            <a href="how-wide-text-is.topic"/>
+        </category>
+        <category ref="tasks">
+            <a href="write-your-own-widget.topic"/>
+        </category>
+        <category ref="api">
+            <a href="%api%/de/splatgames/aether/tui/render/ScreenBuffer.html">ScreenBuffer</a>
+        </category>
+    </seealso>
+</topic>

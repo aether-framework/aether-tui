@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="how-the-terminal-is-restored" title="How the terminal is restored">
+    <link-summary id="summary">What a session changes in the terminal, which kinds of ending bring the shell back, and what a stopped or killed process leaves behind.</link-summary>
+    <web-summary rel="summary"/>
+    <p>The event loop resets raw mode and its other changes when <code>run</code> returns or throws, and through a shutdown hook when the JVM shuts down. A JVM that is killed cannot
+        restore anything. On Linux and macOS, <code>stty sane</code> or <code>reset</code> then recovers the shell.</p>
+    <chapter title="What a session changes" id="what-changes">
+        <p>While your program runs, the terminal behaves differently in several ways. Each line is something that a user would notice if it stayed:</p>
+        <table>
+            <tr><td>Change</td><td>If it stayed</td></tr>
+            <tr><td><tooltip term="raw mode">raw mode</tooltip></td><td>typed text is invisible, and Ctrl+C does nothing</td></tr>
+            <tr><td>a second screen, called the alternate screen</td><td>the last picture of the program covers the shell</td></tr>
+            <tr><td>hidden cursor</td><td>no cursor at the prompt</td></tr>
+            <tr><td>mouse reports, if the program turned them on</td><td>moving or clicking writes characters</td></tr>
+            <tr><td>the terminal marks where a paste starts and ends</td><td>a paste can carry extra characters at its start and end</td></tr>
+        </table>
+        <p>The alternate screen is the reason why the output of earlier commands is back after the end. The picture of the program is gone. Print a result after
+            <code>run</code> has returned if it must stay visible.</p>
+    </chapter>
+    <chapter title="Which endings restore the terminal" id="endings">
+        <p>These results come from runs on Linux. <code>kill</code> without an option is the normal way to stop a process from outside:</p>
+        <table>
+            <tr><td>What ends the program</td><td>Exit code</td><td>Terminal</td></tr>
+            <tr><td><code>Cmd.quit()</code></td><td>0</td><td>restored</td></tr>
+            <tr><td>exception that leaves <code>main</code></td><td>1</td><td>restored</td></tr>
+            <tr><td><code>System.exit(3)</code></td><td>3</td><td>restored</td></tr>
+            <tr><td><code>kill</code> (SIGTERM)</td><td>143</td><td>restored</td></tr>
+            <tr><td><code>kill -HUP</code></td><td>129</td><td>restored</td></tr>
+            <tr><td><code>kill -INT</code></td><td>130</td><td>restored</td></tr>
+            <tr><td><code>kill -9</code> (SIGKILL)</td><td>137 in the shell</td><td>not restored</td></tr>
+        </table>
+        <p>Closing the terminal window usually sends the signal of <code>kill -HUP</code>. The shell is gone then, so what counts is your data:
+            <a href="quit-a-program.topic" anchor="save-before-the-end">save it with a second file</a>.</p>
+        <p>After <code>kill -9</code> the terminal was still in raw mode, on the alternate screen, and without a cursor. The operating system ends the process without running any more of its code.</p>
+        <p>What to type then is described in <a href="terminal-is-broken.topic">The terminal is broken after a crash</a>. Use <code>kill</code> without
+            <code>-9</code> to stop a program from outside.</p>
+    </chapter>
+    <chapter title="A program that is stopped, not ended" id="stopped">
+        <p>Ctrl+Z arrives in your program as a key and stops nothing. Another process can still stop it with <code>kill -STOP</code> or <code>kill -TSTP</code>. In that
+            case nothing is restored: in a run on Linux, raw mode and the alternate screen stayed as they were.</p>
+        <p>After <code>kill -CONT</code> the program went on and handled the next key. It did not draw by itself. If something else has written to the
+            terminal in between, change the size of the window: that draws the whole screen again.</p>
+    </chapter>
+    <chapter title="Where the error message appears" id="error-message">
+        <p>An exception leaves <code>run</code> only after the terminal is restored. A stack trace that you print there is readable in the shell. Open the terminal first and
+            the event loop second, so that they are closed in the opposite order:</p>
+        <code-block lang="java" src="regions/how-the-terminal-is-restored-main.java"/>
+        <p>Keep the terminal open until <code>run</code> has returned. If another thread closes it in the middle of a session, the session ends with an exception.</p>
+        <p>Do not catch exceptions inside <code>update</code> only to print them: the text lands in the middle of the picture. Show a failure
+            on the screen, or <a href="log-without-breaking-the-screen.topic">write it to a log file</a>.</p>
+    </chapter>
+    <chapter title="Your own shutdown hook" id="shutdown-hook">
+        <p>A program that must release something on SIGTERM can register a hook of its own with <code>Runtime.addShutdownHook</code>. Java starts all hooks at the same time
+            and in no fixed order. Your hook can therefore run while the terminal is still in raw mode.</p>
+        <p>Delete a lock file or close a connection there, but write nothing to the terminal. The lines after <code>run</code> are no replacement: during a shutdown,
+            the JVM can be gone before they are executed, or in the middle of them. A file that is written there needs the same second file.</p>
+    </chapter>
+    <chapter title="Check it in a test" id="check">
+        <p>A terminal in memory shows that a failure leaves nothing behind. <code>FailingTasks</code> throws when f is pressed:</p>
+        <code-block lang="java" src="regions/how-the-terminal-is-restored-test.java"/>
+        <p>The last assertion looks for the sequence that leaves the alternate screen. The class <code>MemoryTerminal</code> stands in
+            <a href="test-a-whole-program.topic">Test a whole program</a>.</p>
+    </chapter>
+    <seealso>
+        <category ref="tasks">
+            <a href="quit-a-program.topic"/>
+        </category>
+        <category ref="api">
+            <a href="%api%/de/splatgames/aether/tui/core/EventLoop.html">EventLoop</a>
+            <a href="%api%/de/splatgames/aether/tui/terminal/Terminal.html">Terminal</a>
+        </category>
+    </seealso>
+</topic>

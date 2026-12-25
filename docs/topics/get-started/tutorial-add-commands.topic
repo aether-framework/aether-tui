@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="tutorial-add-commands" title="Add commands for shell and program">
+    <link-summary id="summary">Part 5 of the tutorial: add, done, and list as commands that work from the shell and in the text field, and a test that types into the view.</link-summary>
+    <web-summary rel="summary"/>
+    <p>Add a task without opening the screen: <code>java -jar target/tasks.jar add Buy milk</code>. The same commands work inside the program,
+        after a <code>/</code> in the text field:</p>
+    <compare type="top-bottom" first-title="After Tab and the command" second-title="After Enter">
+        <code-block lang="plain text" src="samples/tutorial/part5/typed.txt"/>
+        <code-block lang="plain text" src="samples/tutorial/part5/added.txt"/>
+    </compare>
+    <p>You continue with the files of <a href="tutorial-load-tasks-in-the-background.topic">part 4</a>.</p>
+    <chapter title="Describe the commands once" id="describe">
+        <p>A <tooltip term="command">command</tooltip> has a name, its arguments, and a handler that does the work. This is the beginning of
+            <path>TaskCommands.java</path>:</p>
+        <code-block lang="java" src="regions/tutorial-5-commands.java"/>
+        <p><code>TITLE</code> takes all remaining words, so a title needs no quotes. <code>NUMBER</code> takes one word and turns it into a number.
+            The handler reads both with the same constants.</p>
+        <p>Two titles need care. In the text field, put one with an apostrophe into double quotes. Before a word that starts with
+            <code>-</code>, write <code>--</code>.</p>
+        <p>A handler does not know where its answer appears, so it passes the text to <code>answer</code>. The other two handlers and a
+            brace complete the class:</p>
+        <code-block lang="java" src="regions/tutorial-5-done-list.java"/>
+        <p>A <code>CommandException</code> reports a mistake of the person who typed the command. In the shell, <code>list</code> prints every
+            task. In the program they are on the screen already, so it answers with a count.</p>
+    </chapter>
+    <chapter title="Run them from the shell" id="shell">
+        <p>With arguments, <code>main</code> runs a command and opens no terminal. Without, it opens the screen as before. Replace
+            <path>Tasks.java</path>:</p>
+        <code-block lang="java" src="regions/tutorial-5-main.java"/>
+        <p><code>execute</code> also gives both streams to the handlers. These use <code>answer</code> instead, because it works in the program
+            too. In the shell, the answers are printed after the file was written, so nobody reads "Added" about a task that was not saved.</p>
+        <p>The exit code tells a script what happened. It is 0 if the command did its work, 2 if the command was wrong, and 1 if the
+            file cannot be read or written. The library does not set one itself.</p>
+        <p><code>report</code> replaces control characters and limits the length, because this text goes to the shell and not through the
+            screen. <a href="show-text-you-do-not-trust.topic" anchor="outside-the-screen">Show text you do not trust</a> has a class for it.</p>
+    </chapter>
+    <chapter title="Run them in the text field" id="field">
+        <p>The view gets the same commands with another place for the answer, the last row. Add a field <code>commands</code> of the type
+            <code>CommandRegistry</code>, and replace the constructor. The new imports are in the complete view at the end:</p>
+        <code-block lang="java" src="regions/tutorial-5-constructor.java"/>
+        <p>A text that starts with <code>/</code> is a command. The registry does not expect the <code>/</code>, so <code>submit</code> removes
+            it:</p>
+        <code-block lang="java" src="regions/tutorial-5-submit.java"/>
+        <p>After a mistake, the text stays in the field for a correction, and the last row shows the message.</p>
+    </chapter>
+    <chapter title="Try both sides" id="try-it">
+        <p>Build the program, and delete the <path>tasks.txt</path> of part 4. Then run these commands in the folder with the build file. With Gradle, write
+            <code>build/install/tasks/bin/tasks</code> in place of <code>java -jar target/tasks.jar</code>:</p>
+        <code-block lang="shell"><![CDATA[java -jar target/tasks.jar add Buy milk
+java -jar target/tasks.jar add Call Ada
+java -jar target/tasks.jar done 1
+java -jar target/tasks.jar list]]></code-block>
+        <p>The last one prints:</p>
+        <code-block lang="plain text" src="samples/tutorial/part5/list-output.txt"/>
+        <p>Then start the program without arguments, press Tab, and type <code>/add Water the plants</code>. Try <code>/done 7</code> as well. The
+            answer is <code>Error: there is no task 7</code>.</p>
+        <warning><p>Quit the program before you change tasks from the shell. If tasks were changed on both
+            sides, the open program overwrites the file when it quits.</p></warning>
+    </chapter>
+    <chapter title="Test the view without a terminal" id="test">
+        <p>A view stack is an ordinary object: give it messages, and look at the tasks. Add JUnit to the build file. With Maven, this belongs in the
+            <code>dependencies</code> that the file already has:</p>
+        <include from="lib.topic" element-id="add-junit"/>
+        <p>Save the test as <path>src/test/java/TaskViewTest.java</path>. It types a title and a command:</p>
+        <code-block lang="java" src="regions/tutorial-5-test.java"/>
+        <p>No event loop runs here, so nobody loads a file. The test sends <code>Loaded</code> itself. Run it with <code>mvn test</code> or
+            <code>gradle test</code>.</p>
+        <p>To see it fail, remove <code>list.isFocused() &amp;&amp;</code> from the case with <code>Q</code>. The q of
+            "quinoa" is then missing in the title.</p>
+    </chapter>
+    <chapter title="Compare the complete files" id="complete">
+        <p>This is the finished <path>TaskView.java</path>:</p>
+        <code-block lang="java" collapsible="true" collapsed-title="TaskView.java" src="samples/tutorial/part5/TaskView.txt"/>
+        <p>And <path>TaskCommands.java</path> in one piece:</p>
+        <code-block lang="java" collapsible="true" collapsed-title="TaskCommands.java" src="samples/tutorial/part5/TaskCommands.txt"/>
+    </chapter>
+    <seealso>
+        <category ref="next">
+            <a href="tasks-example.topic"/>
+        </category>
+    </seealso>
+</topic>

@@ -1,0 +1,8 @@
+Commands:
+  add       Add a task
+  done      Mark a task as done
+  list, ls  List the tasks
+  import    Add the tasks of a text file
+  quit      Leave the program
+  tag       Change the tags
+  help      Show help for all commands or for one

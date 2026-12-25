@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="tutorial-show-a-task-list" title="Show a task list">
+    <link-summary id="summary">Part 1 of the tutorial: show tasks in a list widget, move with the arrow keys, mark one as done, and split the program into four files.</link-summary>
+    <web-summary rel="summary"/>
+    <p>Turn the first program into one that can grow: a list that scrolls, on a screen that later gets a text field and a dialog. After this
+        part, the program shows:</p>
+    <compare type="top-bottom" first-title="At the start" second-title="After the down arrow and Space">
+        <code-block lang="plain text" src="samples/tutorial/part1/start.txt"/>
+        <code-block lang="plain text" src="samples/tutorial/part1/after-space.txt"/>
+    </compare>
+    <p>The list marks the selected task with a color instead of <code>&gt;</code>, so the text here does not show it. Start with the folder of
+        <a href="run-your-first-program.topic">your first program</a>. The build file stays as it is, and all Java files go into
+        <path>src/main/java</path>.</p>
+    <chapter title="Keep the tasks apart from the screen" id="tasks">
+        <p>One task is a title and a mark. Save it as <path>Task.java</path>:</p>
+        <code-block lang="java" src="regions/tutorial-1-task.java"/>
+        <p>The second file, <path>TaskList.java</path>, holds all tasks and is the only place that changes them:</p>
+        <code-block lang="java" src="regions/tutorial-1-task-list.java"/>
+        <p>Neither class knows that there is a screen. In the last part, commands from the shell use them too.</p>
+    </chapter>
+    <chapter title="Show them in a view" id="view">
+        <p>The first program was a <code>Program</code>: one screen with its own keys. A <tooltip term="view">view</tooltip> is a layer of such a
+            screen, and a second one can lie on top of it. You need that for the dialog in part 3.</p>
+        <p>The rows come from a <code>ListWidget</code>, a ready-made list that knows the arrow keys and scrolls. This is the beginning of
+            <path>TaskView.java</path>:</p>
+        <code-block lang="java" src="regions/tutorial-1-view-keys.java"/>
+        <p><code>handle</code> takes the place of <code>update</code>. It looks at its own keys first and gives every other key to the list. It answers
+            <code>consumed</code> if the key had a meaning, and <code>ignored</code> if not.</p>
+        <p>The second half of the class draws the screen. Close the class with a brace after it:</p>
+        <code-block lang="java" src="regions/tutorial-1-view-render.java"/>
+        <p>A widget draws only inside the <tooltip term="region">region</tooltip> that it gets. Here it is everything between the title and the
+            last row. <code>fill</code> comes first, so that the background has one color also where no widget draws. <code>Math.max</code> matters in a window with a single row: a region with a negative height throws an exception.</p>
+    </chapter>
+    <chapter title="Start it with a view stack" id="start">
+        <p>The event loop runs a <code>Program</code>, and a <code>ViewStack</code> is one. It holds the open views and passes the keys to them.
+            Replace <path>Tasks.java</path> with this file:</p>
+        <code-block lang="java" src="regions/tutorial-1-main.java"/>
+        <p>The <code>try</code> statement closes the event loop and then the terminal, also if the program fails.</p>
+    </chapter>
+    <chapter title="Try it" id="try-it">
+        <p>Build and start the program in a terminal window:</p>
+        <tabs group="build-tool">
+            <tab title="Maven" group-key="maven">
+                <code-block lang="shell"><![CDATA[mvn package
+java -jar target/tasks.jar]]></code-block>
+            </tab>
+            <tab title="Gradle" group-key="gradle">
+                <code-block lang="shell"><![CDATA[gradle installDist
+build/install/tasks/bin/tasks]]></code-block>
+            </tab>
+        </tabs>
+        <p>Press the down arrow and Space, and "Call Ada" gets its mark. Make the window so low that only two tasks fit, and move down: the list
+            scrolls. A long title is cut off at the right edge.</p>
+        <p>q and Ctrl+C both quit. The marks are gone after that, because nothing is saved yet.</p>
+    </chapter>
+    <chapter title="Compare the complete view" id="complete">
+        <p>Both halves of <path>TaskView.java</path> in one piece, with all imports:</p>
+        <code-block lang="java" collapsible="true" collapsed-title="TaskView.java" src="samples/tutorial/part1/TaskView.txt"/>
+    </chapter>
+    <seealso>
+        <category ref="next">
+            <a href="tutorial-add-a-task.topic"/>
+        </category>
+    </seealso>
+</topic>

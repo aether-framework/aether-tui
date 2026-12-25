@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="modules-and-versions" title="Modules and supported versions">
+    <link-summary id="summary">Find the artifact that contains a class, what it brings with it, the Java version it needs, and what a new version can change.</link-summary>
+    <web-summary rel="summary"/>
+    <p>Depend on <code>%widgets%</code> for a complete application: it brings the three other modules with it. All artifacts have the group
+        <code>%group%</code>.</p>
+    <table id="modules">
+        <tr><td>Artifact</td><td>Contains</td><td>Depends directly on</td></tr>
+        <tr><td><code>%terminal%</code></td><td><code>Terminal</code>, raw mode, size, color detection, reading and writing bytes</td><td>nothing</td></tr>
+        <tr><td><code>%engine%</code></td><td><code>EventLoop</code>, <code>Program</code>, <code>Cmd</code>, key and mouse events, <code>ScreenBuffer</code>, styles, text width</td><td><code>%terminal%</code></td></tr>
+        <tr><td><code>%api-module%</code></td><td><code>View</code>, <code>ViewStack</code>, <code>FocusRing</code>, <code>Keymap</code>, <code>Layout</code>, commands and their help</td><td><code>%engine%</code></td></tr>
+        <tr><td><code>%widgets%</code></td><td><code>TextInput</code>, <code>ListWidget</code>, <code>Table</code>, <code>TabBar</code>, <code>Spinner</code></td><td><code>%api-module%</code></td></tr>
+    </table>
+    <p>The artifact <code>%bom%</code> holds only the versions of these four. Import it once, and the dependencies need no version of their
+        own: <a href="install.topic">add %product% to a project</a>.</p>
+    <chapter title="Choose a smaller module" id="choose-a-smaller-module">
+        <p>A tool that only reads single keys needs <code>%terminal%</code> for the bytes and <code>%engine%</code> to decode them. A command line tool
+            without a screen needs <code>%api-module%</code> for its commands; no code of it opens a terminal unless you call
+            <code>Terminal.open()</code>.</p>
+        <p>None of the modules brings a library of another project to your class path at run time.</p>
+    </chapter>
+    <chapter title="Java and build tools" id="java-and-build-tools">
+        <p>These versions are required:</p>
+        <table>
+            <tr><td>For</td><td>Version</td></tr>
+            <tr><td>compiling and running your program</td><td>Java %java% or newer</td></tr>
+            <tr><td>building the library from its sources</td><td>JDK %java% and Maven %maven% or newer</td></tr>
+        </table>
+        <p>The library is made for the class path. It has no <code>module-info.java</code> and sets no <code>Automatic-Module-Name</code>. The systems and processors
+            are listed under <a href="platforms-and-terminals.topic"/>.</p>
+    </chapter>
+    <chapter title="What a new version can change" id="what-can-change">
+        <p>The public API is everything in the packages of the four modules, except packages with <code>internal</code> in their name. Do not
+            import from those: their classes can change or disappear in any version.</p>
+        <p>The versions follow <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>. A change that breaks your code is listed in the
+            <a href="https://github.com/aether-framework/aether-tui/blob/main/CHANGELOG.md">changelog</a> with what you have to do. Security
+            fixes appear for the latest minor version only.</p>
+    </chapter>
+    <seealso>
+        <category ref="reference">
+            <a href="packages-for-imports.topic"/>
+        </category>
+    </seealso>
+</topic>

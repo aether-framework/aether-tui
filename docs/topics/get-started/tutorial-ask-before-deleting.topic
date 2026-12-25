@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="tutorial-ask-before-deleting" title="Ask before deleting a task">
+    <link-summary id="summary">Part 3 of the tutorial: press d to delete a task, and answer a question in a dialog that lies on top of the list and takes all keys.</link-summary>
+    <web-summary rel="summary"/>
+    <p>Let d delete the selected task, but only after a question. The question lies on top of the list, and the list stays visible around it:</p>
+    <compare type="top-bottom" first-title="After the down arrow and d" second-title="After y">
+        <code-block lang="plain text" src="samples/tutorial/part3/question.txt"/>
+        <code-block lang="plain text" src="samples/tutorial/part3/deleted.txt"/>
+    </compare>
+    <p>In the terminal, the question stands on a bright box. You continue with the files of <a href="tutorial-add-a-task.topic">part 2</a> and
+        add one.</p>
+    <chapter title="Write the question as a view" id="dialog">
+        <p>While the question is open, Space must not mark a task and q must not quit. The question therefore takes all keys until it is answered.</p>
+        <p>A view on top of another does that by default. Such a view is called a dialog here. Save it as <path>ConfirmDialog.java</path>:</p>
+        <code-block lang="java" src="regions/tutorial-3-dialog.java"/>
+        <p>Two parts of the class keep the rest of the program usable:</p>
+        <list>
+            <li><p><code>isOpaque</code> returns <code>false</code>. Otherwise the views under the dialog are not drawn, and the list disappears.</p></li>
+            <li><p>The dialog handles Ctrl+C itself, because no key reaches the view under it.</p></li>
+        </list>
+        <p>Other keys, Enter among them, do nothing. Nobody deletes a task by pressing Enter once too often.</p>
+        <p>The rest of the class draws a box of two rows in the middle of the screen. Close the class after it:</p>
+        <code-block lang="java" src="regions/tutorial-3-dialog-render.java"/>
+    </chapter>
+    <chapter title="Open it from the list" id="open">
+        <p>Deleting needs one more method in <code>TaskList</code>:</p>
+        <code-block lang="java" src="regions/tutorial-3-remove.java"/>
+        <p>In <code>TaskView</code>, add the constant <code>D</code> beside <code>Q</code>, and a field <code>context</code> of the type
+            <code>ViewContext</code>. The view gets its context when it opens, and the context leads to the view stack:</p>
+        <code-block lang="java" src="regions/tutorial-3-enter.java"/>
+        <p>Then d opens the question. The case with <code>D</code> is new. Like q, it counts only while the list has the focus:</p>
+        <code-block lang="java" src="regions/tutorial-3-handle.java"/>
+        <p>The new method <code>askToDelete</code> pushes the dialog and tells it what to do after y:</p>
+        <code-block lang="java" src="regions/tutorial-3-ask.java"/>
+        <p><code>push</code> does not wait for the answer. The method returns at once, and the event loop keeps running. The code in
+            the braces runs later, when y is pressed.</p>
+        <p>In an empty list nothing is selected, so d does nothing. Add <code>d: delete</code> to the text in <code>hint</code>.</p>
+    </chapter>
+    <chapter title="Try it" id="try-it">
+        <p>Build and start the program. Press the down arrow and d, then n: the task is still there. Press d and y, and it is gone. Escape closes
+            the question as n does.</p>
+        <p>In a narrow window, the end of a long question is cut off. The keys work all the same.
+            Nothing changes the list behind the question here. For a program where something does,
+            <a href="ask-a-question-in-a-dialog.topic">Ask a question in a dialog</a> deletes by a number.</p>
+    </chapter>
+    <chapter title="Compare the complete files" id="complete">
+        <p>This is <path>TaskView.java</path> at the end of part 3:</p>
+        <code-block lang="java" collapsible="true" collapsed-title="TaskView.java" src="samples/tutorial/part3/TaskView.txt"/>
+        <p>The dialog in one piece:</p>
+        <code-block lang="java" collapsible="true" collapsed-title="ConfirmDialog.java" src="samples/tutorial/part3/ConfirmDialog.txt"/>
+    </chapter>
+    <seealso>
+        <category ref="next">
+            <a href="tutorial-load-tasks-in-the-background.topic"/>
+        </category>
+    </seealso>
+</topic>

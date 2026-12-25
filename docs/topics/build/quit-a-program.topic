@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="quit-a-program" title="Quit a program">
+    <link-summary id="summary">End a program with a key, make Ctrl+C work, save the data after the event loop has returned, and give the shell an exit code.</link-summary>
+    <web-summary rel="summary"/>
+    <p>Return <code>Cmd.quit()</code> from <code>update</code>. The event loop gives the terminal back, <code>run</code> returns, and
+        you save data after that.</p>
+    <p>This <code>Program</code> quits with q and Ctrl+C:</p>
+    <code-block lang="java" src="regions/quit-a-program-plain.java"/>
+    <p>In other programs the terminal turns Ctrl+C into a signal that ends the process. Here the terminal is in <tooltip term="raw mode">raw mode</tooltip>, and
+        Ctrl+C is a key like any other: without this code, it does nothing.</p>
+    <p>If something can be unsaved, ask first. <code>changed</code> is true after a task was added, and <code>asking</code> while <code>render</code> draws the question. <code>save</code> holds the answer:</p>
+    <code-block lang="java" src="regions/quit-a-program-keys.java"/>
+    <p>While the question is visible, y saves, n discards, and any other key goes back to the list. Ctrl+C discards too. A program that
+        only asks again leaves an impatient user without a way out.</p>
+    <chapter title="Save before the program ends" id="save-before-the-end">
+        <p>The program only remembers the answer in the field <code>save</code>. The file is written in <code>main</code>, after <code>run</code> has returned:</p>
+        <code-block lang="java" src="regions/quit-a-program-main.java"/>
+        <p>The tasks go into a second file in the same folder, which then takes the place of the old one. If the program ends in the middle of the write, the old file is still complete. An unfinished <path>tasks.txt.new</path> can stay behind, and the next save overwrites it. Without <code>ATOMIC_MOVE</code>, Java can delete the old file before the new one has its name.</p>
+        <p>This does not cover a power failure: the system can still hold parts of the new file in memory then. The new file also has the permissions of a new file, and it replaces a symbolic link. On Windows, the move can fail while another program has the file open; the old file stays then. There is <a href="quit-a-program.topic" anchor="permissions">another method for a private or linked file</a>.</p>
+        <warning><p>Save only data that was loaded completely. If the user quits while the file is still loading, the list is empty, and saving it
+            overwrites the tasks.</p></warning>
+        <p>The session is over at this point, so the event loop interrupts nothing here. A closed terminal window or a <code>kill</code> can. The JVM then ends before these lines or in the middle of them, and unsaved changes are lost.</p>
+        <p>An effect is no place for this last save. Effects returned after <code>Cmd.quit()</code> in a batch are skipped, and work that is still running is interrupted.</p>
+        <p>Text that you print after <code>run</code> stays visible in the shell. Everything printed or drawn during the session disappears with the screen of
+            the program.</p>
+    </chapter>
+    <chapter title="Keep the permissions of a private file" id="permissions">
+        <p>On Linux and macOS, this method creates the second file with the permissions of the old one, before any text is in it. It also follows a symbolic link and replaces the file behind it:</p>
+        <code-block lang="java" src="regions/quit-a-program-permissions.java"/>
+        <p>The file must exist already. On Windows, <code>getPosixFilePermissions</code> throws an <code>UnsupportedOperationException</code>.</p>
+    </chapter>
+    <chapter title="Give the shell an exit code" id="exit-code">
+        <p>The library sets no exit code. If <code>main</code> returns, the code is 0. If <code>main</code> throws, Java prints the stack trace and the code is 1.</p>
+        <p>For any other value, call <code>System.exit</code> after the <code>try</code> block with the terminal. Called inside <code>update</code> it ends the JVM too, and the terminal
+            is restored, but the lines after <code>run</code> are not executed. Nothing is saved then.</p>
+    </chapter>
+    <chapter title="End the program from every view" id="control-c">
+        <p>A program or a dialog that ignores the key cannot be left with it. Wrap the program once
+            instead of repeating the key in every view:</p>
+        <code-block lang="java" src="regions/quit-a-program-control-c.java"/>
+        <p>Pass it to the event loop: <code>loop.run(new QuitOnControlC(stack))</code>. A <code>ViewStack</code> runs several views as one program, so this covers every view and
+            <a href="ask-a-question-in-a-dialog.topic">every dialog</a>. The program inside does not see Ctrl+C any more, so use this only if nothing must be asked before the
+            end.</p>
+        <p>A <code>ViewStack</code> also quits by itself when its last view is closed.</p>
+    </chapter>
+    <chapter title="Other ways a session ends" id="other-ways">
+        <p>Not every end starts with a key. The table shows what the caller of <code>run</code> gets:</p>
+        <table>
+            <tr><td>What happens</td><td>Result of <code>run</code></td></tr>
+            <tr><td><code>update</code> returns <code>Cmd.quit()</code></td><td>returns</td></tr>
+            <tr><td>another thread calls <code>loop.close()</code></td><td>returns; <code>close</code> waits for the end</td></tr>
+            <tr><td>the thread that waits in <code>run</code> is interrupted</td><td>returns, and the thread stays marked as interrupted</td></tr>
+            <tr><td>the input ends, because the terminal is gone</td><td>returns, or throws an <code>IOException</code> from the last write</td></tr>
+            <tr><td><code>init</code>, <code>update</code>, or <code>render</code> throws</td><td>throws the same exception</td></tr>
+        </table>
+        <p>Only in the first case has somebody answered the question. In the others, and after a signal, the sample loses the changes. To keep them, save after each change as well, with a second file and one write at a time.</p>
+        <p>What the shell looks like after each of them, and after a signal, is described in
+            <a href="how-the-terminal-is-restored.topic">How the terminal is restored</a>.</p>
+    </chapter>
+    <chapter title="Leave the screen for an editor and come back" id="editor">
+        <p>To open an editor, end the session, start the editor, and run a new event loop on the same terminal. Call this method from <code>main</code>, not from <code>update</code>:</p>
+        <code-block lang="java" src="regions/quit-a-program-editor.java"/>
+        <p><code>edit()</code> is true if the user left with e instead of q. The editor gets a terminal in its normal state, and the tasks are read again afterwards. The editor sees only what is in the file, so save changes before you start it. A new <code>EventLoop</code> is needed each time, because one event loop runs only once.</p>
+    </chapter>
+    <chapter title="Check the question" id="check">
+        <p>Press a to add a task, and then q:</p>
+        <compare type="top-bottom" first-title="At the start" second-title="After a and q">
+            <code-block lang="plain text" src="samples/quit/start.txt"/>
+            <code-block lang="plain text" src="samples/quit/asking.txt"/>
+        </compare>
+        <p>Press y, and the shell shows <code>Saved 2 tasks.</code>.</p>
+    </chapter>
+    <seealso>
+        <category ref="tasks">
+            <a href="load-data-in-the-background.topic"/>
+            <a href="bind-keys-to-actions.topic"/>
+        </category>
+    </seealso>
+</topic>

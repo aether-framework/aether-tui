@@ -1,0 +1,4 @@
+Task       Person  Min
+Water the  Ada      15
+Pay rent   Grace     5
+Paint the  Ada     240

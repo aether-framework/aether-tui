@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="run-your-first-program" title="Run your first program">
+    <link-summary id="summary">Write a small task list for the terminal in one Java file, run it, and see how it reacts to the arrow keys and to Space.</link-summary>
+    <web-summary rel="summary"/>
+    <p>Show three tasks in the terminal, move between them with the arrow keys, and mark one as done with Space.</p>
+    <p>You need Java %java% and Maven or Gradle. In an empty folder, save this file as <path>src/main/java/Tasks.java</path>:</p>
+    <code-block lang="java" src="regions/run-your-first-program-tasks.java"/>
+    <chapter title="Add the build file" id="build-file">
+        <p>The build file fetches the library and makes a program that you can start with one command. Put it into the folder that
+            contains <path>src</path>:</p>
+        <tabs group="build-tool">
+            <tab title="Maven" group-key="maven">
+                <p>Save this as <path>pom.xml</path>:</p>
+                <code-block lang="xml" src="samples/start/pom.xml"/>
+            </tab>
+            <tab title="Gradle" group-key="gradle">
+                <p>Save this as <path>build.gradle.kts</path>:</p>
+                <code-block lang="kotlin" src="samples/start/build.gradle.kts"/>
+                <p>The name of the program stands in <path>settings.gradle.kts</path>:</p>
+                <code-block lang="kotlin">rootProject.name = "tasks"</code-block>
+            </tab>
+        </tabs>
+    </chapter>
+    <chapter title="Run it in a terminal window" id="run-it">
+        <p>Open a terminal window in the folder with the build file. The console of an IDE is often not a real terminal, and
+            <code>Terminal.open()</code> refuses to start there. Build the program and start it:</p>
+        <tabs group="build-tool">
+            <tab title="Maven" group-key="maven">
+                <code-block lang="shell"><![CDATA[mvn package
+java -jar target/tasks.jar]]></code-block>
+            </tab>
+            <tab title="Gradle" group-key="gradle">
+                <code-block lang="shell"><![CDATA[gradle installDist
+build/install/tasks/bin/tasks]]></code-block>
+                <p>In the Windows command prompt, write the path with <code>\</code> instead of <code>/</code>.</p>
+            </tab>
+        </tabs>
+        <p>The three tasks appear at the top of the window, and the rest of it is empty.</p>
+    </chapter>
+    <chapter title="Mark a task as done" id="mark-a-task">
+        <p>Press the down arrow once, and then Space. The mark and the box change:</p>
+        <compare type="top-bottom" first-title="At the start" second-title="After the down arrow and Space">
+            <code-block lang="plain text" src="samples/start/first-screen.txt"/>
+            <code-block lang="plain text" src="samples/start/after-space.txt"/>
+        </compare>
+        <p>Three parts work together here:</p>
+        <list>
+            <li><p>The <tooltip term="event loop">event loop</tooltip> reads the keys and calls your class, which is a <code>Program</code>.</p></li>
+            <li><p><code>update</code> receives each key as a <tooltip term="message">message</tooltip> and changes the state.</p></li>
+            <li><p><code>render</code> draws the whole screen from the state. The event loop writes only the cells that changed.</p></li>
+        </list>
+        <p>All of this runs on one thread, so the fields of <code>Tasks</code> need no lock. <code>render</code> takes its colors from the
+            theme, which the event loop provides.</p>
+        <p>Make the window narrow, and the titles are cut off at its edge. The program does not fail, and the text is complete again in a wider
+            window.</p>
+    </chapter>
+    <chapter title="Quit the program" id="quit">
+        <p>Press q. The program returns <code>Cmd.quit()</code>, and your terminal looks as it did before the start.</p>
+        <p>Ctrl+C works too, but only because <code>update</code> asks for it. While the program runs, the terminal is in
+            <tooltip term="raw mode">raw mode</tooltip>: Ctrl+C arrives as a key press like any other. A program that ignores it keeps
+            running.</p>
+    </chapter>
+    <seealso>
+        <category ref="next">
+            <a href="tutorial-show-a-task-list.topic"/>
+        </category>
+    </seealso>
+</topic>

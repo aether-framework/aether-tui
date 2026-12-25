@@ -1,0 +1,7 @@
+Tasks 2 open
+┌──────────────────┐
+│Buy milk          │
+│Call Ada about the│
+└──────────────────┘
+
+q: quit

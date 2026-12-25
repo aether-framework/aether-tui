@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="update-the-screen-on-a-timer" title="Update the screen on a timer">
+    <link-summary id="summary">Show a clock, refresh every few seconds, or remove a message after a while, with a timer that you start again after each tick.</link-summary>
+    <web-summary rel="summary"/>
+    <p>Return <code>Cmd.every</code> for a clock or a refresh. It sends one message, so return it again each time. In this <code>Program</code>, <code>render</code> draws <code>time</code>:</p>
+    <code-block lang="java" src="regions/update-the-screen-on-a-timer-clock.java"/>
+    <p>The first timer starts in <code>init</code>. Each <code>Second</code> updates the text and starts the next timer. No thread waits in your
+        program, so keys are handled as before.</p>
+    <p><code>zone</code> is a <code>ZoneId</code> and <code>TIME</code> a <code>DateTimeFormatter</code>. <a href="run-your-first-program.topic">The first program</a> shows the <code>main</code> method. For something that happens once after a delay, return <code>Cmd.tick</code> instead.</p>
+    <chapter title="Return the timer only for its own message" id="own-message">
+        <p>A timer that you do not return again stops after one message. That is also how you end it: return <code>Cmd.none()</code>.</p>
+        <p>Return it in the branch of its own message and nowhere else. If <code>update</code> returned <code>nextSecond()</code> for a key press too, each key
+            would start one more timer. All of them would go on, and the program would do more and more work each second.</p>
+    </chapter>
+    <chapter title="When a timer fires" id="when-it-fires">
+        <p><code>every</code> fires at the next multiple of the interval, counted on a clock of the event loop. The first message can therefore arrive earlier than one full interval; if you need the full time, use <code>tick</code>.</p>
+        <p>The time that <code>update</code> needs does not add up, so the timer does not drift. If a message is late, it arrives once, and the missed ones are not made up. The multiples do not
+            follow the wall clock: a displayed time changes at any point within a second.</p>
+        <p>When the program quits, timers that still wait are dropped. An interval of zero or less throws an <code>IllegalArgumentException</code> such as
+            <code>interval must be positive: PT0S</code>. A delay for <code>tick</code> can be zero, and the message then arrives in a later call of <code>update</code>.</p>
+    </chapter>
+    <chapter title="Remove a message after three seconds" id="remove-a-message">
+        <p>A notice such as "Saved" disappears by itself. If a second one appears after two seconds, the timer of the first must not remove it. Give each
+            notice a number:</p>
+        <code-block lang="java" src="regions/update-the-screen-on-a-timer-notice.java"/>
+        <p><code>update</code> returns <code>show("Saved")</code> for the key, and calls <code>expire</code> for the message. A timer cannot be canceled, so an old one still
+            fires. Its number no longer matches, and nothing happens.</p>
+    </chapter>
+    <chapter title="Pause and go on" id="pause-and-go-on">
+        <p>The same trap waits when the user pauses a refresh and starts it again within the interval. The old timer is still waiting, and a second one joins it. Count the runs, and let only the current one go on. <code>update</code> returns <code>togglePause()</code> for the key, and <code>refresh(msg)</code> for the message:</p>
+        <code-block lang="java" src="regions/update-the-screen-on-a-timer-pause.java"/>
+        <p>A refresh that reads a file or calls a server belongs in the background. Return
+            <a href="load-data-in-the-background.topic"><code>Cmd.run</code></a> for the <code>Refresh</code> message, and the next timer when the result or the failure
+            arrives. Start that timer only if <code>paused</code> is false, because the user can pause while the request is on its way.</p>
+    </chapter>
+    <chapter title="Check it without waiting" id="check">
+        <p>Start the program, and the seconds count up while you press keys. In a test you do not wait. Pass the message to <code>update</code> yourself, and look at the effect and
+            at the screen:</p>
+        <code-block lang="java" src="regions/update-the-screen-on-a-timer-test.java"/>
+        <p>The screen that the test compares with looks like this:</p>
+        <code-block lang="plain text" src="samples/timer/clock.txt"/>
+        <p><code>Screens.draw</code> is a small helper from <a href="test-a-view-without-a-terminal.topic">testing a view without a terminal</a>.</p>
+    </chapter>
+    <seealso>
+        <category ref="tasks">
+            <a href="show-that-work-is-in-progress.topic"/>
+        </category>
+        <category ref="concepts">
+            <a href="how-the-event-loop-works.topic"/>
+        </category>
+        <category ref="api">
+            <a href="%api%/de/splatgames/aether/tui/core/Cmd.html">Cmd</a>
+        </category>
+    </seealso>
+</topic>

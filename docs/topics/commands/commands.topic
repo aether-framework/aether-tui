@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE topic SYSTEM "https://resources.jetbrains.com/writerside/1.0/xhtml-entities.dtd">
+<topic xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/topic.v2.xsd"
+       id="commands" title="Commands">
+    <link-summary id="summary">Declare a command once and run it from the shell or from a text field in your program, with help, completion, and exit codes.</link-summary>
+    <web-summary rel="summary"/>
+    <section-starting-page>
+        <title>Commands</title>
+        <description>Declare an action with a name, such as add, once, and run it from the shell or from a text field in your program.</description>
+        <spotlight>
+            <a href="define-a-command.topic" type="start" summary="Start here for a new tool: declare add with its arguments, register it, and test it.">Define a command</a>
+            <a href="add-an-interactive-mode.topic" type="tools" summary="Start here if your tool exists: open a screen when it is called without arguments.">Add an interactive mode</a>
+        </spotlight>
+        <primary>
+            <title>Run commands</title>
+            <a href="run-commands-from-the-shell.topic" summary="Write a main method with error messages and exit codes."/>
+            <a href="run-typed-commands.topic" summary="Run /done 1 from a text field and answer on the screen."/>
+            <a href="complete-commands.topic" summary="Suggest names and values when Tab is pressed."/>
+        </primary>
+        <misc>
+            <links narrow="true">
+                <group>
+                    <title>Options and help</title>
+                    <a href="read-options-and-arguments.topic" summary="Read numbers, dates, and lists, also in a tool that has no command names."/>
+                    <a href="show-help.topic" summary="Add a help command and the option --help."/>
+                </group>
+                <group>
+                    <title>When a command is refused</title>
+                    <a href="command-errors.topic" summary="Look up a message, its cause, and what to change."/>
+                    <a href="command-line-syntax.topic" summary="See which forms of options and quotes are understood."/>
+                </group>
+            </links>
+        </misc>
+    </section-starting-page>
+</topic>
