@@ -45,7 +45,7 @@
             <a href="ask-a-question-in-a-dialog.topic">callback</a> to its constructor, or read the model as described.</p>
     </chapter>
     <chapter title="Keep widgets beside the model" id="widgets">
-        <p>A <code>TextInput</code> or a <code>ListWidget</code> changes in place and does not belong into the record. Keep it in a field of the
+        <p>A <code>TextInput</code> or a <code>ListWidget</code> changes in place and does not belong in the record. Keep it in a field of the
             view, and give it keys in <code>route</code>: <code>Route.from(focus.dispatch(event))</code> turns the answer of the focus ring into a route.</p>
         <p>Add the field to the ring in <code>init</code>, and return the effect of <code>focus.add(field)</code> with the first model. To take over the text, answer Enter in <code>route</code> with a message that carries <code>field.text()</code>.</p>
     </chapter>

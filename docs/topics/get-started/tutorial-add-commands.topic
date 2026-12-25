@@ -31,7 +31,7 @@
             <path>Tasks.java</path>:</p>
         <code-block lang="java" src="regions/tutorial-5-main.java"/>
         <p><code>execute</code> also gives both streams to the handlers. These use <code>answer</code> instead, because it works in the program
-            too.</p>
+            too. In the shell, the answers are printed after the file was written, so nobody reads "Added" about a task that was not saved.</p>
         <p>The exit code tells a script what happened. It is 0 if the command did its work, 2 if the command was wrong, and 1 if the
             file cannot be read or written. The library does not set one itself.</p>
         <p><code>report</code> replaces control characters and limits the length, because this text goes to the shell and not through the

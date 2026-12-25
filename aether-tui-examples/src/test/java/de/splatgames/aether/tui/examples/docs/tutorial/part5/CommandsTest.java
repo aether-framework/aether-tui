@@ -16,6 +16,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 final class CommandsTest {
 
@@ -63,6 +64,14 @@ final class CommandsTest {
         assertEquals(1, text(err).lines().count());
         assertEquals(2, shell("remove"));
         assertEquals("Error: unknown command 'remove'\n", text(err));
+        assertFalse(Files.exists(folder.resolve("tasks.txt")));
+    }
+
+    @Test
+    void answersOnlyAfterTheFileIsWritten() throws IOException {
+        Files.createDirectory(folder.resolve("tasks.txt.new"));
+        assertThrows(IOException.class, () -> shell("add", "Buy milk"));
+        assertEquals("", text(out));
         assertFalse(Files.exists(folder.resolve("tasks.txt")));
     }
 

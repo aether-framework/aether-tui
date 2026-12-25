@@ -10,6 +10,7 @@ import de.splatgames.aether.tui.view.ViewStack;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
 public final class Tasks {
@@ -35,9 +36,10 @@ public final class Tasks {
             PrintStream out, PrintStream err) throws IOException {
         TaskList tasks = new TaskList();
         tasks.load(file.read());
+        List<String> answers = new ArrayList<>();
         try {
             // These handlers finish their work and return no effect.
-            Cmd ignored = TaskCommands.create(tasks, out::println)
+            Cmd ignored = TaskCommands.create(tasks, answers::add)
                     .execute(args, out, err);
         } catch (CommandException e) {
             report(err, e.getMessage());
@@ -46,6 +48,7 @@ public final class Tasks {
         if (tasks.isChanged()) {
             file.write(tasks.all());
         }
+        answers.forEach(out::println);
         return 0;
     }
 

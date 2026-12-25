@@ -32,7 +32,7 @@
     <chapter title="Pause and go on" id="pause-and-go-on">
         <p>The same trap waits when the user pauses a refresh and starts it again within the interval. The old timer is still waiting, and a second one joins it. Count the runs, and let only the current one go on. <code>update</code> returns <code>togglePause()</code> for the key, and <code>refresh(msg)</code> for the message:</p>
         <code-block lang="java" src="regions/update-the-screen-on-a-timer-pause.java"/>
-        <p>A refresh that reads a file or calls a server belongs into the background. Return
+        <p>A refresh that reads a file or calls a server belongs in the background. Return
             <a href="load-data-in-the-background.topic"><code>Cmd.run</code></a> for the <code>Refresh</code> message, and the next timer when the result or the failure
             arrives. Start that timer only if <code>paused</code> is false, because the user can pause while the request is on its way.</p>
     </chapter>

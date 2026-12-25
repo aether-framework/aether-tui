@@ -41,7 +41,7 @@ If two rules collide, the higher one in this order wins: true, useful, complete 
    overwritten".
 6. A design limit is not a defect. State it openly where the reader would expect otherwise:
    - A program draws the whole screen each time. The event loop writes only the difference.
-   - One thread owns the state. Work that waits belongs into the background.
+   - One thread owns the state. Work that waits belongs in the background.
    - Raw mode delivers Ctrl+C as a key press. The program decides what it does.
    - `Terminal.open()` needs a real terminal. It refuses redirected input or output.
    - An event loop runs one program once.

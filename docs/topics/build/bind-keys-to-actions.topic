@@ -7,7 +7,7 @@
     <web-summary rel="summary"/>
     <p>Put your shortcuts, called key bindings here, into two keymaps. Ask the one with Ctrl keys before the text field, and the one with plain letters after it. Then d deletes a task, and you can still type "bread":</p>
     <code-block lang="java" src="regions/bind-keys-to-actions-keymaps.java"/>
-    <p>Function keys belong into <code>everywhere</code> too. Digits, Space, and Enter belong into <code>letters</code>, like every key that the field needs. Escape can stand in either, because no widget uses it.</p>
+    <p>Function keys belong in <code>everywhere</code> too. Digits, Space, and Enter belong in <code>letters</code>, like every key that the field needs. Escape can stand in either, because no widget uses it.</p>
     <p>The code is part of a class that implements <code>View</code>, and <a href="views-and-the-stack.topic">a view stack</a> runs it. The names <code>list</code> and <code>field</code> stand for a
         <code>ListWidget</code> with the tasks and a <code>TextInput</code>. Both are members of the <code>FocusRing</code> named
         <code>focus</code>.</p>

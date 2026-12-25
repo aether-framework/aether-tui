@@ -29,7 +29,8 @@
         <p>The program saves only a list that was loaded and then changed. If you quit during the load, the file stays as it was. Replace
             <path>Tasks.java</path>. Its end asks for that:</p>
         <code-block lang="java" src="regions/tutorial-4-main.java"/>
-        <p>The file is written after <code>run</code> has returned, when no key can change the tasks any more.</p>
+        <p>The file is written after <code>run</code> has returned, when no key can change the tasks any more. If that
+            fails, Java prints a stack trace; part 5 replaces it with one line.</p>
     </chapter>
     <chapter title="Load without blocking the screen" id="load">
         <p>The view gets the work as a <code>Callable</code>, so it does not know about files. Keep the constants, and replace the
