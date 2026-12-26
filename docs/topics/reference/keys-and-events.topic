@@ -71,6 +71,9 @@
     <chapter title="Paste and window size" id="paste-and-size">
         <p>Pasted text arrives as one <code>PasteEvent</code> and is not decoded as key presses. Its text is as it was sent, with line breaks and control
             characters, see <a href="show-text-you-do-not-trust.topic">Show text you do not trust</a>.</p>
+        <p>A paste of more than 1 MiB arrives as several <code>PasteEvent</code>s one after the other. If no part of a paste arrives for 10 seconds,
+            the text so far arrives as a <code>PasteEvent</code>, and keys work again. The terminal marks the end of a paste with a sequence. Pasted
+            text that contains this sequence stays apart from keys only if the terminal removes the sequence from it.</p>
         <p>A <code>ResizeEvent</code> is the first message of every program and arrives again after each change of the window. If the size
             changes several times in a short time, you can get one event for all of them. Its order is columns, rows. The record
             <code>TerminalSize</code> has the opposite order.</p>

@@ -5,6 +5,7 @@ import de.splatgames.aether.tui.terminal.RawModeHandle;
 import de.splatgames.aether.tui.terminal.Terminal;
 import de.splatgames.aether.tui.terminal.TerminalCapabilities;
 import de.splatgames.aether.tui.terminal.TerminalSize;
+import de.splatgames.aether.tui.terminal.internal.CloseActions;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
@@ -359,13 +360,17 @@ public final class PosixTerminalProvider implements Terminal {
     /**
      * {@inheritDoc}
      *
-     * <p>Under {@code lock}, the first call sets the closed flag, marks the channel closed and then
-     * closes the active raw-mode handle, if any. Both flags are set before the restore is
-     * attempted, so a restore failure still leaves the terminal and its channel closed. The file
-     * descriptors are never closed.</p>
+     * <p>Under {@code lock}, the first call runs the action of the active raw-mode handle, if
+     * one is set, while the channel is still open. It then sets the closed flag, marks the channel
+     * closed and closes the active handle. Both flags are set before the restore is attempted, so
+     * a failure of the action or the restore still leaves the terminal and its channel closed. If
+     * the action itself closes the terminal, that inner call does the work. The file descriptors
+     * are never closed.</p>
      *
      * @throws java.io.UncheckedIOException if restoring the input mode fails; the terminal is
      *                                      closed regardless
+     * @throws RuntimeException             if the action of the active handle throws it; a
+     *                                      restore failure is attached as suppressed
      */
     @Override
     public void close() {
@@ -373,11 +378,23 @@ public final class PosixTerminalProvider implements Terminal {
             if (this.closed) {
                 return;
             }
-            this.closed = true;
-            this.channel.markClosed();
-            if (this.active != null) {
-                this.active.close();
+            final Runnable action = this.active == null ? null : this.active.takeTerminalCloseAction();
+            final Throwable actionFailure = action == null ? null : CloseActions.run(action);
+            if (!this.closed) {
+                this.closed = true;
+                this.channel.markClosed();
+                if (this.active != null) {
+                    try {
+                        this.active.close();
+                    } catch (UncheckedIOException restoreFailure) {
+                        if (actionFailure == null) {
+                            throw restoreFailure;
+                        }
+                        actionFailure.addSuppressed(restoreFailure);
+                    }
+                }
             }
+            CloseActions.rethrow(actionFailure);
         }
     }
 }
