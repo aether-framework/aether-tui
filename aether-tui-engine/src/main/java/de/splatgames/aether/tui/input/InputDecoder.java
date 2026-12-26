@@ -36,7 +36,8 @@ import java.util.function.LongSupplier;
  *       {@link Modifiers#alt()}.</li>
  *   <li>Cursor keys, Home, End, Insert, Delete, Page Up, Page Down, back-tab and F1-F20 in their
  *       {@code CSI} and {@code SS3} forms, with the xterm modifier parameter (Shift, Alt,
- *       Control, Meta).</li>
+ *       Control, Meta), and F1-F5 in the form {@code ESC [ [ A} to {@code ESC [ [ E} of the Linux
+ *       text console.</li>
  *   <li>SGR mouse reports ({@code CSI < Cb ; Cx ; Cy M} / {@code m}) as {@link MouseEvent}.</li>
  *   <li>Bracketed paste ({@code CSI 200 ~} ... {@code CSI 201 ~}) as one {@link PasteEvent}; its
  *       content is never decoded as keys. A paste of more than 1 MiB arrives as several
@@ -53,8 +54,9 @@ import java.util.function.LongSupplier;
  * <p>ESC is both the Escape key and the first byte of every escape sequence, and nothing in the
  * byte stream says which one it is. The decoder therefore waits: a started sequence that does not
  * continue within {@link #escapeTimeout()} is resolved as keys. A lone ESC becomes Escape,
- * {@code ESC [} becomes Alt+{@code [}, {@code ESC O} becomes Alt+{@code O}, and a partial UTF-8
- * character becomes {@code U+FFFD}. A partial escape sequence with parameters is not resolved as keys: it is no
+ * {@code ESC [} becomes Alt+{@code [}, {@code ESC O} becomes Alt+{@code O}, {@code ESC [ [}
+ * becomes Alt+{@code [} followed by {@code [}, and a partial UTF-8 character becomes
+ * {@code U+FFFD}. A partial escape sequence with parameters is not resolved as keys: it is no
  * longer waited for, but its remaining bytes are still taken as part of it up to its final byte,
  * so a late rest still decodes as the sequence it belongs to and never as key presses. The timer
  * restarts with every byte that extends the pending sequence, so a sequence that arrives in slow
@@ -210,6 +212,8 @@ public final class InputDecoder {
         CSI_IGNORE,
         /** After {@code ESC O}; the next byte is the final byte of an {@code SS3} key. */
         SS3,
+        /** After {@code ESC [ [}; the next byte is the final byte of a Linux console function key. */
+        CONSOLE_FKEY,
         /** Inside a multi-byte UTF-8 character. */
         UTF8,
         /** Inside a bracketed paste; collecting content until the end marker. */
@@ -438,6 +442,7 @@ public final class InputDecoder {
      *   <li>a lone ESC - Escape; two ESCs - Alt+Escape;</li>
      *   <li>{@code ESC [} - Alt+{@code [}; {@code ESC O} - Alt+{@code O} (with a preceding ESC:
      *       Alt+Escape followed by the plain character);</li>
+     *   <li>{@code ESC [ [} - Alt+{@code [} followed by {@code [};</li>
      *   <li>an escape sequence with parameters but no final byte - no event (with a preceding ESC:
      *       Escape); the sequence is no longer waited for, but the bytes that follow up to its
      *       final byte still belong to it, so a late rest decodes as that sequence;</li>
@@ -454,7 +459,7 @@ public final class InputDecoder {
      * List<InputEvent> events = n > 0 ? decoder.feed(buffer, 0, n) : decoder.checkTimeout();
      * }</pre>
      *
-     * @return the zero to two events of the resolution, as an unmodifiable list; empty if
+     * @return the zero to three events of the resolution, as an unmodifiable list; empty if
      *         nothing was resolved, never {@code null}
      */
     @NotNull
@@ -546,7 +551,7 @@ public final class InputDecoder {
     @Contract(pure = true)
     private boolean isPending() {
         return switch (this.state) {
-            case ESC_SEEN, SS3, UTF8, PASTE -> true;
+            case ESC_SEEN, SS3, CONSOLE_FKEY, UTF8, PASTE -> true;
             case CSI_PARAMS, CSI_IGNORE -> !this.lateSequence;
             case GROUND -> false;
         };
@@ -598,6 +603,7 @@ public final class InputDecoder {
                 case CSI_PARAMS -> csiParams(b, out);
                 case CSI_IGNORE -> csiIgnore(b);
                 case SS3 -> ss3(b, out);
+                case CONSOLE_FKEY -> consoleFunctionKey(b, out);
                 case UTF8 -> utf8(b, out);
                 case PASTE -> paste(b, out);
             };
@@ -721,10 +727,11 @@ public final class InputDecoder {
      * Handles a byte inside a {@code CSI} sequence.
      *
      * <p>Parameter and intermediate bytes ({@code 0x20..0x3F}) are collected; once the body is
-     * full the sequence is abandoned and skipped in {@link State#CSI_IGNORE}. A final byte
-     * ({@code 0x40..0x7E}) dispatches the sequence. Any other byte aborts it: {@code ESC [} with
-     * an empty body becomes Alt+{@code [}, a sequence with a body is dropped, and the byte is
-     * decoded again.</p>
+     * full the sequence is abandoned and skipped in {@link State#CSI_IGNORE}. A {@code [} directly
+     * after {@code ESC [} starts a function key of the Linux console, {@link State#CONSOLE_FKEY}.
+     * Any other final byte ({@code 0x40..0x7E}) dispatches the sequence. Any other byte aborts it:
+     * {@code ESC [} with an empty body becomes Alt+{@code [}, a sequence with a body is dropped,
+     * and the byte is decoded again.</p>
      *
      * @param b   the unsigned byte
      * @param out the list the resulting events are appended to
@@ -739,6 +746,12 @@ public final class InputDecoder {
             } else {
                 this.body[this.bodyLength++] = (byte) b;
             }
+            return false;
+        }
+        if (b == '[' && this.bodyLength == 0) {
+            // The Linux console sends F1-F5 as ESC [ [ A to ESC [ [ E, which ECMA-48 would read
+            // as a sequence that ends at the second [.
+            this.state = State.CONSOLE_FKEY;
             return false;
         }
         if (b >= 0x40 && b <= 0x7E) {
@@ -804,6 +817,33 @@ public final class InputDecoder {
             case 'M' -> emitSpecial(KeyEvent.SpecialKeyType.ENTER, Modifiers.NONE, out);
             case 'P', 'Q', 'R', 'S' -> emitKey(new KeyEvent.FunctionKey(b - 'P' + 1, Modifiers.NONE), out);
             default -> nonKeyOutcome(out);
+        }
+        return false;
+    }
+
+    /**
+     * Handles the byte after {@code ESC [ [}, the prefix of F1-F5 on the Linux console.
+     *
+     * <p>{@code A} to {@code E} are F1 to F5; another final byte drops the sequence. Any other
+     * byte resolves {@code ESC [ [} exactly like a timeout, as Alt+{@code [} followed by
+     * {@code [}, and is decoded again.</p>
+     *
+     * @param b   the unsigned byte
+     * @param out the list the resulting events are appended to
+     * @return {@code true} if the byte is not a final byte and must be decoded again in state
+     *         {@link State#GROUND}
+     */
+    private boolean consoleFunctionKey(@Range(from = 0, to = 0xFF) final int b,
+                                       @NotNull final List<InputEvent> out) {
+        if (!(b >= 0x40 && b <= 0x7E)) {
+            resolvePending(out);
+            return true;
+        }
+        this.state = State.GROUND;
+        if (b >= 'A' && b <= 'E') {
+            emitKey(new KeyEvent.FunctionKey(b - 'A' + 1, Modifiers.NONE), out);
+        } else {
+            nonKeyOutcome(out);
         }
         return false;
     }
@@ -928,6 +968,10 @@ public final class InputDecoder {
                     KeyEvent.SpecialKeyType.ESCAPE, this.altPrefix ? Modifiers.ALT : Modifiers.NONE));
             case CSI_PARAMS -> introducerAsAltKey('[', out);
             case SS3 -> introducerAsAltKey('O', out);
+            case CONSOLE_FKEY -> {
+                introducerAsAltKey('[', out);
+                out.add(new KeyEvent.CharKey('[', Modifiers.NONE));
+            }
             case UTF8 -> emitKey(new KeyEvent.CharKey(REPLACEMENT, Modifiers.NONE), out);
             case PASTE -> {
                 this.pasteContent.write(PASTE_END, 0, this.endMatch);

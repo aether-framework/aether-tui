@@ -25,6 +25,8 @@ reads it out of this file, so there is one copy of it and it cannot drift.
 
 ### Fixed
 
+- F1 to F5 on the Linux text console (`TERM=linux`) arrive as `FunctionKey` 1 to 5 instead of the
+  letters A to E. ([#14](https://github.com/aether-framework/aether-tui/issues/14))
 - An escape sequence with parameters whose rest arrives after the escape timeout, such as a delayed
   mouse report or the start of a paste, still decodes as that sequence; its rest is no longer read
   as key presses.

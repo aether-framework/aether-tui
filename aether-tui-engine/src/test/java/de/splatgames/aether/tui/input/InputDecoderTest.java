@@ -743,7 +743,7 @@ class InputDecoderTest {
                 assertEquals(List.of(ch('x')), feed(concat(sequence, ascii("x"))), Arrays.toString(sequence));
                 assertEquals(Optional.empty(), decoder.timeUntilTimeout(), Arrays.toString(sequence));
             }
-            assertEquals(List.of(ch('A')), feed(0x1B, 0x5B, 0x5B, 0x41));
+            assertEquals(List.of(fn(1)), feed(0x1B, 0x5B, 0x5B, 0x41));
         }
 
         @Test
@@ -1123,6 +1123,82 @@ class InputDecoderTest {
 
 
     /**
+     * Tests the function keys F1-F5 of the Linux text console, {@code ESC [ [ A} to
+     * {@code ESC [ [ E}: complete, split between reads, with an Alt prefix, broken off, and timed
+     * out.
+     *
+     * @author Erik Pförtner
+     */
+    @Nested
+    class ConsoleFunctionKeys {
+
+        @Test
+        void allFiveKeysDecode() {
+            assertEquals(List.of(fn(1)), feed(ascii("\u001B[[A")));
+            assertEquals(List.of(fn(2)), feed(ascii("\u001B[[B")));
+            assertEquals(List.of(fn(3)), feed(ascii("\u001B[[C")));
+            assertEquals(List.of(fn(4)), feed(ascii("\u001B[[D")));
+            assertEquals(List.of(fn(5)), feed(ascii("\u001B[[E")));
+            assertEquals(Optional.empty(), decoder.timeUntilTimeout());
+        }
+
+        @Test
+        void everySplitBetweenTwoReadsDecodes() {
+            for (char last = 'A'; last <= 'E'; last++) {
+                byte[] sequence = ascii("\u001B[[" + last);
+                for (int split = 1; split < sequence.length; split++) {
+                    decoder = new InputDecoder(Duration.ofMillis(50), () -> now[0]);
+                    at(0);
+                    assertEquals(List.of(), feed(Arrays.copyOfRange(sequence, 0, split)), last + " split " + split);
+                    at(49);
+                    assertEquals(List.of(fn(last - 'A' + 1)),
+                            feed(Arrays.copyOfRange(sequence, split, sequence.length)), last + " split " + split);
+                }
+            }
+        }
+
+        @Test
+        void altPrefixApplies() {
+            assertEquals(List.of(fn(2, ALT)), feed(ascii("\u001B\u001B[[B")));
+        }
+
+        @Test
+        void otherFinalByteIsDropped() {
+            assertEquals(List.of(ch('x')), feed(ascii("\u001B[[Fx")));
+            assertEquals(List.of(ch('x')), feed(ascii("\u001B[[~x")));
+            assertEquals(List.of(key(ESCAPE), ch('x')), feed(ascii("\u001B\u001B[[Zx")));
+        }
+
+        @Test
+        void nonFinalByteResolvesAsAltBracketAndBracket() {
+            assertEquals(List.of(ch('[', ALT), ch('['), ch('1')), feed(ascii("\u001B[[1")));
+            assertEquals(List.of(ch('[', ALT), ch('['), key(ENTER)), feed(ascii("\u001B[[\r")));
+            assertEquals(List.of(ch('[', ALT), ch('['), key(UP)), feed(ascii("\u001B[[\u001B[A")));
+        }
+
+        @Test
+        void timeoutResolvesAsAltBracketAndBracket() {
+            at(0);
+            assertEquals(List.of(), feed(ascii("\u001B[[")));
+            assertEquals(Optional.of(Duration.ofMillis(50)), decoder.timeUntilTimeout());
+            at(50);
+            assertEquals(List.of(ch('[', ALT), ch('[')), decoder.checkTimeout());
+            assertEquals(List.of(ch('A')), feed(0x41));
+
+            at(100);
+            assertEquals(List.of(), feed(ascii("\u001B\u001B[[")));
+            at(150);
+            assertEquals(List.of(key(ESCAPE, ALT), ch('['), ch('[')), decoder.checkTimeout());
+        }
+
+        @Test
+        void bracketAfterParametersStillEndsTheSequence() {
+            assertEquals(List.of(ch('A')), feed(ascii("\u001B[1[A")));
+        }
+    }
+
+
+    /**
      * Tests escape sequences with parameters whose escape timeout passes before their final byte:
      * the rest is still taken as part of the sequence, a late paste start still opens a paste, and
      * the sequence no longer holds a timer.
@@ -1414,7 +1490,9 @@ class InputDecoderTest {
                 new Piece(bytes(0x7F), List.of(key(BACKSPACE))),
                 new Piece(ascii("\u001B[<0;;1M"), List.of()),
                 new Piece(bytes(0xE2, 0x82, 0xAC), List.of(ch(0x20AC))),
-                new Piece(bytes(0x1B, 0x5B, 0x5B, 0x41), List.of(ch('A'))),
+                new Piece(bytes(0x1B, 0x5B, 0x5B, 0x41), List.of(fn(1))),
+                new Piece(bytes(0x1B, 0x5B, 0x5B, 0x45), List.of(fn(5))),
+                new Piece(bytes(0x1B, 0x5B, 0x5B, 0x5A), List.of()),
                 new Piece(bytes(0x1B, 0x1B, 0x61), List.of(key(ESCAPE, ALT), ch('a'))),
                 new Piece(bytes(0x1B, 0x5B, 0x1B, 0x5B, 0x42), List.of(ch('[', ALT), key(DOWN))),
                 new Piece(ascii("z"), List.of(ch('z'))));
