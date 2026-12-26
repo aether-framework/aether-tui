@@ -16,6 +16,22 @@ reads it out of this file, so there is one copy of it and it cannot drift.
 - User documentation with a tutorial, guides, and a reference, for
   <https://docs.splatgames.de/user/aether/tui>.
 
+## [0.1.1] - Unreleased
+
+### Added
+
+- `InputDecoder.PASTE_TIMEOUT`: a paste that receives nothing for 10 seconds ends, and keys arrive
+  again.
+
+### Fixed
+
+- An escape sequence with parameters whose rest arrives after the escape timeout, such as a delayed
+  mouse report or the start of a paste, still decodes as that sequence; its rest is no longer read
+  as key presses.
+- A paste whose end marker never comes no longer takes every later key: it ends after
+  `InputDecoder.PASTE_TIMEOUT`. A paste of more than 1 MiB arrives as several `PasteEvent`s, so the
+  decoder holds at most 1 MiB of it.
+
 ## [0.1.0] - 2026-12-18
 
 The first release. Everything below is new, so this entry describes the shape of the framework
