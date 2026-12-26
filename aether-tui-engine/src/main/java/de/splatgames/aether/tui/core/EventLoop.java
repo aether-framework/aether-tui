@@ -89,6 +89,11 @@ import java.util.function.LongSupplier;
  * {@code Msg.Input(ResizeEvent)} and repaints the whole screen. The poll interval therefore bounds
  * both how quickly a resize is noticed and how quickly a stopping session releases the
  * terminal.</p>
+ * <p>A reported size is limited to {@link #MAX_COLUMNS} columns and {@link #MAX_ROWS} rows, so
+ * that a terminal reporting an implausible size cannot exhaust the heap. The program sees the
+ * limited size in every {@code ResizeEvent} and draws into a buffer of that size; the rest of
+ * such a screen stays empty. A change of the reported size that the limit
+ * hides is not delivered.</p>
  *
  * <h2>Rendering</h2>
  * <p>The loop keeps one {@link ScreenBuffer} of the latest terminal size. To render, it clears the
@@ -204,6 +209,27 @@ public final class EventLoop implements AutoCloseable {
      * producer that posts faster than the program handles messages from starving the screen.</p>
      */
     static final int MAX_SIGNALS_PER_FRAME = 256;
+
+    /**
+     * The most columns a session renders: 2048.
+     *
+     * <p>A terminal that reports more is treated as having this many: the program's
+     * {@code ResizeEvent} and its screen buffer carry the limited width. The value is far beyond
+     * any real screen and keeps the cells of one frame in the tens of megabytes.</p>
+     *
+     * @since 0.1.1
+     */
+    public static final int MAX_COLUMNS = 2048;
+
+    /**
+     * The most rows a session renders: 2048.
+     *
+     * <p>A terminal that reports more is treated as having this many, like {@link #MAX_COLUMNS}
+     * for the width.</p>
+     *
+     * @since 0.1.1
+     */
+    public static final int MAX_ROWS = 2048;
 
     /**
      * The lifecycle of a loop, moved forward with compare-and-set so that {@link #run(Program)} and
@@ -852,7 +878,7 @@ public final class EventLoop implements AutoCloseable {
             this.sessionModesActive.set(true);
             write(TerminalModes.enterSession());
             this.mouseMode = MouseMode.OFF;
-            final TerminalSize initial = this.terminal.size();
+            final TerminalSize initial = InputReader.limited(this.terminal.size());
             reader = new InputReader(this.terminal, new InputDecoder(this.escapeTimeout, this.nanoClock),
                     this.pollInterval, initial,
                     event -> offer(new Deliver(new Msg.Input(event))),

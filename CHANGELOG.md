@@ -20,11 +20,16 @@ reads it out of this file, so there is one copy of it and it cannot drift.
 
 ### Added
 
+- `EventLoop.MAX_COLUMNS` and `EventLoop.MAX_ROWS`, the largest size a session renders.
 - `InputDecoder.PASTE_TIMEOUT`: a paste that receives nothing for 10 seconds ends, and keys arrive
   again.
 
 ### Fixed
 
+- A terminal that reports a huge size no longer ends the session with an `OutOfMemoryError`: the
+  event loop limits the size to `EventLoop.MAX_COLUMNS` and `EventLoop.MAX_ROWS` (2048 each), in
+  the `ResizeEvent` and in the screen buffer.
+  ([#12](https://github.com/aether-framework/aether-tui/issues/12))
 - F1 to F5 on the Linux text console (`TERM=linux`) arrive as `FunctionKey` 1 to 5 instead of the
   letters A to E. ([#14](https://github.com/aether-framework/aether-tui/issues/14))
 - An escape sequence with parameters whose rest arrives after the escape timeout, such as a delayed

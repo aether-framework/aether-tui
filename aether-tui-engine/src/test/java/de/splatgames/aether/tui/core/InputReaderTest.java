@@ -287,4 +287,24 @@ class InputReaderTest {
         assertEquals(0, this.endOfInput.get());
         assertEquals(List.of(), this.failures);
     }
+
+    @Test
+    void limitedKeepsPlausibleSizesAndCapsEachDimension() {
+        TerminalSize plausible = new TerminalSize(2048, 2048);
+        assertSame(plausible, InputReader.limited(plausible));
+        assertEquals(new TerminalSize(0, 0), InputReader.limited(new TerminalSize(0, 0)));
+        assertEquals(new TerminalSize(2048, 80), InputReader.limited(new TerminalSize(2049, 80)));
+        assertEquals(new TerminalSize(24, 2048), InputReader.limited(new TerminalSize(24, 2049)));
+        assertEquals(new TerminalSize(2048, 2048),
+                InputReader.limited(new TerminalSize(Integer.MAX_VALUE, Integer.MAX_VALUE)));
+    }
+
+    @Test
+    void sizeChangeIsReportedLimited() throws IOException {
+        InputReader reader = reader();
+        this.terminal.setSize(new TerminalSize(65535, 65535));
+        this.terminal.queueTimeout();
+        assertTrue(reader.step());
+        assertEquals(List.of(new ResizeEvent(2048, 2048)), this.reported);
+    }
 }

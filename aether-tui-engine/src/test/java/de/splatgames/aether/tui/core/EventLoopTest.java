@@ -932,6 +932,55 @@ class EventLoopTest {
         assertEquals(ENTER + BLANK_FULL_FRAME + LEAVE, new String(empty.output(), StandardCharsets.ISO_8859_1));
     }
 
+    @Test
+    void hugeReportedSizeIsLimitedAtTheStart() throws InterruptedException {
+        FakeTerminal huge = new FakeTerminal(new TerminalSize(65535, 65535));
+        Recorder program = new Recorder();
+        Session session = start(builder(huge).build(), program);
+        assertEquals(new Msg.Input(new ResizeEvent(2048, 2048)), program.next());
+        await(() -> program.renders.get() == 1, "first frame");
+        huge.setSize(new TerminalSize(65535, 10));
+        assertEquals(new Msg.Input(new ResizeEvent(10, 2048)), program.next());
+        // A change that the limit hides is no change: wait for two polls of the size, then make a
+        // visible change; it must be the very next message.
+        await(() -> program.renders.get() == 2, "second frame");
+        int polls = huge.sizeQueries();
+        huge.setSize(new TerminalSize(65534, 10));
+        await(() -> huge.sizeQueries() >= polls + 2, "two polls of the size");
+        huge.setSize(new TerminalSize(5, 10));
+        assertEquals(new Msg.Input(new ResizeEvent(10, 5)), program.next());
+        await(() -> program.renders.get() == 3, "third frame");
+        session.loop.post(new QuitMsg());
+        session.endNormally();
+        assertEquals(List.of("2048x2048", "10x2048", "10x5"), program.renderSizes);
+    }
+
+    @Test
+    void changeToTheLargestSizeIsLimited() throws InterruptedException {
+        Recorder program = new Recorder();
+        Session session = start(program);
+        program.next();
+        await(() -> program.renders.get() == 1, "first frame");
+        this.terminal.setSize(new TerminalSize(Integer.MAX_VALUE, Integer.MAX_VALUE));
+        assertEquals(new Msg.Input(new ResizeEvent(2048, 2048)), program.next());
+        await(() -> program.renders.get() == 2, "second frame");
+        this.terminal.setSize(new TerminalSize(2048, 2049));
+        await(() -> this.terminal.sizeQueries() > 0, "poll");
+        int polls = this.terminal.sizeQueries();
+        await(() -> this.terminal.sizeQueries() >= polls + 2, "two polls of the size");
+        this.terminal.setSize(new TerminalSize(2047, 2048));
+        assertEquals(new Msg.Input(new ResizeEvent(2048, 2047)), program.next());
+        session.loop.post(new QuitMsg());
+        session.endNormally();
+        assertEquals(List.of("80x24", "2048x2048", "2048x2047"), program.renderSizes);
+    }
+
+    @Test
+    void sizeLimitsAreDocumentedValues() {
+        assertEquals(2048, EventLoop.MAX_COLUMNS);
+        assertEquals(2048, EventLoop.MAX_ROWS);
+    }
+
     // ---------------------------------------------------------------- commands
 
     @Test

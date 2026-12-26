@@ -26,6 +26,7 @@
             <tr><td>delay of <code>Cmd.tick</code></td><td>0 or more; longer than about 146 years counts as 146 years</td></tr>
             <tr><td>interval of <code>Cmd.every</code></td><td>more than 0; the same limit</td></tr>
             <tr><td>mouse reports at the start</td><td>off</td></tr>
+            <tr><td>size of the screen that is drawn</td><td>up to 2,048 columns and 2,048 rows; a larger size counts as this</td></tr>
         </table>
         <p>The queue has no limit: it grows with the messages that you post. If messages come from people you do
             not trust, <a href="send-messages-from-another-thread.topic" anchor="limit-the-queue">limit them before you post</a>.</p>

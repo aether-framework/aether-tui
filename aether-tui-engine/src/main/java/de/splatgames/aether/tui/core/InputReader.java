@@ -6,6 +6,7 @@ import de.splatgames.aether.tui.input.ResizeEvent;
 import de.splatgames.aether.tui.terminal.Terminal;
 import de.splatgames.aether.tui.terminal.TerminalSize;
 import org.jetbrains.annotations.Blocking;
+import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NonBlocking;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.VisibleForTesting;
@@ -141,12 +142,33 @@ final class InputReader implements Runnable {
         for (final InputEvent event : events) {
             this.onEvent.accept(event);
         }
-        final TerminalSize current = this.terminal.size();
+        final TerminalSize current = limited(this.terminal.size());
         if (!current.equals(this.lastSize)) {
             this.lastSize = current;
             this.onResize.accept(new ResizeEvent(current.columns(), current.rows()));
         }
         return true;
+    }
+
+    /**
+     * Limits a size reported by the terminal to {@link EventLoop#MAX_COLUMNS} columns and
+     * {@link EventLoop#MAX_ROWS} rows.
+     *
+     * <p>Every size the session uses passes through here, the initial one included, so that the
+     * program's {@code ResizeEvent}, the comparison with the last size and the screen buffer all
+     * see the same limited value.</p>
+     *
+     * @param size the size the terminal reported; must not be {@code null}
+     * @return {@code size} itself if it is within the limits, otherwise the limited size
+     */
+    @Contract(pure = true)
+    @NotNull
+    static TerminalSize limited(@NotNull final TerminalSize size) {
+        if (size.columns() <= EventLoop.MAX_COLUMNS && size.rows() <= EventLoop.MAX_ROWS) {
+            return size;
+        }
+        return new TerminalSize(Math.min(size.rows(), EventLoop.MAX_ROWS),
+                Math.min(size.columns(), EventLoop.MAX_COLUMNS));
     }
 
     /**
