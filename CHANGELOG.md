@@ -21,11 +21,17 @@ reads it out of this file, so there is one copy of it and it cannot drift.
 ### Added
 
 - `EventLoop.MAX_COLUMNS` and `EventLoop.MAX_ROWS`, the largest size a session renders.
+- `RawModeHandle.beforeTerminalClose(Runnable)`: an action that `Terminal.close()` runs while the
+  channel still accepts writes, so that output modes can be reset when another thread closes the
+  terminal.
 - `InputDecoder.PASTE_TIMEOUT`: a paste that receives nothing for 10 seconds ends, and keys arrive
   again.
 
 ### Fixed
 
+- `Terminal.close()` during an event loop session no longer leaves the terminal on the alternate
+  screen, without a cursor and with bracketed paste on: the loop resets the session modes before
+  the channel closes, and `run` returns normally instead of throwing `ClosedChannelException`.
 - The terminal leaves the session modes (alternate screen, hidden cursor, bracketed paste, mouse
   reports) when the JVM shuts down while the event loop is inside a write the terminal does not
   accept at that moment: the shutdown hook waits up to five seconds for that write and the loop's

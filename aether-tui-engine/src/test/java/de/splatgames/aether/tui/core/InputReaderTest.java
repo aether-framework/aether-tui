@@ -307,4 +307,22 @@ class InputReaderTest {
         assertTrue(reader.step());
         assertEquals(List.of(new ResizeEvent(2048, 2048)), this.reported);
     }
+
+    @Test
+    void terminalClosedBeforeTheSizeQueryIsEndOfInput() throws IOException {
+        InputReader reader = reader();
+        this.terminal.queueInput(new byte[] {'a'});
+        this.terminal.closeOnNextSizeQuery();
+        assertFalse(reader.step());
+        assertEquals(List.of(new KeyEvent.CharKey('a', Modifiers.NONE)), this.reported);
+    }
+
+    @Test
+    void sizeFailureOfAnOpenTerminalIsStillAFailure() {
+        InputReader reader = reader();
+        IllegalStateException failure = new IllegalStateException("broken");
+        this.terminal.failSize(failure);
+        this.terminal.queueTimeout();
+        assertSame(failure, assertThrows(IllegalStateException.class, reader::step));
+    }
 }

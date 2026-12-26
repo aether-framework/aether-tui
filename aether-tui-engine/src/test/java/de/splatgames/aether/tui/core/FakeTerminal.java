@@ -62,6 +62,9 @@ final class FakeTerminal implements Terminal {
     private final Channel channel = new Channel();
 
     private volatile boolean closed;
+    @Nullable
+    private volatile Runnable closeAction;
+    private volatile boolean closeOnSizeQuery;
     @NotNull
     private final Map<Integer, IOException> writeFailures = new ConcurrentHashMap<>();
     @Nullable
@@ -128,6 +131,12 @@ final class FakeTerminal implements Terminal {
         this.rawCloseFailure = failure;
     }
 
+    // Closes the terminal at the start of the next size query, as if another thread closed it
+    // between the reader's read and its size query.
+    void closeOnNextSizeQuery() {
+        this.closeOnSizeQuery = true;
+    }
+
     void failSize(@NotNull final RuntimeException failure) {
         this.sizeFailure = failure;
     }
@@ -175,6 +184,10 @@ final class FakeTerminal implements Terminal {
     @NotNull
     public TerminalSize size() throws IOException {
         this.sizeQueries.incrementAndGet();
+        if (this.closeOnSizeQuery) {
+            this.closeOnSizeQuery = false;
+            close();
+        }
         if (this.closed) {
             throw new IllegalStateException("terminal is closed");
         }
@@ -202,11 +215,21 @@ final class FakeTerminal implements Terminal {
             throw runtime;
         }
         this.rawOpenCount.incrementAndGet();
-        return () -> {
-            this.rawCloseCount.incrementAndGet();
-            final RuntimeException closeFailure = this.rawCloseFailure;
-            if (closeFailure != null) {
-                throw closeFailure;
+        return new RawModeHandle() {
+            @Override
+            public void beforeTerminalClose(@NotNull final Runnable action) {
+                Objects.requireNonNull(action, "action");
+                FakeTerminal.this.closeAction = action;
+            }
+
+            @Override
+            public void close() {
+                FakeTerminal.this.closeAction = null;
+                FakeTerminal.this.rawCloseCount.incrementAndGet();
+                final RuntimeException closeFailure = FakeTerminal.this.rawCloseFailure;
+                if (closeFailure != null) {
+                    throw closeFailure;
+                }
             }
         };
     }
@@ -217,8 +240,15 @@ final class FakeTerminal implements Terminal {
         return this.channel;
     }
 
+    // Like the real terminals: the action of an open raw mode handle runs while the channel is
+    // still open, then the channel closes.
     @Override
     public void close() {
+        final Runnable action = this.closeAction;
+        this.closeAction = null;
+        if (action != null && !this.closed) {
+            action.run();
+        }
         this.closed = true;
     }
 
@@ -242,6 +272,9 @@ final class FakeTerminal implements Terminal {
             }
             if (closed) {
                 return -1;
+            }
+            if (length == 0) {
+                return 0;
             }
             byte[] chunk = remainder;
             remainder = null;

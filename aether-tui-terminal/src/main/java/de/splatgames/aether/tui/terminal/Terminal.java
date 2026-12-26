@@ -209,11 +209,13 @@ public interface Terminal extends AutoCloseable {
     /**
      * Closes this terminal and restores everything it changed.
      *
-     * <p>The channel is closed and an open {@link RawModeHandle} is closed, restoring the previous
-     * input mode. The channel is closed even if restoring fails. A read waiting on the channel
-     * returns {@code -1} when its wait ends; bytes that arrived meanwhile stay unread. The
-     * process's standard input and standard output themselves stay open. Calling this method
-     * again has no effect.</p>
+     * <p>If a {@link RawModeHandle} is open, the action set with
+     * {@link RawModeHandle#beforeTerminalClose(Runnable)} runs first, while the channel still
+     * accepts writes. Then the channel is closed and the open handle is closed, restoring the
+     * previous input mode. The channel is closed even if the action or restoring fails. A read
+     * waiting on the channel returns {@code -1} when its wait ends; bytes that arrived meanwhile
+     * stay unread. The process's standard input and standard output themselves stay open. Calling
+     * this method again has no effect.</p>
      *
      * <h4>Example</h4>
      * <pre>{@code
@@ -227,6 +229,9 @@ public interface Terminal extends AutoCloseable {
      *
      * @throws java.io.UncheckedIOException if restoring the input mode fails; the terminal is
      *                                      closed regardless
+     * @throws RuntimeException             if the action set with
+     *                                      {@link RawModeHandle#beforeTerminalClose(Runnable)}
+     *                                      throws it; the terminal is closed regardless
      */
     @Override
     void close();

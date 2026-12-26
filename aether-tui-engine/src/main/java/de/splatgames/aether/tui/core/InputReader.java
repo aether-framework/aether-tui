@@ -123,7 +123,8 @@ final class InputReader implements Runnable {
      * <p>A cycle waits for input at most the poll interval, or less while the decoder's escape
      * timeout is due sooner. Read bytes are fed to the decoder; a read that returned nothing
      * resolves an escape timeout instead. The decoded events are passed on, then the size is
-     * polled and passed on if it changed.</p>
+     * polled and passed on if it changed. A terminal closed between the read and the size query
+     * counts as end of input.</p>
      *
      * @return {@code true} if the cycle completed; {@code false} at end of input
      * @throws IOException if the terminal read or the size query fails
@@ -142,7 +143,18 @@ final class InputReader implements Runnable {
         for (final InputEvent event : events) {
             this.onEvent.accept(event);
         }
-        final TerminalSize current = limited(this.terminal.size());
+        final TerminalSize current;
+        try {
+            current = limited(this.terminal.size());
+        } catch (final IllegalStateException e) {
+            // Terminal.size() throws this once the terminal is closed, which can happen between
+            // the read and here. A closed channel confirms it with -1 even for an empty read, and
+            // a closed terminal is the end of input, not a failure.
+            if (this.terminal.channel().read(this.buffer, 0, 0, Duration.ZERO) < 0) {
+                return false;
+            }
+            throw e;
+        }
         if (!current.equals(this.lastSize)) {
             this.lastSize = current;
             this.onResize.accept(new ResizeEvent(current.columns(), current.rows()));

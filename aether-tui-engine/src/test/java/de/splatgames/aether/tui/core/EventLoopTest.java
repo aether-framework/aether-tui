@@ -1289,6 +1289,23 @@ class EventLoopTest {
         }
     }
 
+    // ---------------------------------------------------------------- terminal closed during a session
+
+    @Test
+    void terminalClosedDuringSessionResetsTheModesFirstAndEndsNormally() throws InterruptedException {
+        Recorder program = new Recorder();
+        program.onUpdate = msg -> msg instanceof Ping ? Cmd.mouseMode(MouseMode.ALL_MOTION) : Cmd.none();
+        Session session = start(program);
+        program.next();
+        session.loop.post(new Ping(1));
+        program.next();
+        await(() -> output().contains("\u001B[?1003h"), "mouse mode written");
+        this.terminal.close();
+        session.endNormally();
+        assertTrue(output().endsWith(LEAVE), output());
+        assertEquals(1, occurrences(output(), LEAVE));
+    }
+
     // ---------------------------------------------------------------- shutdown hook
 
     @Test
