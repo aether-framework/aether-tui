@@ -1,6 +1,7 @@
 package de.splatgames.aether.tui.command;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.DisplayName;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -64,5 +65,17 @@ class HelpTextTest {
         assertThrows(UnsupportedOperationException.class, () -> text.lines().clear());
         assertThrows(NullPointerException.class, () -> new HelpText(null));
         assertThrows(NullPointerException.class, () -> new HelpText.Line(null));
+    }
+
+    @Test
+    @DisplayName("plainText escapes control characters of spans, the spans keep them")
+    void plainTextEscapesControlCharacters() {
+        final HelpText.Span description = new HelpText.Span("red\u001B[31m\ttab\u202Eend", HelpText.Role.TEXT);
+        final HelpText text = new HelpText(List.of(new HelpText.Line(List.of(
+                new HelpText.Span("  --x  ", HelpText.Role.OPTION), description))));
+
+        assertEquals("  --x  red\\u001B[31m\\u0009tab\\u202Eend\n", text.plainText());
+        assertEquals("  --x  red\u001B[31m\ttab\u202Eend", text.lines().getFirst().text());
+        assertEquals("red\u001B[31m\ttab\u202Eend", description.text());
     }
 }

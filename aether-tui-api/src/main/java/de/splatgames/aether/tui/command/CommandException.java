@@ -18,6 +18,16 @@ import java.util.Objects;
  * {@code unknown option '--jsn' for 'config'} or {@code missing required argument <key> for
  * 'config'}.</p>
  *
+ * <h2>Printable Messages</h2>
+ * <p>The message repeats what the user typed, and an application prints it to standard error, where
+ * it does not pass through the screen buffer. Every constructor therefore stores the message with
+ * each control character, U+2028, U+2029, character that changes the direction of text, and
+ * unpaired surrogate written as a backslash, {@code u} and four upper-case hex digits: an
+ * {@code ESC} in a mistyped command name appears as the six characters {@code \}{@code u001B} and
+ * does not reach the terminal. This applies to messages a handler passes as well, so a message
+ * meant to span several lines is printed as one line with escapes; print such text separately.
+ * The cause keeps its own message unchanged.</p>
+ *
  * <h2>The Command Path</h2>
  * <p>{@link #path()} names the command the failure belongs to, root first - {@code [remote, add]}
  * for an error in {@code remote add}. An application uses it to show the usage of exactly that
@@ -83,11 +93,12 @@ public final class CommandException extends Exception {
      * throw new CommandException("nothing to undo");
      * }</pre>
      *
-     * @param message the message for the user; must not be {@code null}
+     * @param message the message for the user; must not be {@code null}; stored with control
+     *                characters escaped, see the class description
      * @throws NullPointerException if {@code message} is {@code null}
      */
     public CommandException(@NotNull final String message) {
-        super(Objects.requireNonNull(message, "message"));
+        super(PrintableText.escape(Objects.requireNonNull(message, "message")));
         this.path = List.of();
     }
 
@@ -103,12 +114,14 @@ public final class CommandException extends Exception {
      * }
      * }</pre>
      *
-     * @param message the message for the user; must not be {@code null}
+     * @param message the message for the user; must not be {@code null}; stored with control
+     *                characters escaped, see the class description
      * @param cause   the underlying exception; must not be {@code null}
      * @throws NullPointerException if {@code message} or {@code cause} is {@code null}
      */
     public CommandException(@NotNull final String message, @NotNull final Throwable cause) {
-        super(Objects.requireNonNull(message, "message"), Objects.requireNonNull(cause, "cause"));
+        super(PrintableText.escape(Objects.requireNonNull(message, "message")),
+                Objects.requireNonNull(cause, "cause"));
         this.path = List.of();
     }
 
@@ -120,14 +133,15 @@ public final class CommandException extends Exception {
      * throw new CommandException("the value must not be empty", context.args().path());
      * }</pre>
      *
-     * @param message the message for the user; must not be {@code null}
+     * @param message the message for the user; must not be {@code null}; stored with control
+     *                characters escaped, see the class description
      * @param path    the command path, root first; must not be {@code null} nor contain {@code null};
      *                copied
      * @throws NullPointerException if {@code message}, {@code path} or an element of it is
      *                              {@code null}
      */
     public CommandException(@NotNull final String message, @NotNull final List<CommandSpec> path) {
-        super(Objects.requireNonNull(message, "message"));
+        super(PrintableText.escape(Objects.requireNonNull(message, "message")));
         this.path = List.copyOf(Objects.requireNonNull(path, "path"));
     }
 
@@ -137,14 +151,16 @@ public final class CommandException extends Exception {
      * <p>Package-private: the parser uses it to keep a converter's
      * {@link IllegalArgumentException} as the cause of an invalid value.</p>
      *
-     * @param message the message for the user; must not be {@code null}
+     * @param message the message for the user; must not be {@code null}; stored with control
+     *                characters escaped, see the class description
      * @param path    the command path, root first; must not be {@code null}; copied
      * @param cause   the underlying exception; must not be {@code null}
      * @throws NullPointerException if an argument or an element of {@code path} is {@code null}
      */
     CommandException(@NotNull final String message, @NotNull final List<CommandSpec> path,
                      @NotNull final Throwable cause) {
-        super(Objects.requireNonNull(message, "message"), Objects.requireNonNull(cause, "cause"));
+        super(PrintableText.escape(Objects.requireNonNull(message, "message")),
+                Objects.requireNonNull(cause, "cause"));
         this.path = List.copyOf(Objects.requireNonNull(path, "path"));
     }
 
