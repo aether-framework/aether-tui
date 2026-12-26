@@ -30,10 +30,16 @@ library of its own and ships no binary. The JVM gates those calls: grant them wi
 case opening a terminal fails with an `IllegalCallerException`.
 
 **Text drawn through the screen buffer cannot inject escape sequences.** `ScreenBuffer.putString`
-replaces every control character — `ESC`, newline and tab included — and every unpaired surrogate
-with U+FFFD before a cell is written, and a `Cell` refuses a control character outright. Untrusted
-text such as file contents, a network response or a paste can therefore be drawn without turning
-into terminal commands.
+replaces every control character — `ESC`, newline and tab included —, U+2028 LINE SEPARATOR,
+U+2029 PARAGRAPH SEPARATOR and every unpaired surrogate with U+FFFD before a cell is written, and a
+`Cell` refuses these characters outright. A cell holds at most 32 code points; `putString` keeps the
+first 32 of a longer grapheme cluster. Untrusted text such as file contents, a network response or
+a paste can therefore be drawn without turning into terminal commands.
+
+**Messages of the command layer are printable.** The message of a `CommandException` and
+`HelpText.plainText()` write every control character, U+2028, U+2029, character that changes the
+direction of text, and unpaired surrogate as a `\uXXXX` escape. Both are meant for standard error
+and standard output, and a message repeats what the user typed.
 
 **Input decoding does not fail on hostile input.** `InputDecoder` accepts any byte sequence:
 malformed UTF-8 becomes U+FFFD, unsupported escape sequences are dropped, and no input makes it
@@ -49,6 +55,10 @@ restore anything; `stty sane` or `reset` recovers the shell.
 - **Bytes written to the terminal directly are not sanitized.** `RawByteChannel` writes exactly
   what it is given. Only text that goes through `ScreenBuffer` is filtered; never write untrusted
   text to the channel yourself.
+- **Other process output is not filtered.** What your application prints to `System.out` or
+  `System.err` itself — the output of a command handler, a log line, the message of an exception
+  other than `CommandException` — reaches the terminal as it is. Replace control characters in
+  untrusted text before you print it.
 - **A `PasteEvent` holds the pasted text as it was sent**, control characters included. Draw it
   through the screen buffer, and validate it before you execute, store or forward it.
 - **Commands run what their handlers do.** The command registry parses and dispatches; it does not

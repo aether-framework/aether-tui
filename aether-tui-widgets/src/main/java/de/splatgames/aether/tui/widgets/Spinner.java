@@ -977,7 +977,7 @@ public final class Spinner {
      * <p>Immutable; an instance may be shared between threads and spinners.</p>
      *
      * @param frames   the frames in display order; copied; never empty, no element {@code null}, and no
-     *                 frame contains a control character or an unpaired surrogate
+     *                 frame contains a control character, U+2028, U+2029 or an unpaired surrogate
      * @param interval the time between two frames; positive
      * @see Spinner#Spinner(Frames)
      */
@@ -1012,12 +1012,23 @@ public final class Spinner {
         public static final Frames ELLIPSIS = new Frames(List.of(".  ", ".. ", "...", "   "), Duration.ofMillis(400));
 
         /**
+         * U+2028 LINE SEPARATOR, refused in a frame like a line break.
+         */
+        private static final char LINE_SEPARATOR = '\u2028';
+
+        /**
+         * U+2029 PARAGRAPH SEPARATOR, refused in a frame like a line break.
+         */
+        private static final char PARAGRAPH_SEPARATOR = '\u2029';
+
+        /**
          * Validates the components and copies the frames.
          *
          * <p>The checks run in this order: {@code frames} not {@code null}, {@code interval} not
          * {@code null}, no {@code null} element, at least one frame, a positive interval, and every frame
-         * accepted as a single line. A frame with a control character or an unpaired surrogate is
-         * rejected because the buffer would draw it with a width different from the measured one.</p>
+         * accepted as a single line. A frame with a control character, U+2028 LINE SEPARATOR, U+2029
+         * PARAGRAPH SEPARATOR or an unpaired surrogate is rejected because the buffer would draw it
+         * with a width different from the measured one.</p>
          *
          * <h4>Example</h4>
          * <pre>{@code
@@ -1032,7 +1043,8 @@ public final class Spinner {
          * @throws IllegalArgumentException if {@code frames} is empty (message
          *                                  {@code "frames must not be empty"}), {@code interval} is not
          *                                  positive (message {@code "interval must be positive: <interval>"}),
-         *                                  or a frame contains a control character or an unpaired surrogate
+         *                                  or a frame contains a control character, U+2028, U+2029 or an
+         *                                  unpaired surrogate
          *                                  (message {@code "frame <index> "} followed by the reason)
          */
         public Frames {
@@ -1046,10 +1058,19 @@ public final class Spinner {
                 throw new IllegalArgumentException("interval must be positive: " + interval);
             }
             for (int index = 0; index < frames.size(); index++) {
+                final String frame = frames.get(index);
                 try {
-                    GraphemeLine.of(frames.get(index));
+                    GraphemeLine.of(frame);
                 } catch (final IllegalArgumentException rejected) {
                     throw new IllegalArgumentException("frame " + index + " " + rejected.getMessage(), rejected);
+                }
+                // A frame is one line: the separators are refused like the control characters, which
+                // GraphemeLine already refuses.
+                for (int at = 0; at < frame.length(); at++) {
+                    if (frame.charAt(at) == LINE_SEPARATOR || frame.charAt(at) == PARAGRAPH_SEPARATOR) {
+                        throw new IllegalArgumentException(
+                                "frame " + index + " text contains a line or paragraph separator at index " + at);
+                    }
                 }
             }
         }

@@ -31,6 +31,18 @@ reads it out of this file, so there is one copy of it and it cannot drift.
 - Completion no longer offers, for an argument before `--`, a value that starts with a dash and
   has two or more characters, such as a file named `--force`. The completed line read it as an
   option, also in quotes. After `--` such values are offered.
+- `ScreenBuffer.putString` draws U+2028 LINE SEPARATOR and U+2029 PARAGRAPH SEPARATOR as U+FFFD,
+  like a control character, instead of writing them to the terminal; `Cell` refuses them, and so
+  does `Spinner.Frames` (#11).
+- The list, table and tab bar draw a long text in time proportional to the part that is shown, not
+  to the whole text: a row of a million characters costs about as much as a row of a hundred.
+- One cell holds at most `Cell.MAX_SYMBOL_CODE_POINTS` (32) code points. `putString` and
+  `TextWidth` keep the first 32 code points of a longer grapheme cluster, such as a letter followed
+  by thousands of combining marks, and `Cell` refuses a longer symbol.
+- The message of a `CommandException` and `HelpText.plainText()` write every control character,
+  U+2028, U+2029, character that changes the direction of text, and unpaired surrogate as a
+  `\uXXXX` escape. A mistyped command, option or value no longer reaches standard error with the
+  control characters it held. A message that a handler passes is escaped the same way.
 
 ## [0.1.0] - 2026-12-18
 

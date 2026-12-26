@@ -252,11 +252,13 @@ public final class ScreenBuffer {
      * after it.
      *
      * <p>The text is sanitized first: every control character (including {@code '\n'},
-     * {@code '\t'} and {@code ESC}) and every unpaired surrogate becomes a U+FFFD cell. Text is
-     * never interpreted; line breaks and escape sequences are not honored. The sanitized text is
-     * split into grapheme clusters and each cluster is written at the current column, which then
-     * advances by the cluster's width:</p>
+     * {@code '\t'} and {@code ESC}), U+2028 LINE SEPARATOR, U+2029 PARAGRAPH SEPARATOR and every
+     * unpaired surrogate becomes a U+FFFD cell. Text is never interpreted; line breaks and escape
+     * sequences are not honored. The sanitized text is split into grapheme clusters and each
+     * cluster is written at the current column, which then advances by the cluster's width:</p>
      * <ul>
+     *   <li>a cluster of more than {@link Cell#MAX_SYMBOL_CODE_POINTS} code points keeps its first
+     *       {@code MAX_SYMBOL_CODE_POINTS} code points, and its width is theirs;</li>
      *   <li>zero-width clusters are skipped and do not advance;</li>
      *   <li>if {@code y} is outside the buffer, nothing is written;</li>
      *   <li>clusters entirely left or right of the buffer are not written;</li>
@@ -273,6 +275,11 @@ public final class ScreenBuffer {
      * int end = buffer.putString(0, 0, "漢字!", Style.DEFAULT); // end == 5
      * buffer.putString(end, 0, " ok", Style.DEFAULT.withBold(true));
      * }</pre>
+     *
+     * <h4>Performance Notes</h4>
+     * <p>Linear in the length of the whole text, also of the part right of the buffer, because the
+     * returned column counts it. To draw a long text into a narrow space, pass only the part that
+     * fits; the widgets do this already.</p>
      *
      * @param x     the column of the first cluster; any value, including negative or beyond
      *              the right edge

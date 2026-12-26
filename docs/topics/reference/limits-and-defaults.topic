@@ -26,6 +26,7 @@
             <tr><td>delay of <code>Cmd.tick</code></td><td>0 or more; longer than about 146 years counts as 146 years</td></tr>
             <tr><td>interval of <code>Cmd.every</code></td><td>more than 0; the same limit</td></tr>
             <tr><td>mouse reports at the start</td><td>off</td></tr>
+            <tr><td>code points in one cell</td><td>up to 32; a longer character keeps its first 32</td></tr>
         </table>
         <p>Two things have no limit. The queue grows with the messages that you post, and a paste grows with the text that arrives. If messages come from people you do
             not trust, <a href="send-messages-from-another-thread.topic" anchor="limit-the-queue">limit them before you post</a>.</p>

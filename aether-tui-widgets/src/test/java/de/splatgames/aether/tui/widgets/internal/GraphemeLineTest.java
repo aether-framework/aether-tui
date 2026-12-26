@@ -366,4 +366,20 @@ class GraphemeLineTest {
         assertFalse(line.isWhitespace(2));
         assertFalse(line.isWhitespace(3));
     }
+
+    @Test
+    void sanitizedTextWithSeparatorsIsAccepted() {
+        final GraphemeLine line = GraphemeLine.of(GraphemeLine.sanitize("a\u2028b\u2029c"));
+        assertEquals("a b c", line.text());
+        assertEquals(5, line.totalWidth());
+    }
+
+    @Test
+    void overLongClusterIsMeasuredByItsKeptCodePoints() {
+        // Code point 33 of the cluster is the spacing mark U+093E; the buffer drops it, so it adds nothing.
+        final GraphemeLine line = GraphemeLine.of("a" + "\u0301".repeat(31) + "\u093E" + "z");
+        assertEquals(2, line.clusterCount());
+        assertEquals(1, line.width(0));
+        assertEquals(2, line.totalWidth());
+    }
 }

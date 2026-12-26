@@ -10,6 +10,7 @@ import de.splatgames.aether.tui.view.ViewStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.DisplayName;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
@@ -646,5 +647,58 @@ class CommandRegistryTest {
         }
         assertEquals("add -- --force ",
                 new CompletionRequest("add -- ", 7).apply(complete(registry, "add -- ").getFirst()).line());
+    }
+
+    @NotNull
+    private static CommandException executeFailure(@NotNull final CommandRegistry registry,
+                                                   @NotNull final String... args) {
+        final PrintStream stream = new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8);
+        return assertThrows(CommandException.class, () -> registry.execute(List.of(args), stream, stream));
+    }
+
+    @Test
+    @DisplayName("an unknown command with control characters is repeated with escapes")
+    void unknownCommandIsRepeatedWithEscapes() {
+        final CommandRegistry registry = new CommandRegistry();
+        registry.register(Command.named("add").handler(NONE).build());
+
+        final CommandException e = executeFailure(registry, "x\u001B]0;title\u0007");
+
+        assertEquals("unknown command 'x\\u001B]0;title\\u0007'", e.getMessage());
+    }
+
+    @Test
+    @DisplayName("an invalid value with control characters is repeated with escapes, also in the converter's text")
+    void invalidValueIsRepeatedWithEscapes() {
+        final CommandRegistry registry = new CommandRegistry();
+        registry.register(Command.named("add").positional(PositionalSpec.single("n", Integer::parseInt))
+                .handler(NONE).build());
+
+        final CommandException e = executeFailure(registry, "add", "\u001B[2J%s");
+
+        assertEquals("invalid value '\\u001B[2J%s' for argument <n>: For input string: \"\\u001B[2J%s\"",
+                e.getMessage());
+    }
+
+    @Test
+    @DisplayName("an unknown option with a C1 control is repeated with escapes")
+    void unknownOptionIsRepeatedWithEscapes() {
+        final CommandRegistry registry = new CommandRegistry();
+        registry.register(Command.named("add").handler(NONE).build());
+
+        final CommandException e = executeFailure(registry, "add", "--\u009B31m");
+
+        assertEquals("unknown option '--\\u009B31m' for 'add'", e.getMessage());
+    }
+
+    @Test
+    @DisplayName("an unexpected argument with a line separator is repeated with escapes")
+    void unexpectedArgumentIsRepeatedWithEscapes() {
+        final CommandRegistry registry = new CommandRegistry();
+        registry.register(Command.named("add").handler(NONE).build());
+
+        final CommandException e = executeFailure(registry, "add", "a\u2028b");
+
+        assertEquals("unexpected argument 'a\\u2028b' for 'add'", e.getMessage());
     }
 }
