@@ -35,3 +35,6 @@ __pycache__/
 
 # Working notes of the documentation, never published
 /ai-docs/
+
+# Working inputs of the fuzz tests (profile fuzz). Crash inputs are saved under src/test/resources.
+.cifuzz-corpus/
