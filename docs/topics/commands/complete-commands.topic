@@ -27,7 +27,9 @@
             numbers of the open tasks and shows their titles:</p>
         <code-block lang="java" src="regions/complete-commands-numbers.java"/>
         <p>The registry does not filter these candidates. Compare with <code>request.word()</code>, which is the text before the cursor, or
-            every task is offered after every letter.</p>
+            every task is offered after every letter. For an argument, it leaves out values that start with a dash, such as a file
+            named <code>--force</code>. The command would read them as options even in quotes, so they are offered only after
+            <code>--</code> and a space.</p>
         <p>A <code>Candidate</code> has the value for the field, the text for the screen, and a description. The last parameter says
             that the value is complete. Use <code>false</code> for a folder name that continues, and no space is added.</p>
         <p>A completer runs on the thread that calls <code>complete</code>, here the event loop. Do not read folders or ask a server in it.
@@ -42,7 +44,8 @@
             <tr><td><code>tag</code> and a space</td><td>the subcommands <code>add</code> and <code>remove</code></td></tr>
             <tr><td><code>list -</code></td><td>the option <code>--open</code></td></tr>
             <tr><td><code>list</code> and a space</td><td>nothing; options need a dash first</td></tr>
-            <tr><td><code>done</code> and a space</td><td>what the completer of the argument returns</td></tr>
+            <tr><td><code>done</code> and a space</td><td>what the completer of the argument returns, without values that start with a dash</td></tr>
+            <tr><td><code>done --</code> and a space</td><td>everything the completer of the argument returns</td></tr>
             <tr><td><code>on --day</code> and a space</td><td>what the completer of the option returns</td></tr>
             <tr><td><code>on --day=</code></td><td>nothing; the value needs a space before it</td></tr>
         </table>

@@ -425,7 +425,11 @@ public final class CommandRegistry implements CompletionProvider {
      *       options starting with it, in declaration order;</li>
      *   <li>a command with subcommands - subcommand names and aliases starting with the word, or
      *       nothing after {@code --};</li>
-     *   <li>otherwise - the completer of the positional argument the word would fill.</li>
+     *   <li>otherwise - the completer of the positional argument the word would fill. Before
+     *       {@code --}, candidates whose value starts with a dash and has two or more characters
+     *       are left out, because the parser would read them as an option and not as the argument
+     *       they were offered for; quoting does not change that. After {@code --} they are
+     *       offered, so typing {@code -- } first completes such a value.</li>
      * </ol>
      * <p>An unknown command or subcommand in the words before yields nothing. Name candidates carry
      * the first line of the description.</p>
@@ -530,7 +534,31 @@ public final class CommandRegistry implements CompletionProvider {
             case PositionalSpec.Single<?> single -> single.completer();
             case PositionalSpec.Rest<?> rest -> rest.completer();
         };
-        return ask(completer, request);
+        final List<Candidate> candidates = ask(completer, request);
+        if (endOfOptions) {
+            return candidates;
+        }
+        final List<Candidate> arguments = new ArrayList<>(candidates.size());
+        for (final Candidate candidate : candidates) {
+            if (!readAsOption(candidate.value())) {
+                arguments.add(candidate);
+            }
+        }
+        return arguments.size() == candidates.size() ? candidates : List.copyOf(arguments);
+    }
+
+    /**
+     * Tells whether the parser reads a word before {@code --} as an option or as {@code --} itself.
+     *
+     * <p>The same test as the parser's: two or more characters, the first a dash. A lone {@code -}
+     * is an argument. Quotes do not change it, because the parser sees the word without them.</p>
+     *
+     * @param word the unquoted word; must not be {@code null}
+     * @return {@code true} if the word would not be read as an argument
+     */
+    @Contract(pure = true)
+    private static boolean readAsOption(@NotNull final String word) {
+        return word.length() >= 2 && word.charAt(0) == '-';
     }
 
     /**

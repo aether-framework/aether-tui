@@ -17,7 +17,10 @@ import java.util.List;
  * <ul>
  *   <li>Candidates are for {@link CompletionRequest#word()} and are returned in display order.</li>
  *   <li>Filtering - by prefix, fuzzy or not at all - is the provider's decision; the registry
- *       passes the result of an argument's provider on unfiltered.</li>
+ *       passes the result of an argument's provider on unfiltered, with one exception: before
+ *       {@code --} it leaves out candidates for an argument whose value starts with a dash and has
+ *       two or more characters, because the parser would read them as an option. After
+ *       {@code --} they are passed on.</li>
  *   <li>The provider must not return {@code null} or a list containing {@code null}; the registry
  *       reports either as a {@link NullPointerException}. Exceptions propagate.</li>
  * </ul>

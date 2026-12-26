@@ -590,4 +590,61 @@ class CommandRegistryTest {
         assertThrows(NullPointerException.class, () -> complete(registry, "y "));
         assertThrows(NullPointerException.class, () -> registry.complete(null));
     }
+
+    @NotNull
+    private static CommandRegistry dashed(@NotNull final OptionSpec.Flag force,
+                                          @NotNull final PositionalSpec.Rest<String> words) {
+        CommandRegistry registry = new CommandRegistry();
+        registry.register(Command.named("add").option(force)
+                .option(OptionSpec.repeatable("--tag").withCompleter(recording(new ArrayList<>(), "--force", "-5")))
+                .positional(words).handler(NONE).build());
+        return registry;
+    }
+
+    @Test
+    void argumentCompletionLeavesOutValuesTheParserReadsAsOptions() {
+        OptionSpec.Flag force = OptionSpec.flag("--force");
+        PositionalSpec.Rest<String> words = PositionalSpec.rest("words")
+                .withCompleter(recording(new ArrayList<>(), "--force", "plain", "--verbose", "--", "-", "-5", "a-b"));
+        CommandRegistry registry = dashed(force, words);
+        assertEquals(List.of("plain", "-", "a-b"), values(complete(registry, "add ")));
+        assertEquals(List.of("plain", "-", "a-b"), values(complete(registry, "add x --force ")));
+    }
+
+    @Test
+    void argumentCompletionAfterDoubleDashOffersEveryValue() {
+        OptionSpec.Flag force = OptionSpec.flag("--force");
+        PositionalSpec.Rest<String> words = PositionalSpec.rest("words")
+                .withCompleter(recording(new ArrayList<>(), "--force", "plain", "--", "-5"));
+        CommandRegistry registry = dashed(force, words);
+        assertEquals(List.of("--force", "plain", "--", "-5"), values(complete(registry, "add -- ")));
+        assertEquals(List.of("--force", "plain", "--", "-5"), values(complete(registry, "add -- -")));
+    }
+
+    @Test
+    void optionValueCompletionOffersValuesWithADash() {
+        OptionSpec.Flag force = OptionSpec.flag("--force");
+        PositionalSpec.Rest<String> words = PositionalSpec.rest("words");
+        CommandRegistry registry = dashed(force, words);
+        assertEquals(List.of("--force", "-5"), values(complete(registry, "add --tag ")));
+    }
+
+    @Test
+    void completedArgumentIsReadAsAnArgument() throws CommandException {
+        OptionSpec.Flag force = OptionSpec.flag("--force");
+        PositionalSpec.Rest<String> words = PositionalSpec.rest("words")
+                .withCompleter(recording(new ArrayList<>(), "--force", "my file"));
+        CommandRegistry registry = dashed(force, words);
+        for (String line : List.of("add ", "add -- ")) {
+            CompletionRequest request = new CompletionRequest(line, line.length());
+            for (Candidate candidate : registry.complete(request)) {
+                String completed = request.apply(candidate).line();
+                ParsedArgs args = registry.parse(completed);
+                assertEquals(List.of(candidate.value()), args.values(words), completed);
+                assertFalse(args.flag(force), completed);
+            }
+        }
+        assertEquals("add -- --force ",
+                new CompletionRequest("add -- ", 7).apply(complete(registry, "add -- ").getFirst()).line());
+    }
 }

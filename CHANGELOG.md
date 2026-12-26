@@ -28,6 +28,9 @@ reads it out of this file, so there is one copy of it and it cannot drift.
   `IllegalArgumentException`: `due tomorrow` gives
   `invalid value 'tomorrow' for argument <day>: Text 'tomorrow' could not be parsed at index 0`
   instead of ending the application with a stack trace.
+- Completion no longer offers, for an argument before `--`, a value that starts with a dash and
+  has two or more characters, such as a file named `--force`. The completed line read it as an
+  option, also in quotes. After `--` such values are offered.
 
 ## [0.1.0] - 2026-12-18
 
