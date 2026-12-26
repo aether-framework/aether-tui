@@ -1,5 +1,7 @@
 package de.splatgames.aether.tui.render;
 
+import com.code_intelligence.jazzer.api.FuzzedDataProvider;
+import com.code_intelligence.jazzer.junit.FuzzTest;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Range;
@@ -10,12 +12,14 @@ import org.junit.jupiter.api.Test;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
+import java.util.SplittableRandom;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.UnaryOperator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests for ScreenBuffer: bounds checks, the repair of wide-character pairs by set, the clipping
@@ -537,4 +541,99 @@ class ScreenBufferTest {
         assertFalse(output.contains("\u2029"), "U+2029 in the output");
     }
 
+    @Test
+    @DisplayName("putString keeps 32 code points of a cluster of 40000 combining marks in one cell")
+    void putStringCutsOverLongCluster() {
+        final ScreenBuffer screen = new ScreenBuffer(4, 1);
+
+        final int end = screen.putString(0, 0, "a" + "\u0301".repeat(40_000) + "b", Style.DEFAULT);
+
+        assertEquals(2, end);
+        assertEquals("a" + "\u0301".repeat(31), screen.get(0, 0).symbol());
+        assertEquals("b", screen.get(1, 0).symbol());
+    }
+
+    @Test
+    @DisplayName("putString advances by the width of the kept code points of a cluster")
+    void putStringAdvancesByTheKeptWidth() {
+        final ScreenBuffer screen = new ScreenBuffer(4, 1);
+
+        final int end = screen.putString(0, 0, "a" + "\u0301".repeat(31) + "\u093E" + "z", Style.DEFAULT);
+
+        assertEquals(2, end);
+        assertEquals("a" + "\u0301".repeat(31), screen.get(0, 0).symbol());
+        assertEquals("z", screen.get(1, 0).symbol());
+    }
+
+    /**
+     * Code points and short texts that exercise every rule of sanitizing, segmenting and
+     * measuring: controls, the two separators, lone surrogates, marks, joiners, wide characters,
+     * regional indicators, Hangul jamo, Indic conjuncts and spacing marks.
+     */
+    @NotNull
+    private static final String[] TRICKY = {
+            "a", "Z", " ", "~", "\n", "\r", "\r\n", "\t", "\u001B", "\u007F", "\u0085", "\u009B",
+            "\u2028", "\u2029", "\uD800", "\uDC00", "\u0301", "\u200B", "\u200D", "\uFE0F", "\u00AD",
+            "\u6F22", "\uD83D\uDE00", "\uD83C\uDDE9", "\uD83C\uDDEA", "\u1100", "\u1161", "\u11A8",
+            "\u0915", "\u094D", "\u093E", "\uD83C\uDFF4", "\uDB40\uDC67", "\u202E", "\u0600"
+    };
+
+    @NotNull
+    private static String randomText(@NotNull final SplittableRandom random, final int maxPieces) {
+        final StringBuilder text = new StringBuilder();
+        final int pieces = random.nextInt(maxPieces + 1);
+        for (int i = 0; i < pieces; i++) {
+            final String piece = TRICKY[random.nextInt(TRICKY.length)];
+            // Now and then a long run, so that clusters over the code point limit occur.
+            text.append(random.nextInt(20) == 0 ? piece.repeat(1 + random.nextInt(60)) : piece);
+        }
+        return text.toString();
+    }
+
+    /**
+     * Checks the rules every written frame keeps for any text: the advance agrees with
+     * TextWidth, every head is a valid cell within the code point limit, and the encoded output
+     * contains neither separator nor any C0 or C1 control other than the ESC of a sequence.
+     */
+    private static void assertPutStringRules(@NotNull final String text, final int x, final int width,
+                                             @NotNull final String context) {
+        final ScreenBuffer screen = new ScreenBuffer(width, 1);
+
+        final int end = screen.putString(x, 0, text, Style.DEFAULT);
+
+        assertEquals(x + TextWidth.of(text), end, context);
+        for (int column = 0; column < width; column++) {
+            final Cell cell = screen.get(column, 0);
+            final long codePoints = cell.symbol().codePoints().count();
+            final String where = context + " cell " + column;
+            assertTrue(codePoints <= Cell.MAX_SYMBOL_CODE_POINTS, where);
+            cell.symbol().codePoints().forEach(codePoint -> assertFalse(
+                    TextWidth.isReplaced(codePoint, Character.getType(codePoint)),
+                    where + " holds U+" + Integer.toHexString(codePoint)));
+        }
+        final String output = new String(AnsiWriter.encode(Diff.full(screen.toFrame())), StandardCharsets.UTF_8);
+        output.codePoints().forEach(codePoint -> assertTrue(
+                codePoint == 0x1B || !TextWidth.isReplaced(codePoint, Character.getType(codePoint)),
+                context + " output holds U+" + Integer.toHexString(codePoint)));
+    }
+
+    @Test
+    @DisplayName("for random texts, putString agrees with TextWidth and writes only valid cells")
+    void putStringRulesHoldForRandomTexts() {
+        for (long seed = 1; seed <= 2_000; seed++) {
+            final SplittableRandom random = new SplittableRandom(seed);
+            final String text = randomText(random, 40);
+            final int width = random.nextInt(30);
+            final int x = random.nextInt(width + 10) - 5;
+            assertPutStringRules(text, x, width, "seed " + seed);
+        }
+    }
+
+    @FuzzTest(maxDuration = "30s")
+    void putStringRulesHoldForAnyText(@NotNull final FuzzedDataProvider data) {
+        final int width = data.consumeInt(0, 40);
+        final int x = data.consumeInt(-50, 50);
+        final String text = data.consumeRemainingAsString();
+        assertPutStringRules(text, x, width, "fuzz");
+    }
 }

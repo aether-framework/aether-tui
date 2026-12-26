@@ -25,10 +25,10 @@ import java.util.Objects;
  * <p>A non-empty symbol must be something a terminal can draw as one glyph. The constructor
  * rejects control characters (which include {@code ESC}, so no escape sequence can reach the
  * terminal through a cell), U+2028 LINE SEPARATOR and U+2029 PARAGRAPH SEPARATOR, unpaired
- * surrogates, more than one grapheme cluster, and clusters of width zero such as a lone
- * combining mark. Text from untrusted sources should be written with
- * {@link ScreenBuffer#putString(int, int, String, Style)}, which replaces or skips such input
- * instead of throwing.</p>
+ * surrogates, more than {@link #MAX_SYMBOL_CODE_POINTS} code points, more than one grapheme
+ * cluster, and clusters of width zero such as a lone combining mark. Text from untrusted sources
+ * should be written with {@link ScreenBuffer#putString(int, int, String, Style)}, which replaces,
+ * cuts or skips such input instead of throwing.</p>
  *
  * <h2>Thread Safety</h2>
  * <p>Immutable; freely shareable.</p>
@@ -60,6 +60,20 @@ public record Cell(@NotNull String symbol, @NotNull Style style) {
     public static final Cell BLANK = new Cell(" ", Style.DEFAULT);
 
     /**
+     * The largest number of code points a symbol may have: {@value}.
+     *
+     * <p>Real characters stay far below it: an emoji family with skin tones or a flag of a
+     * region has fewer than fifteen. The limit stops one grapheme cluster - a letter followed by
+     * thousands of combining marks - from making a single cell, and every frame that writes it,
+     * arbitrarily large. {@link ScreenBuffer#putString(int, int, String, Style)} and
+     * {@link TextWidth} keep the first {@value} code points of a longer cluster and drop the
+     * rest.</p>
+     *
+     * @since 0.1.1
+     */
+    public static final int MAX_SYMBOL_CODE_POINTS = 32;
+
+    /**
      * Validates the symbol.
      *
      * <h4>Example</h4>
@@ -73,8 +87,9 @@ public record Cell(@NotNull String symbol, @NotNull Style style) {
      * @param style  the appearance of the cell; must not be {@code null}
      * @throws NullPointerException     if {@code symbol} or {@code style} is {@code null}
      * @throws IllegalArgumentException if a non-empty {@code symbol} contains a control
-     *                                  character, U+2028, U+2029 or an unpaired surrogate, is not
-     *                                  exactly one grapheme cluster, or has a display width of
+     *                                  character, U+2028, U+2029 or an unpaired surrogate, has
+     *                                  more than {@link #MAX_SYMBOL_CODE_POINTS} code points, is
+     *                                  not exactly one grapheme cluster, or has a display width of
      *                                  zero
      */
     public Cell {
@@ -191,17 +206,20 @@ public record Cell(@NotNull String symbol, @NotNull Style style) {
     /**
      * Rejects a non-empty symbol that a terminal cannot draw as exactly one glyph.
      *
-     * <p>The checks run from cheapest to most expensive: unpaired surrogates are found by a scan
-     * of the code units, control characters and the two separators by a scan of the code points,
-     * grapheme segmentation is only needed when the symbol has more than one code point, and the
-     * width is computed last. Surrogates are checked before segmentation because
+     * <p>The checks run from cheapest to most expensive: unpaired surrogates and the number of
+     * code points are found by one scan of the code units, which stops after
+     * {@link #MAX_SYMBOL_CODE_POINTS} code points so that an over-long symbol costs no more than a
+     * short one; control characters and the two separators by a scan of the code points; grapheme
+     * segmentation is only needed when the symbol has more than one code point, and the width is
+     * computed last. Surrogates are checked before segmentation because
      * {@link TextWidth#clusters(CharSequence)} would silently replace them with U+FFFD and hide
      * the error.</p>
      *
      * @param symbol the non-empty symbol to validate; must not be {@code null}
-     * @throws IllegalArgumentException if {@code symbol} contains an unpaired surrogate, a control
-     *                                  character, U+2028 or U+2029, is not exactly one grapheme
-     *                                  cluster, or has a display width of zero
+     * @throws IllegalArgumentException if {@code symbol} contains an unpaired surrogate, has more
+     *                                  than {@link #MAX_SYMBOL_CODE_POINTS} code points, contains a
+     *                                  control character, U+2028 or U+2029, is not exactly one
+     *                                  grapheme cluster, or has a display width of zero
      */
     private static void validateSymbol(@NotNull final String symbol) {
         int codePoints = 0;
@@ -216,6 +234,10 @@ public record Cell(@NotNull String symbol, @NotNull Style style) {
                 throw new IllegalArgumentException("symbol contains an unpaired surrogate at index " + i);
             }
             codePoints++;
+            if (codePoints > MAX_SYMBOL_CODE_POINTS) {
+                throw new IllegalArgumentException(
+                        "symbol has more than " + MAX_SYMBOL_CODE_POINTS + " code points");
+            }
         }
         symbol.codePoints().forEach(codePoint -> {
             final int type = Character.getType(codePoint);

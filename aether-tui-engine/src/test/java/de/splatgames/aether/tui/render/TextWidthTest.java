@@ -216,4 +216,45 @@ class TextWidthTest {
         assertEquals(4, TextWidth.of("a\u2028\u2029b"));
     }
 
+    @Test
+    @DisplayName("a cluster of 40000 combining marks is cut to its first 32 code points")
+    void overLongClusterIsCutToTheLimit() {
+        final String text = "a" + "\u0301".repeat(40_000) + "b";
+
+        final List<String> clusters = TextWidth.clusters(text);
+
+        assertEquals(List.of("a" + "\u0301".repeat(31), "b"), clusters);
+        assertEquals(2, TextWidth.of(text));
+    }
+
+    @Test
+    @DisplayName("a chain of 40000 virama conjuncts is cut to its first 32 code points")
+    void overLongConjunctChainIsCut() {
+        final String text = "\u0915" + "\u094D\u0915".repeat(40_000);
+
+        final List<String> clusters = TextWidth.clusters(text);
+
+        assertEquals(1, clusters.size(), "the chain is one cluster");
+        assertEquals("\u0915" + "\u094D\u0915".repeat(15) + "\u094D", clusters.getFirst());
+        assertEquals(2, TextWidth.of(text));
+    }
+
+    @Test
+    @DisplayName("a cluster of exactly 32 code points is kept whole")
+    void clusterAtTheLimitIsKept() {
+        final String cluster = "a" + "\u0301".repeat(31);
+
+        assertEquals(List.of(cluster), TextWidth.clusters(cluster));
+    }
+
+    @Test
+    @DisplayName("only the kept code points of a cluster count for its width")
+    void widthCountsOnlyTheKeptCodePoints() {
+        // The spacing mark U+093E joins the cluster after any number of marks, as code point 33.
+        final String cluster = "a" + "\u0301".repeat(31) + "\u093E";
+
+        assertEquals(1, TextWidth.clusterWidth(cluster));
+        assertEquals(1, TextWidth.of(cluster));
+        assertEquals(2, TextWidth.of("a" + "\u0301".repeat(30) + "\u093E"));
+    }
 }

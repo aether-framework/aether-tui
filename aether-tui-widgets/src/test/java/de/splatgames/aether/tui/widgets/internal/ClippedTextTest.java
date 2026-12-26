@@ -1,12 +1,16 @@
 package de.splatgames.aether.tui.widgets.internal;
 
+import com.code_intelligence.jazzer.api.FuzzedDataProvider;
+import com.code_intelligence.jazzer.junit.FuzzTest;
 import de.splatgames.aether.tui.render.Cell;
 import de.splatgames.aether.tui.render.Frame;
 import de.splatgames.aether.tui.render.ScreenBuffer;
 import de.splatgames.aether.tui.render.Style;
 import org.jetbrains.annotations.NotNull;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.SplittableRandom;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -179,4 +183,124 @@ class ClippedTextTest {
         assertCell(screen, 4, "c", STYLE);
     }
 
+    @Test
+    @DisplayName("of a line of a million characters, the part that fits is drawn")
+    void drawsThePrefixOfAVeryLongLine() {
+        final ScreenBuffer screen = marked(45, 1);
+        final String text = (HAN + "ab").repeat(250_000) + "\u001B[2J";
+
+        final int used = ClippedText.draw(screen, 0, 0, 40, text, STYLE);
+
+        assertEquals(40, used);
+        assertCell(screen, 0, HAN, STYLE);
+        assertCell(screen, 2, "a", STYLE);
+        assertCell(screen, 3, "b", STYLE);
+        assertCell(screen, 39, "b", STYLE);
+        assertCell(screen, 40, "x", MARK);
+    }
+
+    @Test
+    @DisplayName("a CR LF pair at the end of the first window becomes one space")
+    void crLfAcrossTheFirstWindowIsOneSpace() {
+        // The first window is 2 * 4 + 16 = 24 chars: it ends between CR and LF.
+        final String text = "a".repeat(23) + "\r\n" + "z";
+
+        assertEquals(expected(text, 30), actual(text, 30));
+    }
+
+    @Test
+    @DisplayName("a surrogate pair at the end of the first window stays one character")
+    void surrogatePairAcrossTheFirstWindowStaysWhole() {
+        final String text = "\u0301".repeat(23) + "\uD83D\uDE00" + "z";
+
+        assertEquals(expected(text, 4), actual(text, 4));
+    }
+
+    @Test
+    @DisplayName("a cluster that grows past the first window is measured whole")
+    void clusterAcrossTheFirstWindowIsMeasuredWhole() {
+        // The spacing mark after the window joins the cluster and makes it two columns wide.
+        final String text = "abc" + "e" + "\u0301".repeat(25) + "\u093E" + "z";
+
+        assertEquals(expected(text, 4), actual(text, 4));
+        assertEquals(3, actual(text, 4).used());
+    }
+
+    /**
+     * What the cut of ClippedText draws: the frame and the covered columns.
+     *
+     * @param frame the buffer after drawing
+     * @param used  the returned number of columns
+     */
+    private record Drawn(@NotNull Frame frame, int used) {
+    }
+
+    /**
+     * Draws with ClippedText into a fresh marked buffer.
+     */
+    @NotNull
+    private static Drawn actual(@NotNull final String text, final int width) {
+        final ScreenBuffer screen = marked(width + 4, 1);
+        final int used = ClippedText.draw(screen, 1, 0, width, text, STYLE);
+        return new Drawn(screen.toFrame(), used);
+    }
+
+    /**
+     * The cut as defined before the drawing became lazy: index the whole sanitized text, walk
+     * the clusters while they fit, write the prefix. The reference for the differential tests.
+     */
+    @NotNull
+    private static Drawn expected(@NotNull final String text, final int width) {
+        final ScreenBuffer screen = marked(width + 4, 1);
+        final GraphemeLine line = GraphemeLine.of(GraphemeLine.sanitize(text));
+        int count = 0;
+        while (count < line.clusterCount() && line.column(count + 1) <= width) {
+            count++;
+        }
+        if (count > 0 && width > 0) {
+            screen.putString(1, 0, line.text().substring(0, line.start(count)), STYLE);
+        }
+        return new Drawn(screen.toFrame(), width == 0 ? 0 : line.column(count));
+    }
+
+    /**
+     * Code points and short texts that exercise sanitizing and segmentation, including pairs
+     * that must not be split at a window end.
+     */
+    @NotNull
+    private static final String[] TRICKY = {
+            "a", "b", " ", "\n", "\r", "\r\n", "\t", "\u001B", "\u0085", "\u009B", "\u2028", "\u2029",
+            "\uD800", "\uDC00", "\u0301", "\u200B", "\u200D", "\uFE0F", HAN, "\uD83D\uDE00",
+            "\uD83C\uDDE9", "\uD83C\uDDEA", "\u1100", "\u1161", "\u11A8", "\u0915", "\u094D", "\u093E",
+            "\uD83C\uDFF4", "\uDB40\uDC67", "\u0600"
+    };
+
+    @NotNull
+    private static String randomText(@NotNull final SplittableRandom random) {
+        final StringBuilder text = new StringBuilder();
+        final int pieces = random.nextInt(120);
+        for (int i = 0; i < pieces; i++) {
+            final String piece = TRICKY[random.nextInt(TRICKY.length)];
+            text.append(random.nextInt(15) == 0 ? piece.repeat(1 + random.nextInt(50)) : piece);
+        }
+        return text.toString();
+    }
+
+    @Test
+    @DisplayName("for random texts and budgets, the lazy cut equals the cut of the whole text")
+    void lazyCutEqualsWholeCutForRandomTexts() {
+        for (long seed = 1; seed <= 5_000; seed++) {
+            final SplittableRandom random = new SplittableRandom(seed);
+            final String text = randomText(random);
+            final int width = random.nextInt(25);
+            assertEquals(expected(text, width), actual(text, width), "seed " + seed);
+        }
+    }
+
+    @FuzzTest(maxDuration = "30s")
+    void lazyCutEqualsWholeCutForAnyText(@NotNull final FuzzedDataProvider data) {
+        final int width = data.consumeInt(0, 60);
+        final String text = data.consumeRemainingAsString();
+        assertEquals(expected(text, width), actual(text, width));
+    }
 }

@@ -31,8 +31,12 @@ import java.util.Objects;
  * </ul>
  *
  * <h2>Performance Notes</h2>
- * <p>Indexing the text is linear in its length; finding the cut is linear in the number of
- * clusters drawn. One substring and one {@code putString} call are made per line.</p>
+ * <p>The work is proportional to the drawn part, not to the whole text: the text is sanitized and
+ * indexed in a window from its start that doubles until the cut is found, so a line of a million
+ * characters in a column of forty costs about as much as a line of a hundred. Only clusters that lie
+ * before the cut are always read in full: a run of zero-width characters, or one cluster of many
+ * combining marks, costs time in proportion to its length. One {@code putString} call is made per
+ * line.</p>
  *
  * <h2>Thread Safety</h2>
  * <p>Stateless; {@link #draw(ScreenBuffer, int, int, int, String, Style)} may be called from any
@@ -54,6 +58,14 @@ import java.util.Objects;
  */
 @ApiStatus.Internal
 public final class ClippedText {
+
+    /**
+     * The number of characters the first window holds beyond twice the budget.
+     *
+     * <p>Twice the budget plus this slack holds the whole cut for ordinary text, so that one window
+     * is enough in the common case; it only matters for speed, never for the result.</p>
+     */
+    private static final int INITIAL_SLACK = 16;
 
     /**
      * Prevents instantiation; the class only has a static method.
@@ -108,17 +120,54 @@ public final class ClippedText {
         if (width == 0) {
             return 0;
         }
-        final GraphemeLine line = GraphemeLine.of(GraphemeLine.sanitize(text));
-        // Walking instead of ceilColumn(width): zero-width clusters share a column with their
-        // neighbor, so only the walk finds the last cluster that still ends inside the budget.
-        int count = 0;
-        while (count < line.clusterCount() && line.column(count + 1) <= width) {
-            count++;
+        int end = (int) Math.min(text.length(), 2L * width + INITIAL_SLACK);
+        while (true) {
+            end = safeEnd(text, end);
+            final GraphemeLine line = GraphemeLine.of(GraphemeLine.sanitize(text.substring(0, end)));
+            // Walking instead of ceilColumn(width): zero-width clusters share a column with their
+            // neighbor, so only the walk finds the last cluster that still ends inside the budget.
+            int count = 0;
+            while (count < line.clusterCount() && line.column(count + 1) <= width) {
+                count++;
+            }
+            // A cluster that does not fit is the cut. Every cluster before the last one of the
+            // window is final, and the last one can only grow wider with more text, so the cut
+            // found here is the cut of the whole text. If everything fit, the window was too
+            // short, unless it already is the whole text.
+            if (count < line.clusterCount() || end == text.length()) {
+                if (count > 0) {
+                    screen.putString(x, y, line.text().substring(0, line.start(count)), style);
+                }
+                return line.column(count);
+            }
+            end = (int) Math.min(text.length(), 2L * end);
         }
-        if (count > 0) {
-            screen.putString(x, y, line.text().substring(0, line.start(count)), style);
+    }
+
+    /**
+     * Moves the end of a window over a character pair that must not be split.
+     *
+     * <p>The window must sanitize to a prefix of the sanitized whole text. A surrogate pair cut in
+     * half would turn into U+FFFD, and a {@code "\r\n"} cut in half into two spaces instead of
+     * one, so the end moves past the second half of either pair.</p>
+     *
+     * @param text the whole text; must not be {@code null}
+     * @param end  the proposed end of the window, in {@code [0, text.length()]}
+     * @return {@code end} or {@code end + 1}, never more than {@code text.length()}
+     */
+    @Range(from = 0, to = Integer.MAX_VALUE)
+    private static int safeEnd(@NotNull final String text,
+                               @Range(from = 0, to = Integer.MAX_VALUE) final int end) {
+        if (end == 0 || end >= text.length()) {
+            return end;
         }
-        return line.column(count);
+        final char last = text.charAt(end - 1);
+        final char next = text.charAt(end);
+        if ((Character.isHighSurrogate(last) && Character.isLowSurrogate(next))
+                || (last == '\r' && next == '\n')) {
+            return end + 1;
+        }
+        return end;
     }
 
     /**

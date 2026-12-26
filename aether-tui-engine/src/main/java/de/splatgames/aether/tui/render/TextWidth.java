@@ -28,7 +28,9 @@ import java.util.Objects;
  *       {@code 1}, because the buffer draws them as the replacement character U+FFFD.</li>
  *   <li>{@link #of(CharSequence)} - the width of a text: the text is split into grapheme
  *       clusters (user-perceived characters), each cluster is as wide as the sum of its code
- *       points but at most {@code 2}, and the cluster widths are added up.</li>
+ *       points but at most {@code 2}, and the cluster widths are added up. Only the first
+ *       {@link Cell#MAX_SYMBOL_CODE_POINTS} code points of a cluster are kept and measured; the
+ *       rest of an over-long cluster is dropped, exactly as the buffer drops it.</li>
  * </ul>
  *
  * <p>The tables follow the GNU C library's {@code wcwidth} in the {@code C.UTF-8} locale, plus
@@ -175,8 +177,9 @@ public final class TextWidth {
      * <p>Control characters, unpaired surrogates and the separators U+2028 and U+2029 count as one
      * column each, because the buffer replaces them with U+FFFD before segmenting (so
      * {@code "\r\n"} is two columns). The text is then split into grapheme clusters; each cluster
-     * contributes the sum of its code point widths, capped at {@code 2}. Zero-width clusters,
-     * such as a combining mark with nothing to combine with, contribute nothing.</p>
+     * contributes the sum of the widths of its first {@link Cell#MAX_SYMBOL_CODE_POINTS} code
+     * points, capped at {@code 2}. Zero-width clusters, such as a combining mark with nothing to
+     * combine with, contribute nothing.</p>
      *
      * <h4>Example</h4>
      * <pre>{@code
@@ -261,13 +264,16 @@ public final class TextWidth {
      * Sanitizes the text and splits it into extended grapheme clusters.
      *
      * <p>A new {@link BreakIterator} is created per call because instances are not
-     * thread-safe.</p>
+     * thread-safe. A cluster of more than {@link Cell#MAX_SYMBOL_CODE_POINTS} code points is cut
+     * to its first {@code MAX_SYMBOL_CODE_POINTS} code points, so that every returned cluster fits
+     * into one {@link Cell}.</p>
      *
      * <p>Package-private because {@link Cell} and {@link ScreenBuffer} must segment text with
      * exactly the rules used for measuring it.</p>
      *
      * @param text the text; must not be {@code null}
-     * @return a new, modifiable list of the clusters in order; empty for empty text; never
+     * @return a new, modifiable list of the clusters in order, each of at most
+     *         {@link Cell#MAX_SYMBOL_CODE_POINTS} code points; empty for empty text; never
      *         {@code null}
      * @throws NullPointerException if {@code text} is {@code null}
      */
@@ -286,13 +292,41 @@ public final class TextWidth {
         iterator.setText(string);
         int start = iterator.first();
         for (int end = iterator.next(); end != BreakIterator.DONE; start = end, end = iterator.next()) {
-            result.add(string.substring(start, end));
+            result.add(string.substring(start, limitClusterEnd(string, start, end)));
         }
         return result;
     }
 
     /**
-     * Returns the width of one grapheme cluster: the sum of its code point widths, at most 2.
+     * Returns the end of the part of a cluster that is kept: the cluster's end, or the index after
+     * its {@link Cell#MAX_SYMBOL_CODE_POINTS}-th code point if it has more.
+     *
+     * <p>Without the limit one cluster - a letter followed by thousands of combining marks - would
+     * end up in a single cell and be written to the terminal in every frame that changes it.</p>
+     *
+     * @param string the text the cluster belongs to; must not be {@code null}
+     * @param start  the index of the cluster's first {@code char}
+     * @param end    the index after the cluster's last {@code char}
+     * @return an index in {@code (start, end]} at a code point boundary
+     */
+    @Contract(pure = true)
+    private static int limitClusterEnd(@NotNull final String string, final int start, final int end) {
+        if (end - start <= Cell.MAX_SYMBOL_CODE_POINTS) {
+            return end;
+        }
+        // offsetByCodePoints would scan to the limit too; this stops at end for a short cluster.
+        int index = start;
+        int codePoints = 0;
+        while (index < end && codePoints < Cell.MAX_SYMBOL_CODE_POINTS) {
+            index += Character.charCount(string.codePointAt(index));
+            codePoints++;
+        }
+        return index;
+    }
+
+    /**
+     * Returns the width of one grapheme cluster: the sum of the widths of its first
+     * {@link Cell#MAX_SYMBOL_CODE_POINTS} code points, at most 2.
      *
      * <p>Package-private because {@link Cell} and {@link ScreenBuffer} measure clusters they have
      * already segmented; the scan stops as soon as the cap is reached.</p>
@@ -306,10 +340,12 @@ public final class TextWidth {
     static int clusterWidth(@NotNull final String cluster) {
         int width = 0;
         int i = 0;
-        while (i < cluster.length() && width < 2) {
+        int codePoints = 0;
+        while (i < cluster.length() && width < 2 && codePoints < Cell.MAX_SYMBOL_CODE_POINTS) {
             final int codePoint = cluster.codePointAt(i);
             width += ofCodePoint(codePoint);
             i += Character.charCount(codePoint);
+            codePoints++;
         }
         return Math.min(2, width);
     }
