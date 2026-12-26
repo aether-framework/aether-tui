@@ -4,6 +4,7 @@ import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -199,4 +200,20 @@ class TextWidthTest {
         assertEquals(0, TextWidth.clusterWidth("\u0301"));
         assertEquals(2, TextWidth.clusterWidth("\u1100\u1161\u11A8"));
     }
+
+    @Test
+    @DisplayName("sanitize replaces U+2028 and U+2029 with U+FFFD like a control character")
+    void sanitizeReplacesLineAndParagraphSeparators() {
+        assertEquals("a\uFFFDb\uFFFDc", TextWidth.sanitize("a\u2028b\u2029c"));
+        assertEquals(List.of("a", "\uFFFD", "b"), TextWidth.clusters("a\u2028b"));
+    }
+
+    @Test
+    @DisplayName("U+2028 and U+2029 are one column each, the width of the replacement character")
+    void lineAndParagraphSeparatorsAreOneColumn() {
+        assertEquals(1, TextWidth.ofCodePoint(0x2028));
+        assertEquals(1, TextWidth.ofCodePoint(0x2029));
+        assertEquals(4, TextWidth.of("a\u2028\u2029b"));
+    }
+
 }

@@ -4,14 +4,17 @@ import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Range;
 import org.jetbrains.annotations.Unmodifiable;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.UnaryOperator;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
@@ -516,4 +519,22 @@ class ScreenBufferTest {
             assertEquals(Frame.blank(size[0], size[1]), buffer.toFrame());
         }
     }
+
+    @Test
+    @DisplayName("putString writes U+2028 and U+2029 as replacement cells, and the bytes never reach the output")
+    void putStringReplacesLineAndParagraphSeparators() {
+        final ScreenBuffer screen = new ScreenBuffer(20, 1);
+
+        final int end = screen.putString(0, 0, "a\u2028b\u2029c", Style.DEFAULT);
+        final String output = new String(AnsiWriter.encode(Diff.full(screen.toFrame())), StandardCharsets.UTF_8);
+
+        assertEquals(5, end);
+        assertEquals("\uFFFD", screen.get(1, 0).symbol());
+        assertEquals("b", screen.get(2, 0).symbol());
+        assertEquals("\uFFFD", screen.get(3, 0).symbol());
+        assertEquals("c", screen.get(4, 0).symbol());
+        assertFalse(output.contains("\u2028"), "U+2028 in the output");
+        assertFalse(output.contains("\u2029"), "U+2029 in the output");
+    }
+
 }

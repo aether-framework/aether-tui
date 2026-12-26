@@ -43,8 +43,8 @@
             <a href="lay-out-a-screen.topic">Lay out a screen that can be resized</a>.</p>
     </chapter>
     <chapter title="One line for each call" id="one-line">
-        <p><code>putString</code> does not start a new line. A line break, a tab, and every other control character appear as the character
-            <code>U+FFFD</code>, often drawn as a question mark in a diamond. Split a text with several lines, and
+        <p><code>putString</code> does not start a new line. Control characters such as a line break, a tab, <code>U+2028</code>, and
+            <code>U+2029</code> appear as <code>U+FFFD</code>, often drawn as a question mark in a diamond. Split a text with several lines, and
             call <code>putString</code> once for each. <a href="show-long-text.topic">Show and scroll long text</a> has the code for that.</p>
         <p>The text is not read as markup or as a format. <code>%s</code> and <code>[red]</code> appear as they are.</p>
     </chapter>

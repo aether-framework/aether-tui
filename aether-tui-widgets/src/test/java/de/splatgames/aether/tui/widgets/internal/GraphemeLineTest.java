@@ -366,4 +366,12 @@ class GraphemeLineTest {
         assertFalse(line.isWhitespace(2));
         assertFalse(line.isWhitespace(3));
     }
+
+    @Test
+    void sanitizedTextWithSeparatorsIsAccepted() {
+        final GraphemeLine line = GraphemeLine.of(GraphemeLine.sanitize("a\u2028b\u2029c"));
+        assertEquals("a b c", line.text());
+        assertEquals(5, line.totalWidth());
+    }
+
 }

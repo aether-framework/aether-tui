@@ -252,10 +252,10 @@ public final class ScreenBuffer {
      * after it.
      *
      * <p>The text is sanitized first: every control character (including {@code '\n'},
-     * {@code '\t'} and {@code ESC}) and every unpaired surrogate becomes a U+FFFD cell. Text is
-     * never interpreted; line breaks and escape sequences are not honored. The sanitized text is
-     * split into grapheme clusters and each cluster is written at the current column, which then
-     * advances by the cluster's width:</p>
+     * {@code '\t'} and {@code ESC}), U+2028 LINE SEPARATOR, U+2029 PARAGRAPH SEPARATOR and every
+     * unpaired surrogate becomes a U+FFFD cell. Text is never interpreted; line breaks and escape
+     * sequences are not honored. The sanitized text is split into grapheme clusters and each
+     * cluster is written at the current column, which then advances by the cluster's width:</p>
      * <ul>
      *   <li>zero-width clusters are skipped and do not advance;</li>
      *   <li>if {@code y} is outside the buffer, nothing is written;</li>

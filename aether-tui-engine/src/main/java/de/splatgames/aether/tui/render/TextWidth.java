@@ -24,8 +24,8 @@ import java.util.Objects;
  * <h2>The Width Rules</h2>
  * <ul>
  *   <li>{@link #ofCodePoint(int)} - the width of one code point: {@code 0}, {@code 1} or
- *       {@code 2}. Control characters and surrogates are {@code 1}, because the buffer draws
- *       them as the replacement character U+FFFD.</li>
+ *       {@code 2}. Control characters, surrogates and the separators U+2028 and U+2029 are
+ *       {@code 1}, because the buffer draws them as the replacement character U+FFFD.</li>
  *   <li>{@link #of(CharSequence)} - the width of a text: the text is split into grapheme
  *       clusters (user-perceived characters), each cluster is as wide as the sum of its code
  *       points but at most {@code 2}, and the cluster widths are added up.</li>
@@ -66,6 +66,18 @@ public final class TextWidth {
      * surrogate so that such input stays visible without ever reaching the terminal.
      */
     private static final char REPLACEMENT = '\uFFFD';
+
+    /**
+     * U+2028 LINE SEPARATOR, the only code point of the category
+     * {@link Character#LINE_SEPARATOR}.
+     */
+    private static final int LINE_SEPARATOR = 0x2028;
+
+    /**
+     * U+2029 PARAGRAPH SEPARATOR, the only code point of the category
+     * {@link Character#PARAGRAPH_SEPARATOR}.
+     */
+    private static final int PARAGRAPH_SEPARATOR = 0x2029;
 
     /**
      * Inclusive [start, end] code point ranges of width 2, sorted. Derived by enumerating glibc
@@ -111,8 +123,9 @@ public final class TextWidth {
      *
      * <p>The rules are applied in this order:</p>
      * <ol>
-     *   <li>{@code 1} for control characters and surrogate code points - the buffer never sends
-     *       them to the terminal but draws U+FFFD instead;</li>
+     *   <li>{@code 1} for control characters, surrogate code points, U+2028 LINE SEPARATOR and
+     *       U+2029 PARAGRAPH SEPARATOR - the buffer never sends them to the terminal but draws
+     *       U+FFFD instead;</li>
      *   <li>{@code 0} for non-spacing marks, enclosing marks and format characters (such as
      *       U+0301, U+200B, U+200D, U+FE0F), except the visible format characters U+00AD,
      *       U+0600..U+0605, U+06DD, U+070F, U+0890..U+0891, U+08E2, U+110BD and U+110CD, and for
@@ -143,7 +156,7 @@ public final class TextWidth {
             throw new IllegalArgumentException("not a valid code point: " + codePoint);
         }
         final int type = Character.getType(codePoint);
-        if (type == Character.CONTROL || type == Character.SURROGATE) {
+        if (isReplaced(codePoint, type)) {
             return 1;
         }
         if (isZeroWidth(codePoint, type)) {
@@ -159,11 +172,11 @@ public final class TextWidth {
     /**
      * Returns the number of columns a text occupies when written into a {@link ScreenBuffer}.
      *
-     * <p>Control characters and unpaired surrogates count as one column each, because the buffer
-     * replaces them with U+FFFD before segmenting (so {@code "\r\n"} is two columns). The text is
-     * then split into grapheme clusters; each cluster contributes the sum of its code point
-     * widths, capped at {@code 2}. Zero-width clusters, such as a combining mark with nothing to
-     * combine with, contribute nothing.</p>
+     * <p>Control characters, unpaired surrogates and the separators U+2028 and U+2029 count as one
+     * column each, because the buffer replaces them with U+FFFD before segmenting (so
+     * {@code "\r\n"} is two columns). The text is then split into grapheme clusters; each cluster
+     * contributes the sum of its code point widths, capped at {@code 2}. Zero-width clusters,
+     * such as a combining mark with nothing to combine with, contribute nothing.</p>
      *
      * <h4>Example</h4>
      * <pre>{@code
@@ -199,7 +212,11 @@ public final class TextWidth {
     }
 
     /**
-     * Replaces every control character and every unpaired surrogate with U+FFFD.
+     * Replaces every control character, every unpaired surrogate, U+2028 LINE SEPARATOR and
+     * U+2029 PARAGRAPH SEPARATOR with U+FFFD.
+     *
+     * <p>The two separators are not control characters by their category, but a terminal does
+     * not agree on a width for them: some draw nothing and move the rest of the row left.</p>
      *
      * <p>Replacing before segmentation matters: {@code "\r\n"} is a single grapheme cluster,
      * but must become two replacement cells.</p>
@@ -223,8 +240,7 @@ public final class TextWidth {
         while (i < string.length()) {
             final int codePoint = string.codePointAt(i);
             final int length = Character.charCount(codePoint);
-            final int type = Character.getType(codePoint);
-            final boolean replace = type == Character.CONTROL || type == Character.SURROGATE;
+            final boolean replace = isReplaced(codePoint, Character.getType(codePoint));
             if (replace && out == null) {
                 out = new StringBuilder(string.length());
                 out.append(string, 0, i);
@@ -296,6 +312,22 @@ public final class TextWidth {
             i += Character.charCount(codePoint);
         }
         return Math.min(2, width);
+    }
+
+    /**
+     * Returns whether the buffer draws a code point as U+FFFD instead of sending it.
+     *
+     * <p>Kept in one place so that measuring, sanitizing and the validation of {@link Cell} agree
+     * on the set.</p>
+     *
+     * @param codePoint the code point
+     * @param type      its general category, as returned by {@link Character#getType(int)}
+     * @return {@code true} for control characters, surrogates, U+2028 and U+2029
+     */
+    @Contract(pure = true)
+    static boolean isReplaced(final int codePoint, final int type) {
+        return type == Character.CONTROL || type == Character.SURROGATE
+                || codePoint == LINE_SEPARATOR || codePoint == PARAGRAPH_SEPARATOR;
     }
 
     /**

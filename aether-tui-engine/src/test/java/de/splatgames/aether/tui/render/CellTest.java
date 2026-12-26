@@ -2,6 +2,7 @@ package de.splatgames.aether.tui.render;
 
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.DisplayName;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -117,4 +118,20 @@ class CellTest {
         assertThrows(NullPointerException.class, () -> Cell.continuation(null));
         assertThrows(NullPointerException.class, () -> Cell.BLANK.withStyle(null));
     }
+
+    @Test
+    @DisplayName("rejects U+2028 LINE SEPARATOR and U+2029 PARAGRAPH SEPARATOR")
+    void rejectsLineAndParagraphSeparators() {
+        final IllegalArgumentException line = assertThrows(IllegalArgumentException.class,
+                () -> new Cell("\u2028", Style.DEFAULT));
+        final IllegalArgumentException paragraph = assertThrows(IllegalArgumentException.class,
+                () -> Cell.of(0x2029, Style.DEFAULT));
+        final IllegalArgumentException combined = assertThrows(IllegalArgumentException.class,
+                () -> new Cell("a\u2028", Style.DEFAULT));
+
+        assertEquals("symbol contains line or paragraph separator U+2028", line.getMessage());
+        assertEquals("symbol contains line or paragraph separator U+2029", paragraph.getMessage());
+        assertEquals("symbol contains line or paragraph separator U+2028", combined.getMessage());
+    }
+
 }

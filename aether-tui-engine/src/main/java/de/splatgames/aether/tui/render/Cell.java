@@ -24,10 +24,11 @@ import java.util.Objects;
  * <h2>Validation</h2>
  * <p>A non-empty symbol must be something a terminal can draw as one glyph. The constructor
  * rejects control characters (which include {@code ESC}, so no escape sequence can reach the
- * terminal through a cell), unpaired surrogates, more than one grapheme cluster, and clusters
- * of width zero such as a lone combining mark. Text from untrusted sources should be written
- * with {@link ScreenBuffer#putString(int, int, String, Style)}, which replaces or skips such
- * input instead of throwing.</p>
+ * terminal through a cell), U+2028 LINE SEPARATOR and U+2029 PARAGRAPH SEPARATOR, unpaired
+ * surrogates, more than one grapheme cluster, and clusters of width zero such as a lone
+ * combining mark. Text from untrusted sources should be written with
+ * {@link ScreenBuffer#putString(int, int, String, Style)}, which replaces or skips such input
+ * instead of throwing.</p>
  *
  * <h2>Thread Safety</h2>
  * <p>Immutable; freely shareable.</p>
@@ -72,8 +73,9 @@ public record Cell(@NotNull String symbol, @NotNull Style style) {
      * @param style  the appearance of the cell; must not be {@code null}
      * @throws NullPointerException     if {@code symbol} or {@code style} is {@code null}
      * @throws IllegalArgumentException if a non-empty {@code symbol} contains a control
-     *                                  character or an unpaired surrogate, is not exactly one
-     *                                  grapheme cluster, or has a display width of zero
+     *                                  character, U+2028, U+2029 or an unpaired surrogate, is not
+     *                                  exactly one grapheme cluster, or has a display width of
+     *                                  zero
      */
     public Cell {
         Objects.requireNonNull(symbol, "symbol");
@@ -96,7 +98,7 @@ public record Cell(@NotNull String symbol, @NotNull Style style) {
      * @return a new head cell; never {@code null}
      * @throws IllegalArgumentException if {@code codePoint} is not a valid code point, or is a
      *                                  code point the constructor rejects (control character,
-     *                                  surrogate, zero width)
+     *                                  U+2028, U+2029, surrogate, zero width)
      * @throws NullPointerException     if {@code style} is {@code null}
      */
     @Contract(value = "_, _ -> new", pure = true)
@@ -190,16 +192,16 @@ public record Cell(@NotNull String symbol, @NotNull Style style) {
      * Rejects a non-empty symbol that a terminal cannot draw as exactly one glyph.
      *
      * <p>The checks run from cheapest to most expensive: unpaired surrogates are found by a scan
-     * of the code units, control characters by a scan of the code points, grapheme segmentation
-     * is only needed when the symbol has more than one code point, and the width is computed
-     * last. Surrogates are
-     * checked before segmentation because {@link TextWidth#clusters(CharSequence)} would silently
-     * replace them with U+FFFD and hide the error.</p>
+     * of the code units, control characters and the two separators by a scan of the code points,
+     * grapheme segmentation is only needed when the symbol has more than one code point, and the
+     * width is computed last. Surrogates are checked before segmentation because
+     * {@link TextWidth#clusters(CharSequence)} would silently replace them with U+FFFD and hide
+     * the error.</p>
      *
      * @param symbol the non-empty symbol to validate; must not be {@code null}
-     * @throws IllegalArgumentException if {@code symbol} contains an unpaired surrogate or a
-     *                                  control character, is not exactly one grapheme cluster, or
-     *                                  has a display width of zero
+     * @throws IllegalArgumentException if {@code symbol} contains an unpaired surrogate, a control
+     *                                  character, U+2028 or U+2029, is not exactly one grapheme
+     *                                  cluster, or has a display width of zero
      */
     private static void validateSymbol(@NotNull final String symbol) {
         int codePoints = 0;
@@ -216,9 +218,14 @@ public record Cell(@NotNull String symbol, @NotNull Style style) {
             codePoints++;
         }
         symbol.codePoints().forEach(codePoint -> {
-            if (Character.getType(codePoint) == Character.CONTROL) {
+            final int type = Character.getType(codePoint);
+            if (type == Character.CONTROL) {
                 throw new IllegalArgumentException(
                         "symbol contains control character U+" + String.format("%04X", codePoint));
+            }
+            if (TextWidth.isReplaced(codePoint, type)) {
+                throw new IllegalArgumentException(
+                        "symbol contains line or paragraph separator U+" + String.format("%04X", codePoint));
             }
         });
         if (codePoints > 1 && TextWidth.clusters(symbol).size() != 1) {

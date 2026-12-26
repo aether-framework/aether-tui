@@ -6,6 +6,7 @@ import de.splatgames.aether.tui.render.ScreenBuffer;
 import de.splatgames.aether.tui.render.Style;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.DisplayName;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -164,4 +165,18 @@ class ClippedTextTest {
         assertEquals("width must not be negative: -3", assertThrows(IllegalArgumentException.class,
                 () -> ClippedText.draw(screen, 0, 0, -3, "a", STYLE)).getMessage());
     }
+
+    @Test
+    @DisplayName("U+2028 and U+2029 are drawn as spaces")
+    void drawsLineAndParagraphSeparatorsAsSpaces() {
+        final ScreenBuffer screen = marked(10, 1);
+
+        final int used = ClippedText.draw(screen, 0, 0, 10, "a\u2028b\u2029c", STYLE);
+
+        assertEquals(5, used);
+        assertCell(screen, 1, " ", STYLE);
+        assertCell(screen, 3, " ", STYLE);
+        assertCell(screen, 4, "c", STYLE);
+    }
+
 }

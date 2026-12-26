@@ -16,6 +16,14 @@ reads it out of this file, so there is one copy of it and it cannot drift.
 - User documentation with a tutorial, guides, and a reference, for
   <https://docs.splatgames.de/user/aether/tui>.
 
+## [0.1.1] - Unreleased
+
+### Fixed
+
+- `ScreenBuffer.putString` draws U+2028 LINE SEPARATOR and U+2029 PARAGRAPH SEPARATOR as U+FFFD,
+  like a control character, instead of writing them to the terminal; `Cell` refuses them, and so
+  does `Spinner.Frames` (#11).
+
 ## [0.1.0] - 2026-12-18
 
 The first release. Everything below is new, so this entry describes the shape of the framework
