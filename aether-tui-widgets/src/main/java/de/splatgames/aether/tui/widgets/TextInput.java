@@ -218,10 +218,11 @@ import java.util.function.Function;
  * handled before the "sent" message - and a field cleared in {@code update} would erase them.</p>
  *
  * <h2>Performance Notes</h2>
- * <p>Every edit re-indexes the whole text, linear in its length; a paste is one edit however long it
- * is. Cursor movement is constant time apart from word movement, which is linear in the distance
- * moved. {@link #render(ScreenBuffer, Region, Theme)} is linear in the length of the text in the
- * worst case and allocates one string per drawn character.</p>
+ * <p>An edit segments only the text around it again; the rest of the index is copied, so a key in a
+ * line of millions of characters costs a copy of the line, not a new segmentation of it. A paste is
+ * one edit however long it is. Cursor movement is constant time apart from word movement, which is
+ * linear in the distance moved. {@link #render(ScreenBuffer, Region, Theme)} costs one binary search
+ * per drawn column and allocates one string per drawn character.</p>
  *
  * <h2>Thread Safety</h2>
  * <p>Not thread-safe. A text input is confined to the thread that runs its view - in an application
@@ -691,8 +692,7 @@ public final class TextInput implements Focusable {
      * {@link #cursor()} are unchanged.</p>
      *
      * <h4>Performance Notes</h4>
-     * <p>Linear in the length of the text in the worst case; allocates one string per drawn
-     * character.</p>
+     * <p>One binary search per drawn column; allocates one string per drawn character.</p>
      *
      * @param screen the buffer to draw into; must not be {@code null}
      * @param region the cells the input occupies; the text uses its first row; must not be
@@ -745,7 +745,9 @@ public final class TextInput implements Focusable {
      * <p>The clusters are drawn one by one rather than with one {@code putString} of a substring,
      * because {@code putString} clips only at the buffer edge: drawing per cluster lets a wide
      * character that would cross the right edge of the region be left out instead of spilling into
-     * the neighboring cell. Zero-width clusters are skipped, as the buffer skips them too.</p>
+     * the neighboring cell. Zero-width clusters are skipped, as the buffer skips them too. Each drawn
+     * column costs one binary search, so the work depends on the width of the region, not on the
+     * length of the text.</p>
      *
      * @param screen the buffer to draw into; must not be {@code null}
      * @param region the non-empty region to draw into; must not be {@code null}
@@ -757,19 +759,18 @@ public final class TextInput implements Focusable {
     private static void drawLine(@NotNull final ScreenBuffer screen, @NotNull final Region region,
                                  @NotNull final GraphemeLine shown, final int from, @NotNull final Style style) {
         final int width = region.width();
-        for (int cluster = shown.ceilColumn(from); cluster < shown.clusterCount(); cluster++) {
-            final int relative = shown.column(cluster) - from;
-            if (relative >= width) {
+        int column = from;
+        while (column - from < width && column < shown.totalWidth()) {
+            // The cluster drawn at this column is the last one starting at or before it; zero-width
+            // clusters before it share its column and are jumped over by the search, so a long run
+            // of them costs no more than one character.
+            final int cluster = shown.ceilColumn(column + 1) - 1;
+            final int clusterWidth = shown.column(cluster + 1) - shown.column(cluster);
+            if (column - from + clusterWidth > width) {
                 return;
             }
-            final int clusterWidth = shown.width(cluster);
-            if (clusterWidth == 0) {
-                continue;
-            }
-            if (relative + clusterWidth > width) {
-                return;
-            }
-            screen.putString(region.x() + relative, region.y(), shown.cluster(cluster), style);
+            screen.putString(region.x() + (column - from), region.y(), shown.cluster(cluster), style);
+            column += clusterWidth;
         }
     }
 
@@ -929,11 +930,13 @@ public final class TextInput implements Focusable {
     /**
      * Replaces the clusters {@code [from, to)} with sanitized text; the single path of every edit.
      *
-     * <p>The new text is indexed again as a whole, because an insertion or deletion can move cluster
-     * boundaries around the edit - a regional indicator typed before a flag pairs with the flag's
-     * first half. The cursor is therefore placed by string index: after an insertion at the first
-     * boundary at or after its end, after a deletion at the boundary at or before the deletion
-     * point. All fields are assigned before the change listener is called, and nothing is read or
+     * <p>The new text is indexed with {@link GraphemeLine#replace(int, int, String)}, which segments
+     * the text around the edit again, because an insertion or deletion can move cluster boundaries
+     * there - a regional indicator typed before a flag pairs with the flag's first half - and copies
+     * the index of the rest, so a key in a long line does not segment the whole line. The cursor is
+     * placed by string index, because the boundaries around the edit can move: after an insertion at
+     * the first boundary at or after its end, after a deletion at the boundary at or before the
+     * deletion point. All fields are assigned before the change listener is called, and nothing is read or
      * written after it returns, so the listener may change this input re-entrantly.</p>
      *
      * @param from      the first cluster to replace, in {@code [0, to]}
@@ -953,8 +956,8 @@ public final class TextInput implements Focusable {
         final GraphemeLine before = this.line;
         final String oldText = before.text();
         final int offset = before.start(from);
-        final String newText = oldText.substring(0, offset) + insertion + oldText.substring(before.start(to));
-        final GraphemeLine after = GraphemeLine.of(newText);
+        final GraphemeLine after = before.replace(offset, before.start(to), insertion);
+        final String newText = after.text();
         this.line = after;
         this.cursorCluster = insertion.isEmpty()
                 ? after.floorCluster(offset)

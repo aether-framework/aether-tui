@@ -49,7 +49,9 @@ import java.util.Objects;
  * ASCII is indexed without segmentation; other text is segmented with one {@link BreakIterator}.
  * Every query afterwards is constant time, except {@link #floorCluster(int)},
  * {@link #ceilCluster(int)} and {@link #ceilColumn(int)}, which are binary searches. A line is
- * immutable, so an edit builds a new line.</p>
+ * immutable, so an edit builds a new line: {@link #replace(int, int, String)} segments only the text
+ * around the edit again and copies the rest of the index, so an edit in a long line does not
+ * segment the whole line.</p>
  *
  * <h2>Thread Safety</h2>
  * <p>Immutable; an instance may be shared between threads, and the static methods may be called
@@ -77,6 +79,12 @@ import java.util.Objects;
  */
 @ApiStatus.Internal
 public final class GraphemeLine {
+
+    /**
+     * The number of characters after the edit that the first window of {@link #replace(int, int,
+     * String)} segments; it only matters for speed, never for the result.
+     */
+    private static final int RESYNC_SLACK = 64;
 
     /**
      * The indexed text; never contains a control character or an unpaired surrogate.
@@ -240,6 +248,136 @@ public final class GraphemeLine {
         }
         starts[count] = length;
         return new GraphemeLine(text, Arrays.copyOf(starts, count + 1), Arrays.copyOf(columns, count + 1));
+    }
+
+    /**
+     * Returns the line with the text between two cluster boundaries replaced, re-indexing only the
+     * text around the edit.
+     *
+     * <p>The result is the same as {@code GraphemeLine.of(text().substring(0, from) + insertion
+     * + text().substring(to))}. Instead of segmenting that whole text, the method starts at the
+     * cluster before the edit and segments forward until a cluster boundary of the new text falls
+     * on a cluster boundary of the old text after the edit; from there on the old index is
+     * copied, shifted by the change in length and width. A boundary depends only on the text
+     * before it and the character after it, so the boundaries before the edit stay, and once old
+     * and new text break at the same place behind the edit they break alike from there on.</p>
+     *
+     * <h4>Example</h4>
+     * <pre>{@code
+     * GraphemeLine line = GraphemeLine.of("ab");
+     * GraphemeLine edited = line.replace(1, 1, "\u0301");   // a combining accent after "a"
+     * edited.clusterCount();   // 2: the accented a, "b"
+     * }</pre>
+     *
+     * <h4>Performance Notes</h4>
+     * <p>Segments the inserted text and the clusters next to the edit, usually a few characters
+     * either side; a cluster that touches the edit is segmented in full, however long it is. The
+     * rest costs one copy of the text and of the two index arrays.</p>
+     *
+     * @param from      the UTF-16 index where the replaced text starts; a cluster boundary
+     * @param to        the UTF-16 index after the replaced text; a cluster boundary, not before
+     *                  {@code from}
+     * @param insertion the text to insert; must not be {@code null}, may be empty, must be accepted
+     *                  by {@link #of(String)}
+     * @return the edited line; this line if nothing changes; never {@code null}
+     * @throws NullPointerException     if {@code insertion} is {@code null}; the message is
+     *                                  {@code "insertion"}
+     * @throws IllegalArgumentException if {@code from} or {@code to} is not a cluster boundary, if
+     *                                  {@code to} is before {@code from}, or if {@code insertion}
+     *                                  contains a code point {@link #of(String)} rejects
+     * @throws ArithmeticException      if the total display width of the result exceeds
+     *                                  {@link Integer#MAX_VALUE}
+     * @since 0.1.1
+     */
+    @Contract(pure = true)
+    @NotNull
+    public GraphemeLine replace(@Range(from = 0, to = Integer.MAX_VALUE) final int from,
+                                @Range(from = 0, to = Integer.MAX_VALUE) final int to,
+                                @NotNull final String insertion) {
+        Objects.requireNonNull(insertion, "insertion");
+        final int fromCluster = Arrays.binarySearch(this.starts, from);
+        final int toCluster = Arrays.binarySearch(this.starts, to);
+        if (fromCluster < 0 || toCluster < 0 || toCluster < fromCluster) {
+            throw new IllegalArgumentException("not a pair of cluster boundaries: " + from + ", " + to);
+        }
+        if (!isPrintableAscii(insertion)) {
+            requireAccepted(insertion);
+        }
+        if (from == to && insertion.isEmpty()) {
+            return this;
+        }
+        final String newText = this.text.substring(0, from) + insertion + this.text.substring(to);
+        final int delta = insertion.length() - (to - from);
+        final int insertionEnd = from + insertion.length();
+        final int restartCluster = Math.max(0, fromCluster - 1);
+        final int restart = this.starts[restartCluster];
+        final int oldCount = this.starts.length - 1;
+        // New clusters from the restart point; slot i holds the start of new cluster i and, in the
+        // columns array, the column where it starts relative to the restart point.
+        int[] newStarts = new int[0];
+        int[] newColumns = new int[0];
+        int newCount = 0;
+        int syncCluster = -1;
+        int window = (int) Math.min(newText.length(), (long) insertionEnd + RESYNC_SLACK);
+        while (true) {
+            final String part = newText.substring(restart, window);
+            final boolean whole = window == newText.length();
+            newStarts = new int[part.length() + 1];
+            newColumns = new int[part.length() + 1];
+            newCount = 0;
+            syncCluster = -1;
+            if (part.isEmpty()) {
+                // Everything from the restart point to the end was deleted.
+                syncCluster = oldCount;
+                break;
+            }
+            final BreakIterator iterator = BreakIterator.getCharacterInstance(Locale.ROOT);
+            iterator.setText(part);
+            int start = iterator.first();
+            for (int end = iterator.next(); end != BreakIterator.DONE; start = end, end = iterator.next()) {
+                if (end == part.length() && !whole) {
+                    // The end of a window is no boundary of the text.
+                    break;
+                }
+                newStarts[newCount] = restart + start;
+                newColumns[newCount + 1] = Math.addExact(newColumns[newCount], clusterWidth(part, start, end));
+                newCount++;
+                final int boundary = restart + end;
+                if (boundary >= insertionEnd) {
+                    final int old = Arrays.binarySearch(this.starts, toCluster, oldCount + 1, boundary - delta);
+                    if (old >= 0) {
+                        syncCluster = old;
+                        break;
+                    }
+                }
+            }
+            if (syncCluster >= 0) {
+                break;
+            }
+            if (whole) {
+                // Unreachable: the end of the new text maps to the end of the old text, a boundary.
+                throw new IllegalStateException("no common boundary after the edit");
+            }
+            window = (int) Math.min(newText.length(), restart + 2L * (window - restart));
+        }
+        final int tail = oldCount + 1 - syncCluster;
+        final int count = restartCluster + newCount + tail;
+        final int[] starts = new int[count];
+        final int[] columns = new int[count];
+        System.arraycopy(this.starts, 0, starts, 0, restartCluster);
+        System.arraycopy(this.columns, 0, columns, 0, restartCluster + 1);
+        final int base = this.columns[restartCluster];
+        for (int cluster = 0; cluster < newCount; cluster++) {
+            starts[restartCluster + cluster] = newStarts[cluster];
+            columns[restartCluster + cluster] = Math.addExact(base, newColumns[cluster]);
+        }
+        final int syncColumn = Math.addExact(base, newColumns[newCount]);
+        final int shift = syncColumn - this.columns[syncCluster];
+        for (int index = 0; index < tail; index++) {
+            starts[restartCluster + newCount + index] = this.starts[syncCluster + index] + delta;
+            columns[restartCluster + newCount + index] = Math.addExact(this.columns[syncCluster + index], shift);
+        }
+        return new GraphemeLine(newText, starts, columns);
     }
 
     /**

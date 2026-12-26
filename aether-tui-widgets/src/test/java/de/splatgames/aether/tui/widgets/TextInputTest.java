@@ -1219,4 +1219,31 @@ class TextInputTest {
         assertTrue(first.isFocused());
         assertFalse(second.isFocused());
     }
+
+    @Test
+    void rendersTextAfterALongRunOfZeroWidthCharacters() {
+        final TextInput input = withText("\u200B".repeat(100_000) + "abc");
+        input.handleKey(special(KeyEvent.SpecialKeyType.HOME));
+
+        final ScreenBuffer screen = renderFocused(input, 6);
+
+        assertEquals("abc   ", row(screen, 0, 0, 6));
+        assertEquals(at(0, 0), screen.cursor());
+    }
+
+    @Test
+    void editsInALongLineKeepTheTextAndTheCursor() {
+        final String flag = "\uD83C\uDDE9\uD83C\uDDEA";
+        final TextInput input = withText(("\u6F22b" + flag).repeat(50_000));
+        input.handleKey(special(KeyEvent.SpecialKeyType.HOME));
+        for (int i = 0; i < 3; i++) {
+            input.handleKey(special(KeyEvent.SpecialKeyType.RIGHT));
+        }
+
+        type(input, "\uD83C\uDDEBx");
+        input.handleKey(special(KeyEvent.SpecialKeyType.BACKSPACE));
+
+        assertEquals("\u6F22b" + flag + "\uD83C\uDDEB" + ("\u6F22b" + flag).repeat(49_999), input.text());
+        assertEquals(8, input.cursor());
+    }
 }

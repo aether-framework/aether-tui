@@ -38,6 +38,10 @@ reads it out of this file, so there is one copy of it and it cannot drift.
   to the whole text: a row of a million characters costs about as much as a row of a hundred.
   They read at most 64 characters per column of a row, so a long run of zero-width characters
   or one over-long cluster before the visible part no longer slows a frame either.
+- A key in a text field segments only the text around the edit, not the whole line: after a paste
+  of five million characters a key took about half a second, now about ten milliseconds, the time
+  to copy the line. Drawing the field costs the same for any length of its text, also after a long
+  run of zero-width characters.
 - One cell holds at most `Cell.MAX_SYMBOL_CODE_POINTS` (32) code points. `putString` and
   `TextWidth` keep the first 32 code points of a longer grapheme cluster, such as a letter followed
   by thousands of combining marks, and `Cell` refuses a longer symbol.
