@@ -30,9 +30,10 @@ import java.util.function.Function;
  * <h2>Labels, Converters and Equality</h2>
  * <p>The label names the argument in help ({@code <label>}) and messages. It is non-empty and
  * contains no whitespace, no control character and none of {@code < > [ ]}. Converters follow the
- * same rules as those of options: throw {@link IllegalArgumentException} for rejected text, never
- * return {@code null}. Arguments are records compared by their components, including converter
- * and completer instances; declare each once as a constant and use that instance with
+ * same rules as those of options: throw {@link IllegalArgumentException} or
+ * {@link java.time.DateTimeException} for rejected text, never return {@code null}. Arguments are
+ * records compared by their components, including converter and completer instances; declare each
+ * once as a constant and use that instance with
  * {@link ParsedArgs#value(Single)} and {@link ParsedArgs#values(Rest)}.</p>
  *
  * <h2>Thread Safety</h2>

@@ -23,6 +23,11 @@ reads it out of this file, so there is one copy of it and it cannot drift.
 - Parsing a command line takes time linear in its number of words. A rest argument or a repeatable
   option copied all earlier values for every new one, so a pasted line of 80,000 words held the
   event loop for about 13 seconds.
+- A converter that rejects its text with a `DateTimeException`, such as `LocalDate::parse`,
+  `Duration::parse` or `ZoneId::of`, is reported like one that throws
+  `IllegalArgumentException`: `due tomorrow` gives
+  `invalid value 'tomorrow' for argument <day>: Text 'tomorrow' could not be parsed at index 0`
+  instead of ending the application with a stack trace.
 
 ## [0.1.0] - 2026-12-18
 

@@ -135,7 +135,8 @@ public final class CommandException extends Exception {
      * Creates an exception belonging to a command path, caused by another exception.
      *
      * <p>Package-private: the parser uses it to keep a converter's
-     * {@link IllegalArgumentException} as the cause of an invalid value.</p>
+     * {@link IllegalArgumentException} or {@link java.time.DateTimeException} as the cause of an
+     * invalid value.</p>
      *
      * @param message the message for the user; must not be {@code null}
      * @param path    the command path, root first; must not be {@code null}; copied

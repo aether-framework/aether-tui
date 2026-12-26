@@ -4,6 +4,7 @@ import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.time.DateTimeException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -242,9 +243,11 @@ final class ArgumentParser {
     /**
      * Runs a converter on one value text.
      *
-     * <p>Only {@link IllegalArgumentException} is the converter's way of rejecting the text and
-     * becomes a {@link CommandException}; any other exception is not the user's fault and
-     * propagates unchanged.</p>
+     * <p>{@link IllegalArgumentException} and {@link DateTimeException} are the converter's ways
+     * of rejecting the text and become a {@link CommandException}: the first is the convention of
+     * {@code Integer.parseInt}, {@code URI.create}, {@code Path.of} and {@code Enum.valueOf}, the
+     * second that of {@code LocalDate.parse}, {@code Duration.parse} and the other parsers of
+     * {@code java.time}. Any other exception is not the user's fault and propagates unchanged.</p>
      *
      * @param converter the converter; must not be {@code null}
      * @param text      the text to convert; must not be {@code null}
@@ -254,7 +257,8 @@ final class ArgumentParser {
      *                  {@code null}
      * @param path      the current command path; must not be {@code null}
      * @return the converted value; never {@code null}
-     * @throws CommandException     if the converter throws {@link IllegalArgumentException}
+     * @throws CommandException     if the converter throws {@link IllegalArgumentException} or
+     *                              {@link DateTimeException}
      * @throws NullPointerException if the converter returns {@code null}
      */
     @NotNull
@@ -265,7 +269,7 @@ final class ArgumentParser {
         final Object converted;
         try {
             converted = converter.apply(text);
-        } catch (final IllegalArgumentException e) {
+        } catch (final IllegalArgumentException | DateTimeException e) {
             final String detail = e.getMessage() == null ? "" : ": " + e.getMessage();
             throw new CommandException("invalid value '" + text + "' for " + what + detail, path, e);
         }

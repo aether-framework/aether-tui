@@ -5,7 +5,11 @@ import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
+import java.time.DateTimeException;
 import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
@@ -247,10 +251,60 @@ class ArgumentParserTest {
             throw boom;
         })).handler(HANDLER).build();
         assertSame(boom, assertThrows(IllegalStateException.class, () -> parse(failing, "v")));
+    }
 
-        CommandSpec durations = Command.named("wait").option(OptionSpec.value("--for", Duration::parse))
+    @Test
+    void dateConverterRejectionIsReportedForAnArgument() {
+        CommandSpec due = Command.named("due").positional(PositionalSpec.single("day", LocalDate::parse))
                 .handler(HANDLER).build();
-        assertThrows(DateTimeParseException.class, () -> parse(durations, "--for", "soon"));
+        CommandException e = failure(due, "tomorrow");
+        assertEquals("invalid value 'tomorrow' for argument <day>: Text 'tomorrow' could not be parsed at index 0",
+                e.getMessage());
+        assertEquals(List.of(due), e.path());
+        assertInstanceOf(DateTimeParseException.class, e.getCause());
+    }
+
+    @Test
+    void dateConverterRejectionIsReportedForAnOption() {
+        CommandSpec plan = Command.named("plan").option(OptionSpec.value("--due", LocalDate::parse))
+                .handler(HANDLER).build();
+        CommandException e = failure(plan, "--due", "tomorrow");
+        assertEquals("invalid value 'tomorrow' for option '--due': Text 'tomorrow' could not be parsed at index 0",
+                e.getMessage());
+        assertInstanceOf(DateTimeParseException.class, e.getCause());
+        assertEquals("invalid value '2026-02-30' for option '--due': Text '2026-02-30' could not be parsed: "
+                + "Invalid date 'FEBRUARY 30'", failure(plan, "--due=2026-02-30").getMessage());
+    }
+
+    @Test
+    void javaTimeRejectionIsReportedForEveryKindOfValue() {
+        CommandSpec wait = Command.named("wait").option(OptionSpec.value("--for", Duration::parse))
+                .option(OptionSpec.repeatable("--zone", ZoneId::of))
+                .positional(PositionalSpec.rest("at", LocalTime::parse)).handler(HANDLER).build();
+        CommandException value = failure(wait, "--for", "soon");
+        assertEquals("invalid value 'soon' for option '--for': Text cannot be parsed to a Duration",
+                value.getMessage());
+        assertInstanceOf(DateTimeParseException.class, value.getCause());
+
+        // ZoneId.of rejects with a DateTimeException that is not a DateTimeParseException
+        CommandException zone = failure(wait, "--zone", "UTC", "--zone", "Mars/Base");
+        assertEquals("invalid value 'Mars/Base' for option '--zone': Unknown time-zone ID: Mars/Base",
+                zone.getMessage());
+        assertInstanceOf(DateTimeException.class, zone.getCause());
+
+        CommandException rest = failure(wait, "10:00", "noon");
+        assertEquals("invalid value 'noon' for argument <at>: Text 'noon' could not be parsed at index 0",
+                rest.getMessage());
+    }
+
+    @Test
+    void javaTimeConvertersAcceptValidText() throws CommandException {
+        PositionalSpec.Single<LocalDate> day = PositionalSpec.single("day", LocalDate::parse);
+        OptionSpec.Value<Duration> wait = OptionSpec.value("--for", Duration::parse);
+        CommandSpec due = Command.named("due").option(wait).positional(day).handler(HANDLER).build();
+        ParsedArgs args = parse(due, "2026-12-31", "--for=PT5M");
+        assertEquals(Optional.of(LocalDate.of(2026, 12, 31)), args.value(day));
+        assertEquals(Optional.of(Duration.ofMinutes(5)), args.value(wait));
     }
 
     @Test
