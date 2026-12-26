@@ -91,6 +91,13 @@ public final class WindowsRawModeHandle implements RawModeHandle {
     private Thread hook;
 
     /**
+     * The action the owning terminal's {@code close()} runs before it closes this handle, or
+     * {@code null} if none is set or it was taken; guarded by {@link #lock}.
+     */
+    @Nullable
+    private Runnable terminalCloseAction;
+
+    /**
      * Creates an open handle; the caller has already switched the console to raw mode.
      *
      * <p>No shutdown hook is registered yet; the creator calls {@link #registerShutdownHook()}
@@ -154,6 +161,42 @@ public final class WindowsRawModeHandle implements RawModeHandle {
     }
 
     /**
+     * {@inheritDoc}
+     *
+     * <p>The action is stored under {@code lock} and taken by the owning terminal's
+     * {@code close()} through {@link #takeTerminalCloseAction()}. A call after this handle was
+     * closed has no effect.</p>
+     *
+     * @param action the action to run; must not be {@code null}
+     * @throws NullPointerException if {@code action} is {@code null}
+     */
+    @Override
+    public void beforeTerminalClose(@NotNull final Runnable action) {
+        Objects.requireNonNull(action, "action");
+        synchronized (this.lock) {
+            if (!this.closed) {
+                this.terminalCloseAction = action;
+            }
+        }
+    }
+
+    /**
+     * Removes and returns the action set with {@link #beforeTerminalClose(Runnable)}, so that it
+     * runs at most once.
+     *
+     * @return the action, or {@code null} if none is set, it was already taken or the handle is
+     *         closed
+     */
+    @Nullable
+    Runnable takeTerminalCloseAction() {
+        synchronized (this.lock) {
+            final Runnable action = this.terminalCloseAction;
+            this.terminalCloseAction = null;
+            return action;
+        }
+    }
+
+    /**
      * Tells whether {@link #close()} has been called.
      *
      * @return {@code true} once closed, also when the restore failed
@@ -187,6 +230,7 @@ public final class WindowsRawModeHandle implements RawModeHandle {
                 return;
             }
             this.closed = true;
+            this.terminalCloseAction = null;
 
             IOException failure = null;
             try (Arena arena = Arena.ofConfined()) {

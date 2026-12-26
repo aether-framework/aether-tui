@@ -37,16 +37,18 @@ import java.util.function.Function;
  *
  * <h2>Converters</h2>
  * <p>A {@link Value} or {@link Repeatable} turns the text of each value into its type with a
- * converter. A converter throws {@link IllegalArgumentException} for text it rejects - the parser
- * turns that into a {@link CommandException} naming the option. Any other exception propagates
- * unchanged, so a converter that uses an API with a different exception, such as
- * {@code Duration.parse}, wraps it:</p>
+ * converter. A converter throws {@link IllegalArgumentException} or
+ * {@link java.time.DateTimeException} for text it rejects - the parser turns that into a
+ * {@link CommandException} naming the option, so {@code Integer::parseInt}, {@code Path::of},
+ * {@code LocalDate::parse} and {@code Duration::parse} can be used as they are. Any other exception
+ * propagates unchanged, so a converter that uses an API with a different exception wraps it. A
+ * converter also wraps an exception to give the user a better message:</p>
  * <pre>{@code
  * OptionSpec.Value<Duration> timeout = OptionSpec.value("--timeout", text -> {
  *     try {
  *         return Duration.parse(text);
  *     } catch (DateTimeParseException e) {
- *         throw new IllegalArgumentException(e.getMessage(), e);
+ *         throw new IllegalArgumentException("expected a duration such as PT30S", e);
  *     }
  * });
  * }</pre>
@@ -197,8 +199,9 @@ public sealed interface OptionSpec permits OptionSpec.Flag, OptionSpec.Value, Op
      * Creates a single-value option whose value is converted to {@code T}.
      *
      * <p>The option is optional, has no default and no completer; its label is the name without
-     * leading dashes. The converter throws {@link IllegalArgumentException} for text it rejects and
-     * wraps any other exception; see the interface documentation.</p>
+     * leading dashes. The converter throws {@link IllegalArgumentException} or
+     * {@link java.time.DateTimeException} for text it rejects and wraps any other exception; see
+     * the interface documentation.</p>
      *
      * <h4>Example</h4>
      * <pre>{@code

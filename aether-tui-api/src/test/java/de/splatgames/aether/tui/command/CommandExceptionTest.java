@@ -3,6 +3,7 @@ package de.splatgames.aether.tui.command;
 import de.splatgames.aether.tui.core.Cmd;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.DisplayName;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -75,5 +76,25 @@ class CommandExceptionTest {
             assertEquals("failed", copy.getMessage());
             assertEquals(List.of(), copy.path());
         }
+    }
+
+    @Test
+    @DisplayName("every constructor stores the message with control characters escaped")
+    void everyConstructorEscapesTheMessage() {
+        final IllegalArgumentException cause = new IllegalArgumentException("raw\u001B[2J");
+        final String raw = "bad\u001B[2J\u009B\u2028";
+        final String escaped = "bad\\u001B[2J\\u009B\\u2028";
+
+        assertEquals(escaped, new CommandException(raw).getMessage());
+        assertEquals(escaped, new CommandException(raw, cause).getMessage());
+        assertEquals(escaped, new CommandException(raw, List.of(QUIT)).getMessage());
+        assertEquals(escaped, new CommandException(raw, List.of(QUIT), cause).getMessage());
+        assertEquals("raw\u001B[2J", cause.getMessage());
+    }
+
+    @Test
+    @DisplayName("a message of a handler that spans lines is stored as one line with escapes")
+    void multiLineMessageBecomesOneLine() {
+        assertEquals("first\\u000Asecond", new CommandException("first\nsecond").getMessage());
     }
 }

@@ -6,6 +6,7 @@ import de.splatgames.aether.tui.input.ResizeEvent;
 import de.splatgames.aether.tui.terminal.Terminal;
 import de.splatgames.aether.tui.terminal.TerminalSize;
 import org.jetbrains.annotations.Blocking;
+import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NonBlocking;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.VisibleForTesting;
@@ -122,7 +123,8 @@ final class InputReader implements Runnable {
      * <p>A cycle waits for input at most the poll interval, or less while the decoder's escape
      * timeout is due sooner. Read bytes are fed to the decoder; a read that returned nothing
      * resolves an escape timeout instead. The decoded events are passed on, then the size is
-     * polled and passed on if it changed.</p>
+     * polled and passed on if it changed. A terminal closed between the read and the size query
+     * counts as end of input.</p>
      *
      * @return {@code true} if the cycle completed; {@code false} at end of input
      * @throws IOException if the terminal read or the size query fails
@@ -141,12 +143,44 @@ final class InputReader implements Runnable {
         for (final InputEvent event : events) {
             this.onEvent.accept(event);
         }
-        final TerminalSize current = this.terminal.size();
+        final TerminalSize current;
+        try {
+            current = limited(this.terminal.size());
+        } catch (final IllegalStateException e) {
+            // Terminal.size() throws this once the terminal is closed, which can happen between
+            // the read and here. A closed channel confirms it with -1 even for an empty read, and
+            // a closed terminal is the end of input, not a failure.
+            if (this.terminal.channel().read(this.buffer, 0, 0, Duration.ZERO) < 0) {
+                return false;
+            }
+            throw e;
+        }
         if (!current.equals(this.lastSize)) {
             this.lastSize = current;
             this.onResize.accept(new ResizeEvent(current.columns(), current.rows()));
         }
         return true;
+    }
+
+    /**
+     * Limits a size reported by the terminal to {@link EventLoop#MAX_COLUMNS} columns and
+     * {@link EventLoop#MAX_ROWS} rows.
+     *
+     * <p>Every size the session uses passes through here, the initial one included, so that the
+     * program's {@code ResizeEvent}, the comparison with the last size and the screen buffer all
+     * see the same limited value.</p>
+     *
+     * @param size the size the terminal reported; must not be {@code null}
+     * @return {@code size} itself if it is within the limits, otherwise the limited size
+     */
+    @Contract(pure = true)
+    @NotNull
+    static TerminalSize limited(@NotNull final TerminalSize size) {
+        if (size.columns() <= EventLoop.MAX_COLUMNS && size.rows() <= EventLoop.MAX_ROWS) {
+            return size;
+        }
+        return new TerminalSize(Math.min(size.rows(), EventLoop.MAX_ROWS),
+                Math.min(size.columns(), EventLoop.MAX_COLUMNS));
     }
 
     /**

@@ -81,19 +81,28 @@ public record HelpText(@NotNull @Unmodifiable List<Line> lines) {
     /**
      * Returns the help as plain text: every line's text followed by {@code '\n'}.
      *
+     * <p>Plain text is meant for standard output, where it does not pass through the screen buffer.
+     * Descriptions, names and default values come from the application and may contain any
+     * character except a line break, so every control character, U+2028, U+2029, character that
+     * changes the direction of text, and unpaired surrogate in a line is written as a backslash,
+     * {@code u} and four upper-case hex digits, as {@link CommandException} writes its message. The
+     * spans themselves, and {@link Line#text()}, keep the text unchanged; a view draws them through
+     * the screen buffer, which replaces such characters itself.</p>
+     *
      * <h4>Example</h4>
      * <pre>{@code
      * System.err.print(HelpRenderer.standard().renderOverview(registry.commands()).plainText());
      * }</pre>
      *
-     * @return the text, {@code ""} for help without lines; never {@code null}
+     * @return the text with the characters named above escaped, {@code ""} for help without lines;
+     *         never {@code null}
      */
     @Contract(pure = true)
     @NotNull
     public String plainText() {
         final StringBuilder text = new StringBuilder();
         for (final Line line : this.lines) {
-            text.append(line.text()).append('\n');
+            text.append(PrintableText.escape(line.text())).append('\n');
         }
         return text.toString();
     }

@@ -23,6 +23,8 @@
             <tr><td>another program that you start</td><td>pass it as one argument, not as part of a shell line, and after <code>--</code> if that program supports it</td></tr>
             <tr><td>a <code>RawByteChannel</code></td><td>do not write it there: the channel writes exactly what it is given</td></tr>
         </table>
+        <p>Two texts of the library are clean already: the message of a <code>CommandException</code> and <code>HelpText.plainText()</code> write each control
+            character as an escape such as <code>\u001B</code>.</p>
         <p>This class makes one clean line of limited length from any text. It also replaces characters that change the direction of text, which is good practice:</p>
         <code-block lang="java" src="regions/show-text-you-do-not-trust-clean.java"/>
         <p>Use it for long lists on the screen, too, for example with <code>new ListWidget&lt;&gt;(name -> PlainText.clean(name, 200))</code>. Choose a limit that

@@ -297,6 +297,120 @@ class PosixTerminalProviderTest {
     }
 
     @Test
+    void terminalCloseRunsTheActionWhileTheChannelStillAcceptsWrites() throws IOException {
+        try (PseudoTerminal pty = openPty()) {
+            final byte[] before = pty.slaveTermios();
+            final PosixTerminalProvider terminal = openTerminal(pty);
+            final PosixRawModeHandle raw = (PosixRawModeHandle) terminal.enterRawMode();
+            final List<String> seen = new CopyOnWriteArrayList<>();
+            raw.beforeTerminalClose(() -> {
+                seen.add("raw closed: " + raw.isClosed());
+                try {
+                    final byte[] bye = {'b', 'y', 'e'};
+                    terminal.channel().write(bye, 0, bye.length);
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
+            });
+            terminal.close();
+            assertEquals(List.of("raw closed: false"), seen);
+            assertArrayEquals(new byte[] {'b', 'y', 'e'}, pty.readFromMaster(16, WAIT));
+            assertTrue(raw.isClosed());
+            assertArrayEquals(before, pty.slaveTermios());
+            assertThrows(java.nio.channels.ClosedChannelException.class,
+                    () -> terminal.channel().write(new byte[1], 0, 1));
+            terminal.close();
+            assertEquals(1, seen.size());
+        }
+    }
+
+    @Test
+    void laterActionReplacesTheEarlierOne() throws IOException {
+        try (PseudoTerminal pty = openPty(); PosixTerminalProvider terminal = openTerminal(pty)) {
+            final RawModeHandle raw = terminal.enterRawMode();
+            final List<String> runs = new ArrayList<>();
+            raw.beforeTerminalClose(() -> runs.add("first"));
+            raw.beforeTerminalClose(() -> runs.add("second"));
+            terminal.close();
+            assertEquals(List.of("second"), runs);
+        }
+    }
+
+    @Test
+    void handleCloseDoesNotRunTheActionAndTerminalCloseLaterNeither() throws IOException {
+        try (PseudoTerminal pty = openPty(); PosixTerminalProvider terminal = openTerminal(pty)) {
+            final RawModeHandle raw = terminal.enterRawMode();
+            final List<String> runs = new ArrayList<>();
+            raw.beforeTerminalClose(() -> runs.add("ran"));
+            raw.close();
+            raw.beforeTerminalClose(() -> runs.add("after close"));
+            terminal.close();
+            assertEquals(List.of(), runs);
+        }
+    }
+
+    @Test
+    void actionRejectsNull() throws IOException {
+        try (PseudoTerminal pty = openPty(); PosixTerminalProvider terminal = openTerminal(pty);
+             RawModeHandle raw = terminal.enterRawMode()) {
+            assertEquals("action", assertThrows(NullPointerException.class,
+                    () -> raw.beforeTerminalClose(null)).getMessage());
+        }
+    }
+
+    @Test
+    void failingActionIsThrownAfterTheTerminalIsClosed() throws IOException {
+        try (PseudoTerminal pty = openPty()) {
+            final byte[] before = pty.slaveTermios();
+            final PosixTerminalProvider terminal = openTerminal(pty);
+            final PosixRawModeHandle raw = (PosixRawModeHandle) terminal.enterRawMode();
+            final IllegalStateException failure = new IllegalStateException("action failed");
+            raw.beforeTerminalClose(() -> {
+                throw failure;
+            });
+            assertSame(failure, assertThrows(IllegalStateException.class, terminal::close));
+            assertTrue(raw.isClosed());
+            assertArrayEquals(before, pty.slaveTermios());
+            assertEquals(-1, terminal.channel().read(new byte[1], 0, 1, Duration.ZERO));
+            terminal.close();
+        }
+    }
+
+    @Test
+    void failingActionCarriesARestoreFailureAsSuppressed() throws IOException {
+        try (PseudoTerminal pty = openPty(); PosixTerminalProvider terminal = openTerminal(pty)) {
+            final RawModeHandle raw = terminal.enterRawMode();
+            final IllegalStateException failure = new IllegalStateException("action failed");
+            raw.beforeTerminalClose(() -> {
+                throw failure;
+            });
+            pty.closeMaster();
+            assertSame(failure, assertThrows(IllegalStateException.class, terminal::close));
+            assertEquals(1, failure.getSuppressed().length);
+            assertInstanceOf(UncheckedIOException.class, failure.getSuppressed()[0]);
+            assertThrows(IllegalStateException.class, terminal::size);
+        }
+    }
+
+    @Test
+    void actionThatClosesTheTerminalItselfClosesItOnce() throws IOException {
+        try (PseudoTerminal pty = openPty()) {
+            final byte[] before = pty.slaveTermios();
+            final PosixTerminalProvider terminal = openTerminal(pty);
+            final PosixRawModeHandle raw = (PosixRawModeHandle) terminal.enterRawMode();
+            final List<String> runs = new ArrayList<>();
+            raw.beforeTerminalClose(() -> {
+                runs.add("ran");
+                terminal.close();
+            });
+            terminal.close();
+            assertEquals(List.of("ran"), runs);
+            assertTrue(raw.isClosed());
+            assertArrayEquals(before, pty.slaveTermios());
+        }
+    }
+
+    @Test
     void closeTwiceIsNoOp() throws IOException {
         try (PseudoTerminal pty = openPty()) {
             final byte[] before = pty.slaveTermios();

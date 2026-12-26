@@ -62,9 +62,11 @@ import java.util.function.LongSupplier;
  *       that failure after the terminal has been restored. A failure wins over a normal end: one
  *       that arrives while the session is already stopping, or is still queued when it stops, is
  *       thrown from {@code run} as well, with any further failures attached as suppressed.</li>
- *   <li>The loop never opens or closes the {@link Terminal}; the caller owns it and must keep it
- *       open until {@code run} has returned. Closing the terminal instead of the loop ends the
- *       session with an exception.</li>
+ *   <li>The loop never opens or closes the {@link Terminal}; the caller owns it and should keep
+ *       it open until {@code run} has returned. Closing the terminal instead of the loop resets
+ *       the session modes while the terminal still accepts output, through
+ *       {@link RawModeHandle#beforeTerminalClose(Runnable)}, and ends the session normally. A
+ *       terminal that does not run that action ends the session with an exception instead.</li>
  * </ul>
  *
  * <h2>Session Modes</h2>
@@ -79,7 +81,10 @@ import java.util.function.LongSupplier;
  * left, the input and timer threads have ended and the shutdown hook the loop registered is
  * removed. If the JVM shuts down during a session, for example through {@link System#exit(int)},
  * that shutdown hook resets the session modes and the terminal module restores the input mode.
- * A JVM that is killed cannot restore anything.</p>
+ * If the loop is just then inside a write that the terminal does not accept, for example over a
+ * stalled connection, the hook keeps the JVM alive for up to five seconds until that write has
+ * completed and the loop has reset the session modes; a terminal that accepts no output for that
+ * long is left in the session modes. A JVM that is killed cannot restore anything.</p>
  *
  * <h2>Input, Resize and Timing</h2>
  * <p>Input is read by a dedicated thread that waits at most the {@linkplain Builder#pollInterval
@@ -89,6 +94,11 @@ import java.util.function.LongSupplier;
  * {@code Msg.Input(ResizeEvent)} and repaints the whole screen. The poll interval therefore bounds
  * both how quickly a resize is noticed and how quickly a stopping session releases the
  * terminal.</p>
+ * <p>A reported size is limited to {@link #MAX_COLUMNS} columns and {@link #MAX_ROWS} rows, so
+ * that a terminal reporting an implausible size cannot exhaust the heap. The program sees the
+ * limited size in every {@code ResizeEvent} and draws into a buffer of that size; the rest of
+ * such a screen stays empty. A change of the reported size that the limit
+ * hides is not delivered.</p>
  *
  * <h2>Rendering</h2>
  * <p>The loop keeps one {@link ScreenBuffer} of the latest terminal size. To render, it clears the
@@ -204,6 +214,37 @@ public final class EventLoop implements AutoCloseable {
      * producer that posts faster than the program handles messages from starving the screen.</p>
      */
     static final int MAX_SIGNALS_PER_FRAME = 256;
+
+    /**
+     * How long the shutdown hook waits for the loop's own teardown when the loop is inside a
+     * terminal write: five seconds.
+     *
+     * <p>A virtual event loop thread does not keep the JVM alive once the shutdown hooks have
+     * ended, so the hook waits for the teardown to write the reset; the bound keeps a terminal
+     * that never reads again from holding up the shutdown forever.</p>
+     */
+    static final Duration SHUTDOWN_RESTORE_WAIT = Duration.ofSeconds(5);
+
+    /**
+     * The most columns a session renders: 2048.
+     *
+     * <p>A terminal that reports more is treated as having this many: the program's
+     * {@code ResizeEvent} and its screen buffer carry the limited width. The value is far beyond
+     * any real screen and keeps the cells of one frame in the tens of megabytes.</p>
+     *
+     * @since 0.1.1
+     */
+    public static final int MAX_COLUMNS = 2048;
+
+    /**
+     * The most rows a session renders: 2048.
+     *
+     * <p>A terminal that reports more is treated as having this many, like {@link #MAX_COLUMNS}
+     * for the width.</p>
+     *
+     * @since 0.1.1
+     */
+    public static final int MAX_ROWS = 2048;
 
     /**
      * The lifecycle of a loop, moved forward with compare-and-set so that {@link #run(Program)} and
@@ -332,7 +373,10 @@ public final class EventLoop implements AutoCloseable {
     @NotNull
     private final Duration escapeTimeout;
 
-    /** The longest wait of one terminal read, and of the shutdown hook for the output lock. */
+    /**
+     * The longest wait of one terminal read, and of the shutdown hook for the output lock before it
+     * waits for the teardown instead.
+     */
     @NotNull
     private final Duration pollInterval;
 
@@ -366,23 +410,27 @@ public final class EventLoop implements AutoCloseable {
     private final CountDownLatch finished = new CountDownLatch(1);
 
     /**
-     * Serializes terminal writes of the event loop thread with the write of the shutdown hook, and
-     * guards the check of {@link #restoredByHook} against a concurrent hook restore.
+     * Serializes terminal writes of the event loop thread with the early reset of the shutdown hook
+     * or of a terminal close, and guards the check of {@link #restoredEarly} against a concurrent
+     * early reset.
      */
     @NotNull
     private final ReentrantLock outputLock = new ReentrantLock();
 
     /**
      * Whether the session modes are entered and not yet reset. Whoever moves it from {@code true}
-     * to {@code false} - the teardown or the shutdown hook - writes the reset, so it is written
-     * once.
+     * to {@code false} - the teardown, the shutdown hook or a terminal close during the session -
+     * writes the reset, so it is written once.
      */
     @NotNull
     private final AtomicBoolean sessionModesActive = new AtomicBoolean();
 
-    /** Set once the shutdown hook has reset the session modes, so no later write reaches the terminal. */
+    /**
+     * Set once the shutdown hook or a terminal close has reset the session modes before the
+     * teardown, so that no later write reaches the terminal.
+     */
     @NotNull
-    private final AtomicBoolean restoredByHook = new AtomicBoolean();
+    private final AtomicBoolean restoredEarly = new AtomicBoolean();
 
     /**
      * The command worker threads that are still running; added by the event loop thread, removed
@@ -547,7 +595,8 @@ public final class EventLoop implements AutoCloseable {
      *                               terminal is already open or the terminal was closed
      * @throws IOException           if terminal I/O fails, including
      *                               {@link java.nio.channels.ClosedChannelException} when the
-     *                               terminal was closed during the session
+     *                               terminal was closed during the session and does not support
+     *                               {@link RawModeHandle#beforeTerminalClose(Runnable)}
      * @throws RuntimeException      if the program, a mapping function of a command, or the terminal
      *                               throws it, or a {@link NullPointerException} if the program
      *                               returns a {@code null} command
@@ -684,21 +733,11 @@ public final class EventLoop implements AutoCloseable {
     }
 
     /**
-     * Resets the session modes on behalf of the shutdown hook and stops the session.
+     * Resets the session modes on behalf of the shutdown hook and stops the session, waiting at
+     * most {@link #SHUTDOWN_RESTORE_WAIT} for a write in flight.
      *
-     * <p>Writes at most once per session, shared with the regular teardown, and requests that the
-     * loop stop: once the session modes have been reset here, nothing further may reach the
-     * terminal, so no later message is dispatched and every later {@link #write(byte[])} is a
-     * no-op. The output lock is waited for at most one poll interval: if the event loop thread is
-     * stuck in a write, this call does not wait for it or block JVM shutdown; the write of
-     * {@code leaveSession()} is left to the loop's own teardown once that in-flight write finishes,
-     * so the session modes are still reset exactly once, just not necessarily by this call. Raw
-     * mode itself is restored by the terminal module's own hook.</p>
-     *
-     * <p>It is package-private so that tests can drive the hook's restore without shutting the JVM
-     * down; the registered hook calls it through {@link #restoreFromShutdownHook()}. If the calling
-     * thread is interrupted while waiting for the output lock, nothing is written, the restore is
-     * left to the teardown and the interrupt status is set again.</p>
+     * <p>The registered hook calls it through {@link #restoreFromShutdownHook()}; it is
+     * package-private so that tests can drive the hook's restore without shutting the JVM down.</p>
      *
      * @throws IOException if writing the reset sequence to the terminal fails; the session modes
      *                     count as reset nevertheless, so no later write reaches the terminal
@@ -706,7 +745,35 @@ public final class EventLoop implements AutoCloseable {
     @VisibleForTesting
     @Blocking
     void restoreForShutdown() throws IOException {
-        if (!this.sessionModesActive.compareAndSet(true, false)) {
+        restoreForShutdown(SHUTDOWN_RESTORE_WAIT);
+    }
+
+    /**
+     * Resets the session modes on behalf of the shutdown hook and stops the session.
+     *
+     * <p>Requests that the loop stop, then waits up to one poll interval for the output lock. With
+     * the lock, it writes {@code leaveSession()} unless the teardown already has, and from then on
+     * every {@link #write(byte[])} of the loop is a no-op, so no later output can switch a mode on
+     * again. Without the lock, the event loop thread is inside a write that the terminal does not
+     * accept at the moment. The reset is then left to the loop's own teardown, which writes it as
+     * soon as that write has completed, and this call waits up to {@code teardownWait} for the
+     * teardown to finish: the event loop thread is virtual and does not keep the JVM alive once
+     * the shutdown hooks have returned. Either way the reset is written exactly once, shared with
+     * the teardown through {@link #sessionModesActive}. Raw mode itself is restored by the
+     * terminal module's own hook.</p>
+     *
+     * <p>If the calling thread is interrupted while it waits, it stops waiting, the reset is left
+     * to the teardown and the interrupt status is set again.</p>
+     *
+     * @param teardownWait how long to wait for the teardown when the loop is inside a write;
+     *                     must not be {@code null}
+     * @throws IOException if writing the reset sequence to the terminal fails; the session modes
+     *                     count as reset nevertheless, so no later write reaches the terminal
+     */
+    @VisibleForTesting
+    @Blocking
+    void restoreForShutdown(@NotNull final Duration teardownWait) throws IOException {
+        if (!this.sessionModesActive.get()) {
             return;
         }
         requestStop();
@@ -714,22 +781,89 @@ public final class EventLoop implements AutoCloseable {
         try {
             locked = this.outputLock.tryLock(this.pollInterval.toNanos(), TimeUnit.NANOSECONDS);
         } catch (final InterruptedException e) {
-            // Nobody wrote leaveSession on our behalf; hand the one-time restore back so the
-            // loop's own teardown - or a later attempt - still performs it.
-            this.sessionModesActive.set(true);
             Thread.currentThread().interrupt();
             return;
         }
         if (!locked) {
-            this.sessionModesActive.set(true);
+            awaitTeardown(teardownWait);
             return;
         }
-        this.restoredByHook.set(true);
         try {
-            final byte[] bytes = TerminalModes.leaveSession();
-            this.terminal.channel().write(bytes, 0, bytes.length);
+            leaveSessionEarly();
         } finally {
             this.outputLock.unlock();
+        }
+    }
+
+    /**
+     * Writes {@code leaveSession()} ahead of the teardown, unless it has already been written, and
+     * makes every later {@link #write(byte[])} a no-op. The caller holds {@link #outputLock}.
+     *
+     * @throws IOException if writing the reset sequence fails; the session modes count as reset
+     *                     nevertheless
+     */
+    @Blocking
+    private void leaveSessionEarly() throws IOException {
+        if (!this.sessionModesActive.compareAndSet(true, false)) {
+            return;
+        }
+        this.restoredEarly.set(true);
+        final byte[] bytes = TerminalModes.leaveSession();
+        this.terminal.channel().write(bytes, 0, bytes.length);
+    }
+
+    /**
+     * Resets the session modes and stops the session when the terminal is closed during it; the
+     * action set with {@link RawModeHandle#beforeTerminalClose(Runnable)}.
+     *
+     * <p>{@code Terminal.close()} runs it on its own thread while the channel still accepts
+     * writes, so the reset reaches the terminal before the channel refuses output. It waits for a
+     * write in flight at most {@link #SHUTDOWN_RESTORE_WAIT}; if that runs out, the teardown's
+     * write of the reset fails on the closed channel. A failure of the write is kept in
+     * {@link #lateFailures}, so that {@code run} throws it.</p>
+     */
+    @Blocking
+    private void restoreBeforeTerminalClose() {
+        if (!this.sessionModesActive.get()) {
+            return;
+        }
+        requestStop();
+        final boolean locked;
+        try {
+            locked = this.outputLock.tryLock(SHUTDOWN_RESTORE_WAIT.toNanos(), TimeUnit.NANOSECONDS);
+        } catch (final InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return;
+        }
+        if (!locked) {
+            return;
+        }
+        try {
+            leaveSessionEarly();
+        } catch (final IOException e) {
+            this.lateFailures.add(e);
+        } finally {
+            this.outputLock.unlock();
+        }
+    }
+
+    /**
+     * Waits a bounded time for the session's teardown to finish, on behalf of the shutdown hook.
+     *
+     * <p>An interrupt ends the wait early and is set again, because a shutdown hook has no caller
+     * that could handle it.</p>
+     *
+     * @param wait the longest wait; must not be {@code null}
+     * @return {@code true} if the teardown finished in time; {@code false} if the wait ran out or
+     *         was interrupted, in which case the JVM may end before the reset is written
+     */
+    @Blocking
+    private boolean awaitTeardown(@NotNull final Duration wait) {
+        try {
+            return this.finished.await(wait.toNanos(), TimeUnit.NANOSECONDS);
+        } catch (final InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
         }
     }
 
@@ -845,6 +979,7 @@ public final class EventLoop implements AutoCloseable {
             }
             this.context = new AetherContext(this.terminal.capabilities(), this.theme);
             raw = this.terminal.enterRawMode();
+            raw.beforeTerminalClose(this::restoreBeforeTerminalClose);
             final Thread restore = Thread.ofPlatform().name("aether-terminal-restore")
                     .unstarted(this::restoreFromShutdownHook);
             Runtime.getRuntime().addShutdownHook(restore);
@@ -852,7 +987,7 @@ public final class EventLoop implements AutoCloseable {
             this.sessionModesActive.set(true);
             write(TerminalModes.enterSession());
             this.mouseMode = MouseMode.OFF;
-            final TerminalSize initial = this.terminal.size();
+            final TerminalSize initial = InputReader.limited(this.terminal.size());
             reader = new InputReader(this.terminal, new InputDecoder(this.escapeTimeout, this.nanoClock),
                     this.pollInterval, initial,
                     event -> offer(new Deliver(new Msg.Input(event))),
@@ -1162,7 +1297,7 @@ public final class EventLoop implements AutoCloseable {
         try {
             // The shutdown hook may have reset the session modes concurrently; once it has, the
             // session is ending and nothing further may be written to the terminal.
-            if (this.restoredByHook.get()) {
+            if (this.restoredEarly.get()) {
                 return;
             }
             this.terminal.channel().write(bytes, 0, bytes.length);

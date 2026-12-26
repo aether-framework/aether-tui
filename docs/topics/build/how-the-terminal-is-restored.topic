@@ -30,6 +30,7 @@
             <tr><td><code>kill</code> (SIGTERM)</td><td>143</td><td>restored</td></tr>
             <tr><td><code>kill -HUP</code></td><td>129</td><td>restored</td></tr>
             <tr><td><code>kill -INT</code></td><td>130</td><td>restored</td></tr>
+            <tr><td><code>kill</code> while the terminal takes no output, as over a stalled connection</td><td>143</td><td>restored if it takes output again within five seconds</td></tr>
             <tr><td><code>kill -9</code> (SIGKILL)</td><td>137 in the shell</td><td>not restored</td></tr>
         </table>
         <p>Closing the terminal window usually sends the signal of <code>kill -HUP</code>. The shell is gone then, so what counts is your data:
@@ -48,7 +49,8 @@
         <p>An exception leaves <code>run</code> only after the terminal is restored. A stack trace that you print there is readable in the shell. Open the terminal first and
             the event loop second, so that they are closed in the opposite order:</p>
         <code-block lang="java" src="regions/how-the-terminal-is-restored-main.java"/>
-        <p>Keep the terminal open until <code>run</code> has returned. If another thread closes it in the middle of a session, the session ends with an exception.</p>
+        <p>Keep the terminal open until <code>run</code> has returned. If another thread closes it in the middle of a session, the event loop resets the terminal first, and
+            <code>run</code> returns as after <code>Cmd.quit()</code>.</p>
         <p>Do not catch exceptions inside <code>update</code> only to print them: the text lands in the middle of the picture. Show a failure
             on the screen, or <a href="log-without-breaking-the-screen.topic">write it to a log file</a>.</p>
     </chapter>

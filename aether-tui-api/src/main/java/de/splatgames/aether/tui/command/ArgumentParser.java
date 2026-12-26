@@ -4,6 +4,7 @@ import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.time.DateTimeException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -19,6 +20,10 @@ import java.util.stream.Collectors;
  * options, and a lone {@code -} is an operand. It deliberately has no clustering of short options,
  * no attached short values, no abbreviations and no negatable flags; the options of a group are
  * accepted only before its subcommand name.</p>
+ *
+ * <p>Parsing takes time linear in the number of arguments: the values of a repeatable option or a
+ * rest argument are collected in one list per slot, which is made unmodifiable once, when the
+ * result is built.</p>
  *
  * <p>Stateless; safe to use from any thread, as far as the converters it runs are.</p>
  *
@@ -174,6 +179,10 @@ final class ArgumentParser {
         if (spec.handler().isEmpty()) {
             throw new CommandException("missing subcommand for '" + text(path) + "'", path);
         }
+        for (final Object[] slots : optionValues) {
+            freeze(slots);
+        }
+        freeze(positionals);
         return new ParsedArgs(path, optionValues, positionals);
     }
 
@@ -234,9 +243,11 @@ final class ArgumentParser {
     /**
      * Runs a converter on one value text.
      *
-     * <p>Only {@link IllegalArgumentException} is the converter's way of rejecting the text and
-     * becomes a {@link CommandException}; any other exception is not the user's fault and
-     * propagates unchanged.</p>
+     * <p>{@link IllegalArgumentException} and {@link DateTimeException} are the converter's ways
+     * of rejecting the text and become a {@link CommandException}: the first is the convention of
+     * {@code Integer.parseInt}, {@code URI.create}, {@code Path.of} and {@code Enum.valueOf}, the
+     * second that of {@code LocalDate.parse}, {@code Duration.parse} and the other parsers of
+     * {@code java.time}. Any other exception is not the user's fault and propagates unchanged.</p>
      *
      * @param converter the converter; must not be {@code null}
      * @param text      the text to convert; must not be {@code null}
@@ -246,7 +257,8 @@ final class ArgumentParser {
      *                  {@code null}
      * @param path      the current command path; must not be {@code null}
      * @return the converted value; never {@code null}
-     * @throws CommandException     if the converter throws {@link IllegalArgumentException}
+     * @throws CommandException     if the converter throws {@link IllegalArgumentException} or
+     *                              {@link DateTimeException}
      * @throws NullPointerException if the converter returns {@code null}
      */
     @NotNull
@@ -257,7 +269,7 @@ final class ArgumentParser {
         final Object converted;
         try {
             converted = converter.apply(text);
-        } catch (final IllegalArgumentException e) {
+        } catch (final IllegalArgumentException | DateTimeException e) {
             final String detail = e.getMessage() == null ? "" : ": " + e.getMessage();
             throw new CommandException("invalid value '" + text + "' for " + what + detail, path, e);
         }
@@ -270,23 +282,34 @@ final class ArgumentParser {
     /**
      * Returns a list slot with one more value.
      *
-     * <p>Slots of repeatable options and rest arguments hold unmodifiable lists, which is what
-     * {@link ParsedArgs} hands out; copying on each append keeps that invariant without a final
-     * conversion pass, and command lines are short.</p>
+     * <p>The slot collects into one mutable list for the whole parse, so appending takes constant
+     * time; {@link #freeze(Object[])} makes it unmodifiable at the end.</p>
      *
-     * @param slot  the current slot content: {@code null} or a list of earlier values
+     * @param slot  the current slot content: {@code null} or the gathered earlier values
      * @param value the value to append; must not be {@code null}
-     * @return a new unmodifiable list; never {@code null}
+     * @return the gathered values with {@code value} last; never {@code null}
      */
-    @Contract(value = "_, _ -> new", pure = true)
     @NotNull
-    private static List<Object> appended(@Nullable final Object slot, @NotNull final Object value) {
-        final List<Object> values = new ArrayList<>();
-        if (slot instanceof List<?> earlier) {
-            values.addAll(earlier);
+    private static Gathered appended(@Nullable final Object slot, @NotNull final Object value) {
+        final Gathered gathered = slot instanceof Gathered earlier ? earlier : new Gathered();
+        gathered.values.add(value);
+        return gathered;
+    }
+
+    /**
+     * Replaces every gathered list in an array of slots with an unmodifiable copy of its values.
+     *
+     * <p>Slots of repeatable options and rest arguments hold unmodifiable lists, which is what
+     * {@link ParsedArgs} hands out.</p>
+     *
+     * @param slots the slots to finish; must not be {@code null}
+     */
+    private static void freeze(@NotNull final Object[] slots) {
+        for (int index = 0; index < slots.length; index++) {
+            if (slots[index] instanceof Gathered gathered) {
+                slots[index] = List.copyOf(gathered.values);
+            }
         }
-        values.add(value);
-        return List.copyOf(values);
     }
 
     /**
@@ -299,5 +322,27 @@ final class ArgumentParser {
     @NotNull
     private static String text(@NotNull final List<CommandSpec> path) {
         return path.stream().map(CommandSpec::name).collect(Collectors.joining(" "));
+    }
+
+    /**
+     * The values given so far for one repeatable option or rest argument.
+     *
+     * <p>A type of its own, not a bare list, so that {@link #freeze(Object[])} cannot mistake a
+     * converted value that happens to be a list for a slot that is still being collected. Confined
+     * to the thread of one parse.</p>
+     */
+    private static final class Gathered {
+
+        /**
+         * The converted values in the order they were given.
+         */
+        @NotNull
+        private final List<Object> values = new ArrayList<>();
+
+        /**
+         * Creates an empty list of values.
+         */
+        private Gathered() {
+        }
     }
 }

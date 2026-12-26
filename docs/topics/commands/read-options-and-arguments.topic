@@ -47,8 +47,10 @@
         <p>Options can also stand behind the title: <code>plan Buy milk -m 5</code> means the same as <code>plan -m 5 Buy milk</code>.</p>
     </chapter>
     <chapter title="Refuse a value with your own sentence" id="converters">
-        <p>A converter refuses a text with an <code>IllegalArgumentException</code>. Its message appears behind the name of the option.
-            <code>Integer::parseInt</code> gives <code>For input string: "soon"</code>, which helps programmers more than others. This converter
+        <p>A converter refuses a text with an <code>IllegalArgumentException</code> or a <code>DateTimeException</code>, so
+            <code>LocalDate::parse</code> and the other parsers of <code>java.time</code> work as converters too. Its message appears behind the name of the option.</p>
+        <p><code>Integer::parseInt</code> gives <code>For input string: "soon"</code>, and <code>LocalDate::parse</code> gives
+            <code>Text 'soon' could not be parsed at index 0</code>. Both help programmers more than others. This converter
             for a date says what it expects:</p>
         <code-block lang="java" src="regions/read-options-and-arguments-date.java"/>
         <p>The person who types <code>plan --due tomorrow milk</code> reads this:</p>

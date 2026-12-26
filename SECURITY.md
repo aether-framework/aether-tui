@@ -30,15 +30,25 @@ library of its own and ships no binary. The JVM gates those calls: grant them wi
 case opening a terminal fails with an `IllegalCallerException`.
 
 **Text drawn through the screen buffer cannot inject escape sequences.** `ScreenBuffer.putString`
-replaces every control character — `ESC`, newline and tab included — and every unpaired surrogate
-with U+FFFD before a cell is written, and a `Cell` refuses a control character outright. Untrusted
-text such as file contents, a network response or a paste can therefore be drawn without turning
-into terminal commands.
+replaces every control character — `ESC`, newline and tab included —, U+2028 LINE SEPARATOR,
+U+2029 PARAGRAPH SEPARATOR and every unpaired surrogate with U+FFFD before a cell is written, and a
+`Cell` refuses these characters outright. A cell holds at most 32 code points; `putString` keeps the
+first 32 of a longer grapheme cluster. Untrusted text such as file contents, a network response or
+a paste can therefore be drawn without turning into terminal commands.
+
+**Messages of the command layer are printable.** The message of a `CommandException` and
+`HelpText.plainText()` write every control character, U+2028, U+2029, character that changes the
+direction of text, and unpaired surrogate as a `\uXXXX` escape. Both are meant for standard error
+and standard output, and a message repeats what the user typed.
 
 **Input decoding does not fail on hostile input.** `InputDecoder` accepts any byte sequence:
 malformed UTF-8 becomes U+FFFD, unsupported escape sequences are dropped, and no input makes it
-throw. Pasted text arrives as one `PasteEvent` and is never decoded as key presses, so a paste
-cannot trigger your key bindings.
+throw. Pasted text arrives as `PasteEvent`s and is never decoded as key presses, so a paste
+cannot trigger your key bindings. This depends on the terminal: it must support bracketed paste
+and remove the end marker `ESC [ 201 ~` from the text it pastes, as such terminals are expected
+to do; the decoder cannot tell a pasted end marker from the real one. A paste of more than 1 MiB
+arrives as several events, and a paste that receives nothing for 10 seconds is ended, so an end
+marker that never comes cannot hold the input.
 
 **The terminal is restored.** Raw mode and the session modes of the event loop are reset when the
 loop returns or throws, and on JVM shutdown through a shutdown hook. A JVM that is killed cannot
@@ -49,12 +59,16 @@ restore anything; `stty sane` or `reset` recovers the shell.
 - **Bytes written to the terminal directly are not sanitized.** `RawByteChannel` writes exactly
   what it is given. Only text that goes through `ScreenBuffer` is filtered; never write untrusted
   text to the channel yourself.
+- **Other process output is not filtered.** What your application prints to `System.out` or
+  `System.err` itself — the output of a command handler, a log line, the message of an exception
+  other than `CommandException` — reaches the terminal as it is. Replace control characters in
+  untrusted text before you print it.
 - **A `PasteEvent` holds the pasted text as it was sent**, control characters included. Draw it
   through the screen buffer, and validate it before you execute, store or forward it.
 - **Commands run what their handlers do.** The command registry parses and dispatches; it does not
   sandbox a handler. A command line typed by a user is input like any other.
-- **Message queues are unbounded.** The event loop's queue and a paste in progress grow with what
-  arrives. An application that posts messages from untrusted sources should bound them itself.
+- **The message queue is unbounded.** The event loop's queue grows with what arrives. An
+  application that posts messages from untrusted sources should bound them itself.
 - **`--enable-native-access=ALL-UNNAMED` grants native access to the whole class path**, not only
   to Aether TUI. That is how the JVM scopes the flag for class-path applications.
 

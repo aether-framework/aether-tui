@@ -200,6 +200,16 @@ class SpinnerTest {
         }
 
         @Test
+        void rejectsLineAndParagraphSeparatorWithFrameIndex() {
+            final IllegalArgumentException line = assertThrows(IllegalArgumentException.class,
+                    () -> new Spinner.Frames(List.of("a\u2028"), Duration.ofMillis(1)));
+            final IllegalArgumentException paragraph = assertThrows(IllegalArgumentException.class,
+                    () -> new Spinner.Frames(List.of("ok", "\u2029"), Duration.ofMillis(1)));
+            assertEquals("frame 0 text contains a line or paragraph separator at index 1", line.getMessage());
+            assertEquals("frame 1 text contains a line or paragraph separator at index 0", paragraph.getMessage());
+        }
+
+        @Test
         void copiesInputList() {
             final List<String> input = new ArrayList<>(List.of("a", "b"));
             final Spinner.Frames frames = new Spinner.Frames(input, Duration.ofMillis(1));

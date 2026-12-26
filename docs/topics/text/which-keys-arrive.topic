@@ -46,7 +46,7 @@
     <chapter title="Escape arrives a little later" id="escape">
         <p>The Escape key sends one character, and every arrow key sends a sequence that begins with the same one. After it, the
             <tooltip term="event loop">event loop</tooltip> waits 50 milliseconds for more. If nothing follows, your program receives
-            <code>ESCAPE</code>.</p>
+            <code>ESCAPE</code>. A key with digits in its sequence, such as Ctrl+Left, stays whole once its third character has arrived.</p>
         <p>If the rest of an arrow key takes longer than that, for example over a slow connection, the key falls apart. Your program then receives, for example, <code>ESCAPE</code> and the two characters <code>[</code> and <code>A</code>. For
             <a href="run-over-ssh-and-in-containers.topic" anchor="slow-connection">a slow connection</a>, set a longer time with
             <code>escapeTimeout</code> when you build the event loop. The price is that the Escape key reacts later.</p>

@@ -5,6 +5,7 @@ import de.splatgames.aether.tui.terminal.RawModeHandle;
 import de.splatgames.aether.tui.terminal.Terminal;
 import de.splatgames.aether.tui.terminal.TerminalCapabilities;
 import de.splatgames.aether.tui.terminal.TerminalSize;
+import de.splatgames.aether.tui.terminal.internal.CloseActions;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
@@ -499,7 +500,9 @@ public final class WindowsTerminalProvider implements Terminal {
     /**
      * {@inheritDoc}
      *
-     * <p>Under {@code lock}, the first call sets the closed flag and marks the channel closed, then
+     * <p>Under {@code lock}, the first call runs the action of the active raw-mode handle, if one
+     * is set, while the channel is still open; if the action itself closes the terminal, that
+     * inner call does the work. It then sets the closed flag and marks the channel closed, then
      * undoes the console changes in reverse order of acquisition: the active raw-mode handle, if
      * any, is closed; the output code page is written back if opening changed it; the output mode
      * captured when opening is written back if opening changed it, even if the application changed
@@ -509,6 +512,8 @@ public final class WindowsTerminalProvider implements Terminal {
      * @throws UncheckedIOException if a restore fails; its cause is the first failure, later
      *                              failures are attached to it as suppressed; the terminal is
      *                              closed regardless
+     * @throws RuntimeException     if the action of the active handle throws it; a restore
+     *                              failure is attached as suppressed
      */
     @Override
     public void close() {
@@ -516,32 +521,57 @@ public final class WindowsTerminalProvider implements Terminal {
             if (this.closed) {
                 return;
             }
-            this.closed = true;
-            this.channel.markClosed();
+            final Runnable action = this.active == null ? null : this.active.takeTerminalCloseAction();
+            final Throwable actionFailure = action == null ? null : CloseActions.run(action);
+            if (this.closed) {
+                CloseActions.rethrow(actionFailure);
+                return;
+            }
+            try {
+                closeConsole();
+            } catch (UncheckedIOException restoreFailure) {
+                if (actionFailure == null) {
+                    throw restoreFailure;
+                }
+                actionFailure.addSuppressed(restoreFailure);
+            }
+            CloseActions.rethrow(actionFailure);
+        }
+    }
 
-            IOException failure = null;
-            if (this.active != null) {
-                try {
-                    this.active.close();
-                } catch (UncheckedIOException restoreFailure) {
-                    failure = restoreFailure.getCause();
-                }
+    /**
+     * Closes the channel and undoes the console changes on behalf of {@link #close()}, which
+     * holds {@code lock} and has run the action of the active handle.
+     *
+     * @throws UncheckedIOException if a restore fails; its cause is the first failure, later
+     *                              failures are attached to it as suppressed
+     */
+    private void closeConsole() {
+        this.closed = true;
+        this.channel.markClosed();
+
+        IOException failure = null;
+        if (this.active != null) {
+            try {
+                this.active.close();
+            } catch (UncheckedIOException restoreFailure) {
+                failure = restoreFailure.getCause();
             }
-            try (Arena arena = Arena.ofConfined()) {
-                final MemorySegment state = this.kernel32.allocateCallState(arena);
-                if (this.codePageChanged && this.kernel32.setConsoleOutputCp(state, this.originalCodePage) == 0) {
-                    failure = firstOf(failure,
-                            Kernel32.failure("SetConsoleOutputCP", "output", this.kernel32.lastError(state)));
-                }
-                if (this.outputModeChanged && this.kernel32.setConsoleMode(state, this.outputHandle,
-                        this.originalOutputMode) == 0) {
-                    failure = firstOf(failure,
-                            Kernel32.failure("SetConsoleMode", "output", this.kernel32.lastError(state)));
-                }
+        }
+        try (Arena arena = Arena.ofConfined()) {
+            final MemorySegment state = this.kernel32.allocateCallState(arena);
+            if (this.codePageChanged && this.kernel32.setConsoleOutputCp(state, this.originalCodePage) == 0) {
+                failure = firstOf(failure,
+                        Kernel32.failure("SetConsoleOutputCP", "output", this.kernel32.lastError(state)));
             }
-            if (failure != null) {
-                throw new UncheckedIOException(failure);
+            if (this.outputModeChanged && this.kernel32.setConsoleMode(state, this.outputHandle,
+                    this.originalOutputMode) == 0) {
+                failure = firstOf(failure,
+                        Kernel32.failure("SetConsoleMode", "output", this.kernel32.lastError(state)));
             }
+        }
+        if (failure != null) {
+            throw new UncheckedIOException(failure);
         }
     }
 

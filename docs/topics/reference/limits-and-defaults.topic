@@ -26,8 +26,11 @@
             <tr><td>delay of <code>Cmd.tick</code></td><td>0 or more; longer than about 146 years counts as 146 years</td></tr>
             <tr><td>interval of <code>Cmd.every</code></td><td>more than 0; the same limit</td></tr>
             <tr><td>mouse reports at the start</td><td>off</td></tr>
+            <tr><td>code points in one cell</td><td>up to 32; a longer character keeps its first 32</td></tr>
+            <tr><td>size of the screen that is drawn</td><td>up to 2,048 columns and 2,048 rows; a larger size counts as this</td></tr>
+            <tr><td>characters of a text that a list row, a table cell, or a tab reads</td><td>64 for each column, plus 64</td></tr>
         </table>
-        <p>Two things have no limit. The queue grows with the messages that you post, and a paste grows with the text that arrives. If messages come from people you do
+        <p>The queue has no limit: it grows with the messages that you post. If messages come from people you do
             not trust, <a href="send-messages-from-another-thread.topic" anchor="limit-the-queue">limit them before you post</a>.</p>
     </chapter>
     <chapter title="Threads and their names" id="threads">
@@ -50,6 +53,8 @@
             <tr><td>Input</td><td>Limit</td></tr>
             <tr><td>function keys</td><td>F1 to F20</td></tr>
             <tr><td>paste in a text field</td><td>one line; no limit for its length</td></tr>
+            <tr><td>text of one <code>PasteEvent</code></td><td>1 MiB of the pasted bytes; a longer paste arrives as several events</td></tr>
+            <tr><td>pause within a paste</td><td>10 seconds; after it, the paste ends and keys arrive again</td></tr>
             <tr><td>one <code>read</code> of <code>RawByteChannel</code></td><td>65,536 bytes</td></tr>
         </table>
         <p>All keys stand in <a href="keys-and-events.topic">Keys and their events</a>.</p>

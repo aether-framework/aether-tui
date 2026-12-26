@@ -76,7 +76,8 @@ grep -A 8 aether-event-loop threads.txt]]></code-block>
             line is printed. Send that output to a file: <a href="log-without-breaking-the-screen.topic">log without breaking the screen</a>.</p>
     </chapter>
     <chapter title="� appears in a text" id="replacement-character">
-        <p>The text holds a tab, a line break, or another control character. The screen shows each of them as one � (<code>U+FFFD</code>). Split the text into
+        <p>The text holds a tab, a line break, a line or paragraph separator (<code>U+2028</code>, <code>U+2029</code>), or another control character.
+            The screen shows each of them as one � (<code>U+FFFD</code>). Split the text into
             lines, and replace tabs with spaces before you draw: <a href="draw-on-the-screen.topic">draw text, boxes, and lines</a>.</p>
         <p>A file that was read with the wrong character set shows the same sign for its umlauts and accents.</p>
     </chapter>

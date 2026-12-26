@@ -16,6 +16,70 @@ reads it out of this file, so there is one copy of it and it cannot drift.
 - User documentation with a tutorial, guides, and a reference, for
   <https://docs.splatgames.de/user/aether/tui>.
 
+## [0.1.1] - Unreleased
+
+### Added
+
+- `EventLoop.MAX_COLUMNS` and `EventLoop.MAX_ROWS`, the largest size a session renders.
+- `RawModeHandle.beforeTerminalClose(Runnable)`: an action that `Terminal.close()` runs while the
+  channel still accepts writes, so that output modes can be reset when another thread closes the
+  terminal.
+- `Cell.MAX_SYMBOL_CODE_POINTS`: the most code points one cell holds (32).
+- `InputDecoder.PASTE_TIMEOUT`: a paste that receives nothing for 10 seconds ends, and keys arrive
+  again.
+
+### Fixed
+
+- Parsing a command line takes time linear in its number of words. A rest argument or a repeatable
+  option copied all earlier values for every new one, so a pasted line of 80,000 words held the
+  event loop for about 13 seconds.
+- A converter that rejects its text with a `DateTimeException`, such as `LocalDate::parse`,
+  `Duration::parse` or `ZoneId::of`, is reported like one that throws
+  `IllegalArgumentException`: `due tomorrow` gives
+  `invalid value 'tomorrow' for argument <day>: Text 'tomorrow' could not be parsed at index 0`
+  instead of ending the application with a stack trace.
+- Completion no longer offers, for an argument before `--`, a value that starts with a dash and
+  has two or more characters, such as a file named `--force`. The completed line read it as an
+  option, also in quotes. After `--` such values are offered.
+- `ScreenBuffer.putString` draws U+2028 LINE SEPARATOR and U+2029 PARAGRAPH SEPARATOR as U+FFFD,
+  like a control character, instead of writing them to the terminal; `Cell` refuses them, and so
+  does `Spinner.Frames` (#11).
+- The list, table and tab bar draw a long text in time proportional to the part that is shown, not
+  to the whole text: a row of a million characters costs about as much as a row of a hundred.
+  They read at most 64 characters per column of a row, so a long run of zero-width characters
+  or one over-long cluster before the visible part no longer slows a frame either.
+- A key in a text field segments only the text around the edit, not the whole line: after a paste
+  of five million characters a key took about half a second, now about ten milliseconds, the time
+  to copy the line. Drawing the field costs the same for any length of its text, also after a long
+  run of zero-width characters.
+- One cell holds at most `Cell.MAX_SYMBOL_CODE_POINTS` (32) code points. `putString` and
+  `TextWidth` keep the first 32 code points of a longer grapheme cluster, such as a letter followed
+  by thousands of combining marks, and `Cell` refuses a longer symbol.
+- The message of a `CommandException` and `HelpText.plainText()` write every control character,
+  U+2028, U+2029, character that changes the direction of text, and unpaired surrogate as a
+  `\uXXXX` escape. A mistyped command, option or value no longer reaches standard error with the
+  control characters it held. A message that a handler passes is escaped the same way.
+
+- `Terminal.close()` during an event loop session no longer leaves the terminal on the alternate
+  screen, without a cursor and with bracketed paste on: the loop resets the session modes before
+  the channel closes, and `run` returns normally instead of throwing `ClosedChannelException`.
+- The terminal leaves the session modes (alternate screen, hidden cursor, bracketed paste, mouse
+  reports) when the JVM shuts down while the event loop is inside a write the terminal does not
+  accept at that moment: the shutdown hook waits up to five seconds for that write and the loop's
+  reset instead of one poll interval.
+- A terminal that reports a huge size no longer ends the session with an `OutOfMemoryError`: the
+  event loop limits the size to `EventLoop.MAX_COLUMNS` and `EventLoop.MAX_ROWS` (2048 each), in
+  the `ResizeEvent` and in the screen buffer.
+  ([#12](https://github.com/aether-framework/aether-tui/issues/12))
+- F1 to F5 on the Linux text console (`TERM=linux`) arrive as `FunctionKey` 1 to 5 instead of the
+  letters A to E. ([#14](https://github.com/aether-framework/aether-tui/issues/14))
+- An escape sequence with parameters whose rest arrives after the escape timeout, such as a delayed
+  mouse report or the start of a paste, still decodes as that sequence; its rest is no longer read
+  as key presses.
+- A paste whose end marker never comes no longer takes every later key: it ends after
+  `InputDecoder.PASTE_TIMEOUT`. A paste of more than 1 MiB arrives as several `PasteEvent`s, so the
+  decoder holds at most 1 MiB of it.
+
 ## [0.1.0] - 2026-12-18
 
 The first release. Everything below is new, so this entry describes the shape of the framework
