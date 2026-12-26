@@ -3,12 +3,14 @@ package de.splatgames.aether.tui.command;
 import de.splatgames.aether.tui.core.Cmd;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 import java.time.Duration;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -24,6 +26,10 @@ class ArgumentParserTest {
 
     @NotNull
     private static final CommandHandler HANDLER = context -> Cmd.none();
+
+    // A million values: copying the earlier values for each new one took about half an hour, so a
+    // limit of minutes tells a linear parser from the old one without depending on a fast machine.
+    private static final int MANY = 1_000_000;
 
     @NotNull
     private static final OptionSpec.Flag JSON = OptionSpec.flag("-j").withAliases("--json");
@@ -364,5 +370,87 @@ class ArgumentParserTest {
         assertEquals(Optional.empty(), args.value(THEME));
         assertEquals(List.of(), args.values(TAG));
         assertEquals(Optional.empty(), args.value(VALUE));
+    }
+
+    @Test
+    @Timeout(value = 2, unit = TimeUnit.MINUTES, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    void restArgumentTakesAMillionWords() throws CommandException {
+        PositionalSpec.Rest<String> title = PositionalSpec.rest("title");
+        CommandSpec add = Command.named("add").positional(title).handler(HANDLER).build();
+        List<String> words = new ArrayList<>(MANY);
+        for (int index = 0; index < MANY; index++) {
+            words.add("w" + index);
+        }
+        List<String> values = add.parse(words).values(title);
+        assertEquals(words, values);
+        assertThrows(UnsupportedOperationException.class, () -> values.add("x"));
+    }
+
+    @Test
+    @Timeout(value = 2, unit = TimeUnit.MINUTES, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    void repeatableOptionTakesAMillionValues() throws CommandException {
+        OptionSpec.Repeatable<Integer> tag = OptionSpec.repeatable("--tag", Integer::parseInt);
+        CommandSpec add = Command.named("add").option(tag).handler(HANDLER).build();
+        List<String> arguments = new ArrayList<>(MANY + MANY / 2);
+        for (int index = 0; index < MANY; index++) {
+            if (index % 2 == 0) {
+                arguments.add("--tag=" + index);
+            } else {
+                arguments.add("--tag");
+                arguments.add(Integer.toString(index));
+            }
+        }
+        List<Integer> values = add.parse(arguments).values(tag);
+        assertEquals(MANY, values.size());
+        for (int index = 0; index < MANY; index++) {
+            assertEquals(index, values.get(index));
+        }
+        assertThrows(UnsupportedOperationException.class, () -> values.add(1));
+    }
+
+    @Test
+    @Timeout(value = 2, unit = TimeUnit.MINUTES, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    void typedLineWithAMillionWordsParses() throws CommandException {
+        PositionalSpec.Rest<String> title = PositionalSpec.rest("title");
+        OptionSpec.Repeatable<String> tag = OptionSpec.repeatable("--tag");
+        CommandRegistry registry = new CommandRegistry();
+        registry.register(Command.named("add").positional(title).option(tag).handler(HANDLER).build());
+        ParsedArgs words = registry.parse("add" + " a".repeat(MANY));
+        assertEquals(MANY, words.values(title).size());
+        assertEquals(List.of("a", "a"), words.values(title).subList(MANY - 2, MANY));
+        ParsedArgs tags = registry.parse("add" + " --tag=a".repeat(MANY));
+        assertEquals(MANY, tags.values(tag).size());
+        assertEquals(List.of(), tags.values(title));
+    }
+
+    @Test
+    void repeatableOptionOfAGroupKeepsItsValuesAfterTheSubcommand() throws CommandException {
+        OptionSpec.Repeatable<String> header = OptionSpec.repeatable("--header");
+        PositionalSpec.Rest<String> files = PositionalSpec.rest("file");
+        CommandSpec push = Command.named("push").positional(files).handler(HANDLER).build();
+        CommandSpec group = Command.named("http").option(header).subcommand(push).build();
+        ParsedArgs args = parse(group, "--header", "a", "--header=b", "push", "x", "y");
+        assertEquals(List.of("a", "b"), args.values(header));
+        assertEquals(List.of("x", "y"), args.values(files));
+        assertThrows(UnsupportedOperationException.class, () -> args.values(header).add("c"));
+        assertThrows(UnsupportedOperationException.class, () -> args.values(files).clear());
+    }
+
+    @Test
+    void listValuedConverterResultIsOneValue() throws CommandException {
+        PositionalSpec.Single<List<String>> pair = PositionalSpec.single("pair", ArgumentParserTest::mutableSplit);
+        PositionalSpec.Rest<List<String>> more = PositionalSpec.rest("more", ArgumentParserTest::mutableSplit);
+        CommandSpec spec = Command.named("pairs").positional(pair).positional(more).handler(HANDLER).build();
+        ParsedArgs args = parse(spec, "a,b", "c,d", "e");
+        List<String> first = args.value(pair).orElseThrow();
+        assertEquals(List.of("a", "b"), first);
+        assertInstanceOf(ArrayList.class, first);
+        assertEquals(List.of(List.of("c", "d"), List.of("e")), args.values(more));
+        assertInstanceOf(ArrayList.class, args.values(more).getFirst());
+    }
+
+    @NotNull
+    private static List<String> mutableSplit(@NotNull final String text) {
+        return new ArrayList<>(List.of(text.split(",")));
     }
 }

@@ -16,6 +16,14 @@ reads it out of this file, so there is one copy of it and it cannot drift.
 - User documentation with a tutorial, guides, and a reference, for
   <https://docs.splatgames.de/user/aether/tui>.
 
+## [0.1.1] - Unreleased
+
+### Fixed
+
+- Parsing a command line takes time linear in its number of words. A rest argument or a repeatable
+  option copied all earlier values for every new one, so a pasted line of 80,000 words held the
+  event loop for about 13 seconds.
+
 ## [0.1.0] - 2026-12-18
 
 The first release. Everything below is new, so this entry describes the shape of the framework
