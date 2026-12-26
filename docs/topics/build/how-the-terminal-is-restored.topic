@@ -30,6 +30,7 @@
             <tr><td><code>kill</code> (SIGTERM)</td><td>143</td><td>restored</td></tr>
             <tr><td><code>kill -HUP</code></td><td>129</td><td>restored</td></tr>
             <tr><td><code>kill -INT</code></td><td>130</td><td>restored</td></tr>
+            <tr><td><code>kill</code> while the terminal takes no output, as over a stalled connection</td><td>143</td><td>restored if it takes output again within five seconds</td></tr>
             <tr><td><code>kill -9</code> (SIGKILL)</td><td>137 in the shell</td><td>not restored</td></tr>
         </table>
         <p>Closing the terminal window usually sends the signal of <code>kill -HUP</code>. The shell is gone then, so what counts is your data:

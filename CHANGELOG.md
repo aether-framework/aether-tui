@@ -26,6 +26,10 @@ reads it out of this file, so there is one copy of it and it cannot drift.
 
 ### Fixed
 
+- The terminal leaves the session modes (alternate screen, hidden cursor, bracketed paste, mouse
+  reports) when the JVM shuts down while the event loop is inside a write the terminal does not
+  accept at that moment: the shutdown hook waits up to five seconds for that write and the loop's
+  reset instead of one poll interval.
 - A terminal that reports a huge size no longer ends the session with an `OutOfMemoryError`: the
   event loop limits the size to `EventLoop.MAX_COLUMNS` and `EventLoop.MAX_ROWS` (2048 each), in
   the `ResizeEvent` and in the screen buffer.

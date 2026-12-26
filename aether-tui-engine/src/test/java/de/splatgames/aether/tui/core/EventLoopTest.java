@@ -1330,7 +1330,7 @@ class EventLoopTest {
     }
 
     @Test
-    void restoreForShutdownSkipsWhileLoopWritesButTeardownStillRestores() throws InterruptedException, IOException {
+    void restoreForShutdownGivesUpAfterItsWaitButTeardownStillRestores() throws InterruptedException, IOException {
         EventLoop loop = builder().build();
         Recorder program = new Recorder();
         program.onUpdate = msg -> msg instanceof Ping ? Cmd.mouseMode(MouseMode.BUTTONS)
@@ -1343,16 +1343,62 @@ class EventLoopTest {
         loop.post(new Ping(1));
         assertTrue(writing.await(WAIT.toMillis(), TimeUnit.MILLISECONDS));
         // The write stays blocked until the latch is released below, so a hook that waited for it
-        // instead of giving up would never return.
-        assertTimeoutPreemptively(WAIT, loop::restoreForShutdown, "the hook waited for the write in flight");
+        // without a bound would never return.
+        assertTimeoutPreemptively(WAIT, () -> loop.restoreForShutdown(Duration.ofMillis(50)),
+                "the hook waited beyond its bound for the write in flight");
         release.countDown();
-        // The hook gave up on the in-flight write, but it must hand the one-time restore back:
-        // the loop's own teardown still writes leaveSession() once it stops, so the session is
-        // never left with the alternate screen or mouse tracking on.
+        // The hook gave up on the in-flight write, but the one-time restore stays with the loop:
+        // its own teardown still writes leaveSession() once it stops, so the session is never
+        // left with the alternate screen or mouse tracking on.
         loop.post(new QuitMsg());
         session.endNormally();
         assertEquals(1, occurrences(output(), LEAVE));
         assertTrue(output().endsWith(LEAVE), output());
         assertTrue(output().contains("\u001B[?1000h\u001B[?1006h"), output());
+    }
+
+    @Test
+    void restoreForShutdownWaitsUntilTheBlockedWriteAndTheTeardownHaveRestored()
+            throws InterruptedException {
+        EventLoop loop = builder().build();
+        Recorder program = new Recorder();
+        program.onUpdate = msg -> msg instanceof Ping ? Cmd.mouseMode(MouseMode.ALL_MOTION) : Cmd.none();
+        Session session = start(loop, program);
+        program.next();
+        await(() -> this.terminal.writeCount() == 2, "first frame written");
+        CountDownLatch release = new CountDownLatch(1);
+        CountDownLatch writing = this.terminal.blockNextWrite(release);
+        loop.post(new Ping(1));
+        assertTrue(writing.await(WAIT.toMillis(), TimeUnit.MILLISECONDS));
+        AtomicReference<String> atReturn = new AtomicReference<>();
+        AtomicReference<Throwable> hookFailure = new AtomicReference<>();
+        Thread hook = Thread.ofPlatform().name("test-shutdown-hook").start(() -> {
+            try {
+                loop.restoreForShutdown(WAIT);
+            } catch (Throwable t) {
+                hookFailure.set(t);
+            }
+            atReturn.set(output());
+        });
+        // The JVM ends as soon as the hook returns, so the hook must not return before the reset
+        // is written. Release the write only once the hook waits for the teardown (or has
+        // wrongly returned already).
+        await(() -> !hook.isAlive() || waitsOnLatch(hook), "the hook to wait for the teardown");
+        release.countDown();
+        assertTrue(hook.join(WAIT), "the hook did not return");
+        assertNull(hookFailure.get());
+        session.endNormally();
+        assertTrue(atReturn.get().endsWith(LEAVE), "reset not written when the hook returned: " + atReturn.get());
+        assertEquals(1, occurrences(output(), LEAVE));
+    }
+
+    /** Whether the thread is parked in a {@link CountDownLatch}, which is how the hook waits for the teardown. */
+    private static boolean waitsOnLatch(@NotNull final Thread thread) {
+        for (StackTraceElement frame : thread.getStackTrace()) {
+            if (frame.getClassName().equals(CountDownLatch.class.getName())) {
+                return true;
+            }
+        }
+        return false;
     }
 }
