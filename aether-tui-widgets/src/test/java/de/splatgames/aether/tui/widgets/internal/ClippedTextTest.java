@@ -287,20 +287,106 @@ class ClippedTextTest {
     }
 
     @Test
-    @DisplayName("for random texts and budgets, the lazy cut equals the cut of the whole text")
-    void lazyCutEqualsWholeCutForRandomTexts() {
+    @DisplayName("a run of zero-width characters before the cut is read only up to the limit")
+    void zeroWidthRunIsReadOnlyUpToTheLimit() {
+        final ScreenBuffer screen = marked(10, 1);
+
+        final int used = ClippedText.draw(screen, 0, 0, 5, ZWSP.repeat(100_000) + "abc", STYLE);
+
+        assertEquals(0, used);
+        assertCell(screen, 0, "x", MARK);
+    }
+
+    @Test
+    @DisplayName("an over-long cluster is drawn with the code points a cell keeps, and reading stops at the limit")
+    void overLongClusterIsReadOnlyUpToTheLimit() {
+        final ScreenBuffer screen = marked(10, 1);
+
+        final int used = ClippedText.draw(screen, 0, 0, 5, "a" + "\u0301".repeat(100_000) + "b", STYLE);
+
+        assertEquals(1, used);
+        assertCell(screen, 0, "a" + "\u0301".repeat(31), STYLE);
+        assertCell(screen, 1, "x", MARK);
+    }
+
+    @Test
+    @DisplayName("the read limit is 64 characters per column plus 64")
+    void readLimitIsSixtyFourPerColumn() {
+        assertEquals(64, ClippedText.readLimit(0));
+        assertEquals(64 * 41, ClippedText.readLimit(40));
+        assertEquals(Integer.MAX_VALUE, ClippedText.readLimit(Integer.MAX_VALUE));
+    }
+
+    /**
+     * The cut with the read limit, written plainly: one window of exactly the limit, the last
+     * cluster left out if the text goes on and it is shorter than a cell keeps. The reference for
+     * the doubling windows of ClippedText.
+     */
+    @NotNull
+    private static Drawn bounded(@NotNull final String text, final int width) {
+        final ScreenBuffer screen = marked(width + 4, 1);
+        if (width == 0) {
+            return new Drawn(screen.toFrame(), 0);
+        }
+        int end = Math.min(text.length(), ClippedText.readLimit(width));
+        if (end > 0 && end < text.length() && ((Character.isHighSurrogate(text.charAt(end - 1))
+                && Character.isLowSurrogate(text.charAt(end))) || (text.charAt(end - 1) == '\r'
+                && text.charAt(end) == '\n'))) {
+            end++;
+        }
+        final GraphemeLine line = GraphemeLine.of(GraphemeLine.sanitize(text.substring(0, end)));
+        int usable = line.clusterCount();
+        if (end < text.length() && usable > 0) {
+            final String last = line.cluster(usable - 1);
+            if (last.codePointCount(0, last.length()) < 32) {
+                usable--;
+            }
+        }
+        int count = 0;
+        while (count < usable && line.column(count + 1) <= width) {
+            count++;
+        }
+        if (count > 0) {
+            screen.putString(1, 0, line.text().substring(0, line.start(count)), STYLE);
+        }
+        return new Drawn(screen.toFrame(), line.column(count));
+    }
+
+    /**
+     * Checks the cut rules for one input: equal to the plain bounded cut; equal to the cut of
+     * the whole text when the text fits the read limit; otherwise a prefix of it.
+     */
+    private static void assertCutRules(@NotNull final String text, final int width, @NotNull final String context) {
+        final Drawn actual = actual(text, width);
+        final Drawn whole = expected(text, width);
+
+        assertEquals(bounded(text, width), actual, context + ": bounded cut");
+        if (text.length() <= ClippedText.readLimit(width)) {
+            assertEquals(whole, actual, context + ": whole cut");
+        } else {
+            assertTrue(actual.used() <= whole.used(), context + ": covers more than the whole cut");
+            for (int column = 1; column < 1 + actual.used(); column++) {
+                assertEquals(whole.frame().cell(column, 0), actual.frame().cell(column, 0),
+                        context + ": cell " + column);
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("for random texts and budgets, the lazy cut follows the cut rules")
+    void lazyCutFollowsTheRulesForRandomTexts() {
         for (long seed = 1; seed <= 5_000; seed++) {
             final SplittableRandom random = new SplittableRandom(seed);
             final String text = randomText(random);
             final int width = random.nextInt(25);
-            assertEquals(expected(text, width), actual(text, width), "seed " + seed);
+            assertCutRules(text, width, "seed " + seed);
         }
     }
 
     @FuzzTest(maxDuration = "30s")
-    void lazyCutEqualsWholeCutForAnyText(@NotNull final FuzzedDataProvider data) {
+    void lazyCutFollowsTheRulesForAnyText(@NotNull final FuzzedDataProvider data) {
         final int width = data.consumeInt(0, 60);
         final String text = data.consumeRemainingAsString();
-        assertEquals(expected(text, width), actual(text, width));
+        assertCutRules(text, width, "fuzz");
     }
 }

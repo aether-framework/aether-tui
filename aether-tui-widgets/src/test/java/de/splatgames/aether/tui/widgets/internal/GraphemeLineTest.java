@@ -1,9 +1,13 @@
 package de.splatgames.aether.tui.widgets.internal;
 
+import com.code_intelligence.jazzer.api.FuzzedDataProvider;
+import com.code_intelligence.jazzer.junit.FuzzTest;
 import de.splatgames.aether.tui.render.TextWidth;
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
+
+import java.util.SplittableRandom;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -381,5 +385,136 @@ class GraphemeLineTest {
         assertEquals(2, line.clusterCount());
         assertEquals(1, line.width(0));
         assertEquals(2, line.totalWidth());
+    }
+
+    /**
+     * Asserts that two lines index the same text the same way, through the public queries.
+     */
+    private static void assertSameIndex(@NotNull final GraphemeLine expected, @NotNull final GraphemeLine actual,
+                                        @NotNull final String context) {
+        assertEquals(expected.text(), actual.text(), context + ": text");
+        assertEquals(expected.clusterCount(), actual.clusterCount(), context + ": cluster count");
+        for (int position = 0; position <= expected.clusterCount(); position++) {
+            assertEquals(expected.start(position), actual.start(position), context + ": start " + position);
+            assertEquals(expected.column(position), actual.column(position), context + ": column " + position);
+        }
+    }
+
+    @NotNull
+    private static GraphemeLine replaced(@NotNull final String text, final int from, final int to,
+                                         @NotNull final String insertion) {
+        return GraphemeLine.of(text).replace(from, to, insertion);
+    }
+
+    @Test
+    void replaceJoinsACombiningMarkWithTheClusterBefore() {
+        final GraphemeLine edited = replaced("ab", 1, 1, "\u0301");
+
+        assertSameIndex(GraphemeLine.of("a\u0301b"), edited, "accent");
+        assertEquals(2, edited.clusterCount());
+    }
+
+    @Test
+    void replacePairsARegionalIndicatorTypedBeforeAFlag() {
+        // D E | flag of Germany; an F before it pairs with the D, the E is left alone.
+        final String flag = "\uD83C\uDDE9\uD83C\uDDEA";
+        final GraphemeLine edited = replaced("x" + flag + "y", 1, 1, "\uD83C\uDDEB");
+
+        assertSameIndex(GraphemeLine.of("x\uD83C\uDDEB" + flag + "y"), edited, "regional indicator");
+        assertEquals(4, edited.clusterCount());
+    }
+
+    @Test
+    void replaceDeletesEverythingAndInsertsIntoEmptyText() {
+        assertSameIndex(GraphemeLine.of(""), replaced("\u6F22x", 0, 2, ""), "delete all");
+        assertSameIndex(GraphemeLine.of("\u6F22"), replaced("", 0, 0, "\u6F22"), "insert into empty");
+        assertSameIndex(GraphemeLine.of("ab"), replaced("abc", 2, 3, ""), "delete at the end");
+    }
+
+    @Test
+    void replaceWithNothingReturnsTheSameLine() {
+        final GraphemeLine line = GraphemeLine.of("abc");
+
+        assertSame(line, line.replace(1, 1, ""));
+    }
+
+    @Test
+    void replaceRejectsIndicesInsideAClusterAndRejectedText() {
+        final GraphemeLine line = GraphemeLine.of("\uD83D\uDE00x");
+
+        assertIae("not a pair of cluster boundaries: 1, 1", () -> line.replace(1, 1, "a"));
+        assertIae("not a pair of cluster boundaries: 2, 0", () -> line.replace(2, 0, "a"));
+        assertIae("text contains a control character or unpaired surrogate at index 1",
+                () -> line.replace(0, 0, "a\n"));
+        assertEquals("insertion", assertThrows(NullPointerException.class, () -> line.replace(0, 0, null))
+                .getMessage());
+    }
+
+    @Test
+    void replaceInALongLineSegmentsOnlyAroundTheEdit() {
+        final String text = "\u6F22ab".repeat(100_000);
+        final GraphemeLine line = GraphemeLine.of(text);
+
+        final GraphemeLine edited = line.replace(150_000, 150_000, "\u0301z");
+
+        assertEquals(text.substring(0, 150_000) + "\u0301z" + text.substring(150_000), edited.text());
+        assertEquals(300_001, edited.clusterCount());
+        assertEquals(400_001, edited.totalWidth());
+    }
+
+    /**
+     * Code points and short texts that move cluster boundaries when inserted or deleted.
+     */
+    @NotNull
+    private static final String[] PIECES = {
+            "a", "b", " ", "\u0301", "\u200B", "\u200D", "\uFE0F", "\u6F22", "\uD83D\uDE00", "\uD83C\uDDE9",
+            "\uD83C\uDDEA", "\u1100", "\u1161", "\u11A8", "\uAC00", "\u0915", "\u094D", "\u093E", "\uD83C\uDFF4",
+            "\uDB40\uDC67", "\u0600", "\uD83D\uDC68", "\u2764"
+    };
+
+    @NotNull
+    private static String pieces(@NotNull final SplittableRandom random, final int max) {
+        final StringBuilder text = new StringBuilder();
+        final int count = random.nextInt(max + 1);
+        for (int i = 0; i < count; i++) {
+            final String piece = PIECES[random.nextInt(PIECES.length)];
+            text.append(random.nextInt(25) == 0 ? piece.repeat(1 + random.nextInt(40)) : piece);
+        }
+        return text.toString();
+    }
+
+    @Test
+    void replaceEqualsIndexingTheNewTextForRandomEdits() {
+        for (long seed = 1; seed <= 3_000; seed++) {
+            final SplittableRandom random = new SplittableRandom(seed);
+            GraphemeLine line = GraphemeLine.of(pieces(random, 60));
+            for (int edit = 0; edit < 8; edit++) {
+                final int a = random.nextInt(line.clusterCount() + 1);
+                final int b = random.nextInt(line.clusterCount() + 1);
+                final int from = line.start(Math.min(a, b));
+                final int to = line.start(Math.max(a, b));
+                final String insertion = pieces(random, 4);
+                final GraphemeLine edited = line.replace(from, to, insertion);
+                final String expectedText = line.text().substring(0, from) + insertion + line.text().substring(to);
+                assertSameIndex(GraphemeLine.of(expectedText), edited, "seed " + seed + " edit " + edit);
+                line = edited;
+            }
+        }
+    }
+
+    @FuzzTest(maxDuration = "30s")
+    void replaceEqualsIndexingTheNewTextForAnyEdit(@NotNull final FuzzedDataProvider data) {
+        GraphemeLine line = GraphemeLine.of(GraphemeLine.sanitize(data.consumeString(200)));
+        for (int edit = 0; edit < 4 && data.remainingBytes() > 0; edit++) {
+            final int a = data.consumeInt(0, line.clusterCount());
+            final int b = data.consumeInt(0, line.clusterCount());
+            final int from = line.start(Math.min(a, b));
+            final int to = line.start(Math.max(a, b));
+            final String insertion = GraphemeLine.sanitize(data.consumeString(20));
+            final GraphemeLine edited = line.replace(from, to, insertion);
+            final String expectedText = line.text().substring(0, from) + insertion + line.text().substring(to);
+            assertSameIndex(GraphemeLine.of(expectedText), edited, "fuzz edit " + edit);
+            line = edited;
+        }
     }
 }
