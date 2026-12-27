@@ -36,8 +36,10 @@
         <p>The public API is everything in the packages of the four modules, except packages with <code>internal</code> in their name. Do not
             import from those: their classes can change or disappear in any version.</p>
         <p>The versions follow <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>. A change that breaks your code is listed in the
-            <a href="https://github.com/aether-framework/aether-tui/blob/main/CHANGELOG.md">changelog</a> with what you have to do. Security
-            fixes appear for the latest minor version only.</p>
+            <a href="https://github.com/aether-framework/aether-tui/blob/main/CHANGELOG.md">changelog</a> with what you have to do.</p>
+        <p>A security hole is fixed in older lines too, as long as they have not reached their end of life. Bug fixes are made for the
+            supported line only. <path>SECURITY.md</path> in the repository and the
+            <a href="https://software.splatgames.de/security/policy/">security policy</a> say how to report a hole.</p>
     </chapter>
     <seealso>
         <category ref="reference">
