@@ -4,7 +4,8 @@
 Contact: mailto:security@splatgames.de
 Contact: https://github.com/aether-framework/aether-tui/security/advisories/new
 Expires: 2035-01-01T00:00:00.000Z
+Encryption: https://software.splatgames.de/security/keys/splatgames-security.asc
 Preferred-Languages: en, de
 Canonical: https://raw.githubusercontent.com/aether-framework/aether-tui/main/.well-known/security.txt
-Policy: https://github.com/aether-framework/aether-tui/blob/main/SECURITY.md
+Policy: https://software.splatgames.de/security/policy/
 Acknowledgments: https://github.com/aether-framework/aether-tui/blob/main/SECURITY.md#security-audits
