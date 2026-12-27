@@ -2,3 +2,4 @@ docs.splatgames.de
 github.com
 plugins.jetbrains.com
 semver.org
+software.splatgames.de
