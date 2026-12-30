@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.SplittableRandom;
@@ -784,8 +785,7 @@ class InputDecoderTest {
             at(50);
             assertEquals(List.of(), decoder.checkTimeout());
             assertEquals(Optional.empty(), decoder.timeUntilTimeout());
-            assertEquals(List.of(), feed(ascii("12;3")));
-            assertEquals(List.of(), feed(0x41));
+            assertEquals(List.of(ch('1'), ch('2'), ch(';'), ch('3')), feed(ascii("12;3")));
             assertEquals(List.of(ch('A')), feed(0x41));
         }
 
@@ -1201,7 +1201,7 @@ class InputDecoderTest {
     /**
      * Tests escape sequences with parameters whose escape timeout passes before their final byte:
      * the rest is still taken as part of the sequence, a late paste start still opens a paste, and
-     * the sequence no longer holds a timer.
+     * the sequence holds no timer until more of it arrives.
      *
      * @author Erik Pförtner
      */
@@ -1277,8 +1277,8 @@ class InputDecoderTest {
 
         @Test
         void keySequencesDelayedAfterTheirThirdByteDecodeUnchanged() {
-            // Property: whatever pauses fall between the bytes of a sequence after its third
-            // byte, the sequence decodes to the same events as without pauses.
+            // Property: whatever pause falls between two bytes of a sequence after its third byte,
+            // the sequence decodes to the same events as without it.
             byte[][] sequences = {
                     ascii("\u001B[1;5A"), ascii("\u001B[15;2~"), ascii("\u001B[<0;10;5M"),
                     ascii("\u001B[<35;200;100m"), ascii("\u001B[24;3~"), ascii("\u001B[1;5Z"),
@@ -1291,9 +1291,12 @@ class InputDecoderTest {
                 long[] clock = {0L};
                 InputDecoder slow = new InputDecoder(Duration.ofMillis(50), () -> clock[0]);
                 List<InputEvent> events = new ArrayList<>(slow.feed(sequence, 0, 3));
+                int pauseBefore = random.nextInt(3, sequence.length);
                 for (int i = 3; i < sequence.length; i++) {
-                    clock[0] += random.nextLong(0, 2_000) * MS;
-                    events.addAll(slow.checkTimeout());
+                    if (i == pauseBefore) {
+                        clock[0] += random.nextLong(0, 2_000) * MS;
+                        events.addAll(slow.checkTimeout());
+                    }
                     events.addAll(slow.feed(sequence, i, 1));
                 }
                 assertEquals(expected, events, "seed " + seed);
@@ -1350,7 +1353,7 @@ class InputDecoderTest {
         }
 
         @Test
-        void pasteStartWithAPauseAfterEveryByteStillOpensThePaste() {
+        void pasteStartWithAPauseAfterEveryByteGivesUpAtTheThirdPause() {
             byte[] start = ascii("\u001B[200~");
             List<InputEvent> events = new ArrayList<>();
             for (int i = 0; i < start.length; i++) {
@@ -1361,7 +1364,8 @@ class InputDecoderTest {
             }
             at(10_000);
             events.addAll(feed(concat(ascii("q\r"), END_MARKER)));
-            assertEquals(List.of(key(ESCAPE), ch('['), ch('2'), ch('0'), ch('0'), new PasteEvent("q\r")), events);
+            assertEquals(List.of(key(ESCAPE), ch('['), ch('2'), ch('0'), ch('0'), ch('~'), ch('q'), key(ENTER)),
+                    events);
         }
 
         @Test
@@ -1446,13 +1450,7 @@ class InputDecoderTest {
         }
 
         @Test
-        void textThatOnlyStartsLikeAReportArrivesAsKeys() {
-            at(0);
-            assertEquals(List.of(), feed(0x1B));
-            at(50);
-            assertEquals(List.of(key(ESCAPE)), decoder.checkTimeout());
-            assertEquals(List.of(ch('['), ch('<'), ch('M')), feed(ascii("[<M")));
-
+        void textThatOnlyStartsLikeAPasteStartArrivesAsKeys() {
             at(100);
             assertEquals(List.of(), feed(0x1B));
             at(150);
@@ -1478,14 +1476,11 @@ class InputDecoderTest {
         @Test
         void pasteWithPausesAnywhereBelowThePasteTimeoutKeepsItsContentApart() {
             // Property: whatever pauses below the paste timeout fall between the bytes of a paste,
-            // its content arrives as exactly one PasteEvent, after nothing but the keys that the
-            // start marker resolved to before a pause.
+            // at most two of them inside the start marker, its content arrives as exactly one
+            // PasteEvent, after nothing but the keys that the start marker resolved to before a
+            // pause.
             byte[] start = ascii("\u001B[200~");
-            List<List<InputEvent>> markerKeys = List.of(List.of(), List.of(key(ESCAPE)), List.of(ch('[', ALT)),
-                    List.of(key(ESCAPE), ch('[')), List.of(ch('[', ALT), ch('2')),
-                    List.of(key(ESCAPE), ch('['), ch('2')), List.of(ch('[', ALT), ch('2'), ch('0')),
-                    List.of(key(ESCAPE), ch('['), ch('2'), ch('0')), List.of(ch('[', ALT), ch('2'), ch('0'), ch('0')),
-                    List.of(key(ESCAPE), ch('['), ch('2'), ch('0'), ch('0')));
+            List<InputEvent> markerKeys = List.of(key(ESCAPE), ch('[', ALT), ch('['), ch('2'), ch('0'));
             for (long seed = 1; seed <= 300; seed++) {
                 SplittableRandom random = new SplittableRandom(seed);
                 byte[] content = ascii("q\r".repeat(random.nextInt(1, 20)));
@@ -1494,18 +1489,163 @@ class InputDecoderTest {
                 InputDecoder slow = new InputDecoder(Duration.ofMillis(50), () -> clock[0]);
                 List<InputEvent> events = new ArrayList<>();
                 int position = 0;
+                int markerPauses = 0;
                 while (position < stream.length) {
                     int length = Math.min(stream.length - position, random.nextInt(1, 4));
                     events.addAll(slow.feed(stream, position, length));
                     position += length;
-                    clock[0] += random.nextLong(0, 9_999) * MS;
-                    events.addAll(slow.checkTimeout());
+                    if (position >= start.length || markerPauses < 2) {
+                        markerPauses += position < start.length ? 1 : 0;
+                        clock[0] += random.nextLong(0, 9_999) * MS;
+                        events.addAll(slow.checkTimeout());
+                    }
                 }
                 List<InputEvent> keys = events.subList(0, events.size() - 1);
                 assertEquals(new PasteEvent(new String(content, StandardCharsets.US_ASCII)),
                         events.get(events.size() - 1), "seed " + seed);
-                assertEquals(true, markerKeys.contains(keys), "seed " + seed + ": " + keys);
+                assertEquals(true, keys.size() <= 5 && markerKeys.containsAll(keys), "seed " + seed + ": " + keys);
             }
+        }
+    }
+
+
+    /**
+     * Tests the bounds of waiting for the late rest of a sequence: typing after Escape or after an
+     * unfinished sequence arrives as keys, a third pause gives up, and a broken mouse report is
+     * dropped whether or not a pause preceded it.
+     *
+     * @author Erik Pförtner
+     */
+    @Nested
+    class LateRestBounds {
+
+        @NotNull
+        private static final byte[] START = bytes(0x1B, 0x5B, 0x32, 0x30, 0x30, 0x7E);
+        @NotNull
+        private static final byte[] END_MARKER = bytes(0x1B, 0x5B, 0x32, 0x30, 0x31, 0x7E);
+
+        // Feeds each byte of the text 200 ms after the previous one, polling in between, as a
+        // person types.
+        @NotNull
+        private List<InputEvent> typeSlowly(final long startMillis, @NotNull final String text) {
+            byte[] typed = ascii(text);
+            List<InputEvent> events = new ArrayList<>();
+            for (int i = 0; i < typed.length; i++) {
+                at(startMillis + i * 200L);
+                events.addAll(decoder.feed(typed, i, 1));
+                at(startMillis + i * 200L + 100);
+                events.addAll(decoder.checkTimeout());
+            }
+            return events;
+        }
+
+        @Test
+        void pasteStartTypedByHandAfterEscapeArrivesAsKeys() {
+            at(0);
+            assertEquals(List.of(), feed(0x1B));
+            at(50);
+            assertEquals(List.of(key(ESCAPE)), decoder.checkTimeout());
+            assertEquals(List.of(ch('['), ch('2'), ch('0'), ch('0'), ch('~'), ch('a'), ch('b'), key(ENTER)),
+                    typeSlowly(1_000, "[200~ab\r"));
+            assertEquals(Optional.empty(), decoder.timeUntilTimeout());
+        }
+
+        @Test
+        void mouseReportTypedByHandAfterEscapeArrivesAsKeys() {
+            at(0);
+            assertEquals(List.of(), feed(0x1B));
+            at(50);
+            assertEquals(List.of(key(ESCAPE)), decoder.checkTimeout());
+            assertEquals(List.of(ch('['), ch('<'), ch('1'), ch(';'), ch('2'), ch(';'), ch('3'), ch('M')),
+                    typeSlowly(1_000, "[<1;2;3M"));
+        }
+
+        @Test
+        void pasteStartWithTwoPausesStillOpensThePaste() {
+            at(0);
+            assertEquals(List.of(), feed(0x1B));
+            at(500);
+            assertEquals(List.of(key(ESCAPE)), decoder.checkTimeout());
+            assertEquals(List.of(), feed(ascii("[")));
+            at(1_000);
+            assertEquals(List.of(ch('[')), decoder.checkTimeout());
+            at(1_500);
+            assertEquals(List.of(new PasteEvent("q\r")), feed(concat(ascii("200~q\r"), END_MARKER)));
+        }
+
+        @Test
+        void aThirdPauseInsideTheStartMarkerGivesUp() {
+            // The documented limit: a third pause inside the start marker turns what follows into keys.
+            at(0);
+            assertEquals(List.of(), feed(0x1B));
+            at(500);
+            assertEquals(List.of(key(ESCAPE)), decoder.checkTimeout());
+            assertEquals(List.of(), feed(ascii("[")));
+            at(1_000);
+            assertEquals(List.of(ch('[')), decoder.checkTimeout());
+            assertEquals(List.of(), feed(ascii("2")));
+            at(1_500);
+            assertEquals(List.of(ch('2')), decoder.checkTimeout());
+            assertEquals(List.of(ch('0'), ch('0'), ch('~'), ch('q')), feed(concat(ascii("00~q"), END_MARKER)));
+        }
+
+        @Test
+        void typingAfterAnUnfinishedSequenceArrivesAsKeys() {
+            at(0);
+            assertEquals(List.of(), feed(ascii("\u001B[1;")));
+            at(50);
+            assertEquals(List.of(), decoder.checkTimeout());
+            assertEquals(List.of(ch('5'), ch(' '), ch('a'), ch('p'), ch('p'), ch('l'), ch('e'), ch('s')),
+                    typeSlowly(5_000, "5 apples"));
+            assertEquals(Optional.empty(), decoder.timeUntilTimeout());
+        }
+
+        @Test
+        void typingAfterAnUnfinishedOverlongSequenceArrivesAsKeys() {
+            at(0);
+            assertEquals(List.of(), feed(concat(ascii("\u001B["), ascii("1".repeat(70)))));
+            at(50);
+            assertEquals(List.of(), decoder.checkTimeout());
+            assertEquals(List.of(ch('1'), ch('2'), ch(' '), ch('3'), ch('4'), ch(','), ch('x')),
+                    typeSlowly(5_000, "12 34,x"));
+        }
+
+        @Test
+        void sequenceWithTwoPausesInItsParametersStillDecodes() {
+            // The first pause is waited for silently; the byte held over the second arrives as a key.
+            at(0);
+            assertEquals(List.of(), feed(ascii("\u001B[1")));
+            at(500);
+            assertEquals(List.of(), decoder.checkTimeout());
+            assertEquals(List.of(), feed(ascii(";")));
+            at(1_000);
+            assertEquals(List.of(ch(';')), decoder.checkTimeout());
+            assertEquals(List.of(key(UP, CONTROL)), feed(ascii("5A")));
+        }
+
+        @Test
+        void brokenMouseReportIsDroppedWithOrWithoutAPause() {
+            byte[] rest = concat(START, ascii("qq\r"), END_MARKER);
+            assertEquals(List.of(new PasteEvent("qq\r")), feed(concat(ascii("\u001B[<35;1"), rest)));
+
+            at(100);
+            assertEquals(List.of(), feed(0x1B));
+            at(200);
+            assertEquals(List.of(key(ESCAPE)), decoder.checkTimeout());
+            assertEquals(List.of(new PasteEvent("qq\r")), feed(concat(ascii("[<35;1"), rest)));
+
+            at(300);
+            assertEquals(List.of(), feed(0x1B, 0x5B));
+            at(400);
+            assertEquals(List.of(ch('[', ALT)), decoder.checkTimeout());
+            assertEquals(List.of(new PasteEvent("qq\r")), feed(concat(ascii("<35;1"), rest)));
+
+            at(500);
+            assertEquals(List.of(), feed(0x1B));
+            at(600);
+            assertEquals(List.of(key(ESCAPE)), decoder.checkTimeout());
+            assertEquals(List.of(), feed(ascii("[<M")));
+            assertEquals(List.of(), feed(ascii("\u001B[<M")));
         }
     }
 
@@ -1643,6 +1783,37 @@ class InputDecoderTest {
         }
 
         @Test
+        void keysThatKeepComingAfterAnEndedPasteArriveWithinOneSecond() {
+            at(0);
+            assertEquals(List.of(), feed(concat(START, ascii("a"))));
+            at(10_000);
+            assertEquals(List.of(new PasteEvent("a")), decoder.checkTimeout());
+            // Key repeat: a j every 30 ms, never a pause of the escape timeout.
+            for (int i = 0; i < 34; i++) {
+                at(10_000 + 30L * i);
+                assertEquals(List.of(), decoder.checkTimeout(), "repeat " + i);
+                assertEquals(List.of(), feed(ascii("j")), "repeat " + i);
+            }
+            assertEquals(Optional.of(Duration.ofMillis(10)), decoder.timeUntilTimeout());
+            at(11_000);
+            assertEquals(Collections.nCopies(34, ch('j')), decoder.checkTimeout());
+            assertEquals(Optional.empty(), decoder.timeUntilTimeout());
+            at(11_020);
+            assertEquals(List.of(ch('j')), feed(ascii("j")));
+        }
+
+        @Test
+        void keyJustBeforeANewPasteIsAKey() {
+            at(0);
+            assertEquals(List.of(), feed(concat(START, ascii("a"))));
+            at(10_000);
+            assertEquals(List.of(new PasteEvent("a")), decoder.checkTimeout());
+            at(20_000);
+            assertEquals(List.of(ch('x'), new PasteEvent("p")),
+                    feed(concat(ascii("x"), START, ascii("p"), END_MARKER)));
+        }
+
+        @Test
         void endMarkerAloneAfterAnEndedPasteAddsNoEvent() {
             at(0);
             assertEquals(List.of(), feed(concat(START, ascii("a"))));
@@ -1664,9 +1835,9 @@ class InputDecoderTest {
             assertEquals(Optional.empty(), decoder.timeUntilTimeout());
 
             at(200_000);
-            assertEquals(List.of(), feed(concat(ascii("x"), START, ascii("c"))));
+            assertEquals(List.of(ch('x')), feed(concat(ascii("x"), START, ascii("c"))));
             at(300_000);
-            assertEquals(List.of(ch('x'), new PasteEvent("c")), decoder.checkTimeout());
+            assertEquals(List.of(new PasteEvent("c")), decoder.checkTimeout());
             assertEquals(Optional.empty(), decoder.timeUntilTimeout());
         }
     }
@@ -1781,7 +1952,9 @@ class InputDecoderTest {
         void pasteWithPausesShorterThanThePasteTimeoutIsNeverDecodedAsKeys() {
             // Property: content without the end marker, sent in random pieces with random pauses
             // below the paste timeout, arrives as exactly one paste. Pauses are allowed anywhere
-            // except directly after ESC and after ESC [, where they are the keys Escape and Alt+[.
+            // except directly after ESC and after ESC [, where they are the keys Escape and Alt+[,
+            // and at most once inside the rest of the start marker, where a second pause makes the
+            // bytes before it keys.
             for (long seed = 1; seed <= 300; seed++) {
                 SplittableRandom random = new SplittableRandom(seed);
                 byte[] content = new byte[random.nextInt(0, 200)];
@@ -1796,11 +1969,13 @@ class InputDecoderTest {
                 InputDecoder slow = new InputDecoder(Duration.ofMillis(50), () -> clock[0]);
                 List<InputEvent> events = new ArrayList<>();
                 int position = 0;
+                boolean markerPaused = false;
                 while (position < stream.length) {
                     int length = Math.min(stream.length - position, random.nextInt(1, 8));
                     events.addAll(slow.feed(stream, position, length));
                     position += length;
-                    if (position > 2) {
+                    if (position >= START.length || (position > 2 && !markerPaused)) {
+                        markerPaused |= position < START.length;
                         clock[0] += random.nextLong(0, 9_999) * MS;
                         events.addAll(slow.checkTimeout());
                     }

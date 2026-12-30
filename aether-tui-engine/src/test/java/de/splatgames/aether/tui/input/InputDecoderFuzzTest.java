@@ -95,15 +95,19 @@ class InputDecoderFuzzTest {
         final InputDecoder decoder = new InputDecoder(Duration.ofMillis(50), () -> clock[0]);
         final List<InputEvent> events = new ArrayList<>();
         int position = 0;
+        int markerPauses = 0;
         while (position < stream.length) {
             final int length = Math.min(stream.length - position, data.consumeInt(1, 64));
             events.addAll(decoder.feed(stream, position, length));
             position += length;
-            clock[0] += data.consumeLong(0, 9_999) * MS;
-            events.addAll(decoder.checkTimeout());
+            if (position >= START.length || markerPauses < 2) {
+                markerPauses += position < START.length ? 1 : 0;
+                clock[0] += data.consumeLong(0, 9_999) * MS;
+                events.addAll(decoder.checkTimeout());
+            }
         }
-        // A pause inside the start marker turns the bytes before it into keys; the content stays
-        // one paste whatever the pauses below the paste timeout.
+        // A pause inside the start marker turns the bytes before it into keys; with at most two
+        // pauses there, the content stays one paste whatever the pauses below the paste timeout.
         final List<InputEvent> markerKeys = events.subList(0, events.size() - 1);
         assertTrue(markerKeys.size() <= 5, markerKeys.toString());
         for (final InputEvent key : markerKeys) {
