@@ -54,18 +54,20 @@ and standard output, and a message repeats what the user typed.
 
 **Input decoding does not fail on hostile input.** `InputDecoder` accepts any byte sequence:
 malformed UTF-8 becomes U+FFFD, unsupported escape sequences are dropped, and no input makes it
-throw. Pasted text arrives as `PasteEvent`s and is never decoded as key presses, so a paste
-cannot trigger your key bindings. This depends on the terminal: it must support bracketed paste
-and remove the end marker `ESC [ 201 ~` from the text it pastes, as such terminals are expected
-to do; the decoder cannot tell a pasted end marker from the real one. A paste of more than 1 MiB
-arrives as several events, and a paste that receives nothing for 10 seconds is ended, so an end
-marker that never comes cannot hold the input. Pauses in the input do not turn pasted text into
-key presses, within two limits. A pause inside the start marker `ESC [ 200 ~` turns the marker
-bytes before it into keys (an Escape or Alt+`[`, for example), but the pasted text still arrives
-as a paste. After a paste has been ended by the 10-second pause, its rest is still a paste only if
-it arrives with its end marker and without a further pause of the escape timeout (50 ms by
-default); otherwise it is decoded as keys up to that pause, because it cannot be told apart from
-keys typed after an end marker that was lost.
+throw. Pasted text arrives as `PasteEvent`s and is not decoded as key presses, within the limits
+below, so a paste cannot trigger your key bindings. This depends on the terminal: it must support
+bracketed paste and remove the end marker `ESC [ 201 ~` from the text it pastes, as such terminals
+are expected to do; the decoder cannot tell a pasted end marker from the real one. A paste of more
+than 1 MiB arrives as several events, and a paste that receives nothing for 10 seconds is ended,
+so an end marker that never comes cannot hold the input. Pauses in the input do not turn pasted
+text into key presses, within two limits. A pause inside the start marker `ESC [ 200 ~` can turn
+marker bytes into keys (an Escape for a pause after `ESC`, an Alt+`[` after `ESC [`), but the
+pasted text still arrives as a paste; this holds for up to two pauses inside the marker, and a third
+makes the decoder decode the rest, the pasted text included, as keys, so that text typed by hand
+after an Escape is never taken for a paste. After a paste has been ended by the 10-second pause,
+its rest is still a paste only if it arrives with its end marker, without a further pause of the
+escape timeout (50 ms by default) and within one second; otherwise it is decoded as keys up to
+that point, because it cannot be told apart from keys typed after an end marker that was lost.
 
 **The terminal is restored.** Raw mode and the session modes of the event loop are reset when the
 loop returns or throws, and on JVM shutdown through a shutdown hook. A JVM that is killed cannot
@@ -225,7 +227,7 @@ These are documented behavior rather than vulnerabilities:
 - A terminal left in raw mode after the JVM was killed.
 
 A way to make text drawn through `ScreenBuffer` emit an escape sequence, to make `InputDecoder`
-throw or misreport a paste as key presses, or to leave the terminal unrestored after a normal
+throw or misreport a paste as key presses beyond the limits stated above, or to leave the terminal unrestored after a normal
 return, an exception or an orderly shutdown **is** in scope.
 
 ---

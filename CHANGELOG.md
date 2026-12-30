@@ -28,6 +28,14 @@ reads it out of this file, so there is one copy of it and it cannot drift.
 - `InputDecoder.PASTE_TIMEOUT`: a paste that receives nothing for 10 seconds ends, and keys arrive
   again.
 
+### Changed
+
+- The message of a `CommandException` and `HelpText.plainText()` write every control character,
+  U+2028, U+2029, character that changes the direction of text, and unpaired surrogate as a
+  `\uXXXX` escape. A mistyped command, option or value no longer reaches standard error with the
+  control characters it held. A message that a handler passes is escaped the same way, so a
+  handler message with line breaks prints as one line, with `\u000A` in place of each break.
+
 ### Fixed
 
 - Parsing a command line takes time linear in its number of words. A rest argument or a repeatable
@@ -55,11 +63,6 @@ reads it out of this file, so there is one copy of it and it cannot drift.
 - One cell holds at most `Cell.MAX_SYMBOL_CODE_POINTS` (32) code points. `putString` and
   `TextWidth` keep the first 32 code points of a longer grapheme cluster, such as a letter followed
   by thousands of combining marks, and `Cell` refuses a longer symbol.
-- The message of a `CommandException` and `HelpText.plainText()` write every control character,
-  U+2028, U+2029, character that changes the direction of text, and unpaired surrogate as a
-  `\uXXXX` escape. A mistyped command, option or value no longer reaches standard error with the
-  control characters it held. A message that a handler passes is escaped the same way.
-
 - `Terminal.close()` during an event loop session no longer leaves the terminal on the alternate
   screen, without a cursor and with bracketed paste on: the loop resets the session modes before
   the channel closes, and `run` returns normally instead of throwing `ClosedChannelException`.
@@ -73,19 +76,18 @@ reads it out of this file, so there is one copy of it and it cannot drift.
   ([#12](https://github.com/aether-framework/aether-tui/issues/12))
 - F1 to F5 on the Linux text console (`TERM=linux`) arrive as `FunctionKey` 1 to 5 instead of the
   letters A to E. ([#14](https://github.com/aether-framework/aether-tui/issues/14))
-- An escape sequence with parameters whose rest arrives after the escape timeout, such as a delayed
-  mouse report or the start of a paste, still decodes as that sequence; its rest is no longer read
-  as key presses.
+- An escape sequence whose rest arrives after the escape timeout, such as a delayed mouse report
+  or the start of a paste, still decodes as that sequence, also when the pause falls directly
+  after its first or second byte; only the Escape or Alt+`[` reported at the timeout remains, and
+  the rest no longer arrives as key presses. A sequence still decodes after two such pauses. Text
+  typed after an Escape, or after a sequence whose rest never comes, arrives as keys.
 - A paste whose end marker never comes no longer takes every later key: it ends after
   `InputDecoder.PASTE_TIMEOUT`. A paste of more than 1 MiB arrives as several `PasteEvent`s, so the
   decoder holds at most 1 MiB of it.
-- The start of a paste or a mouse report whose rest arrives after the escape timeout also decodes
-  as that sequence when the pause falls directly after its first or second byte. Only the Escape
-  or Alt+`[` reported at the timeout remains; the rest no longer arrives as key presses.
 - The rest of a paste that arrives after a pause of `InputDecoder.PASTE_TIMEOUT` is delivered as a
-  further `PasteEvent` when it follows with its end marker without another pause of the escape
-  timeout, instead of as key presses. Other input after such a pause arrives as keys once it pauses
-  for the escape timeout.
+  further `PasteEvent` when it follows with its end marker, without another pause of the escape
+  timeout and within one second, instead of as key presses. Other input after such a pause arrives
+  as keys, at the latest one second late.
 
 ## [0.1.0] - 2026-12-18
 

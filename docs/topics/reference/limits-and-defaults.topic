@@ -54,7 +54,8 @@
             <tr><td>function keys</td><td>F1 to F20</td></tr>
             <tr><td>paste in a text field</td><td>one line; no limit for its length</td></tr>
             <tr><td>text of one <code>PasteEvent</code></td><td>1 MiB of the pasted bytes; a longer paste arrives as several events</td></tr>
-            <tr><td>pause within a paste</td><td>10 seconds; after it, the text so far arrives, a rest that follows with its end mark without a pause of the escape timeout is still a paste, and other input arrives as keys after one pause of the escape timeout</td></tr>
+            <tr><td>pause within a paste</td><td>10 seconds; after it, the text so far arrives, a rest that follows with its end mark within one second and without a pause of the escape timeout is still a paste, and other input arrives as keys after a pause of the escape timeout or one second</td></tr>
+            <tr><td>pauses within the start mark of a paste</td><td>two; the bytes before each pause arrive as keys, and after a third pause the rest of the paste does too</td></tr>
             <tr><td>one <code>read</code> of <code>RawByteChannel</code></td><td>65,536 bytes</td></tr>
         </table>
         <p>All keys stand in <a href="keys-and-events.topic">Keys and their events</a>.</p>
