@@ -59,7 +59,13 @@ cannot trigger your key bindings. This depends on the terminal: it must support 
 and remove the end marker `ESC [ 201 ~` from the text it pastes, as such terminals are expected
 to do; the decoder cannot tell a pasted end marker from the real one. A paste of more than 1 MiB
 arrives as several events, and a paste that receives nothing for 10 seconds is ended, so an end
-marker that never comes cannot hold the input.
+marker that never comes cannot hold the input. Pauses in the input do not turn pasted text into
+key presses, within two limits. A pause inside the start marker `ESC [ 200 ~` turns the marker
+bytes before it into keys (an Escape or Alt+`[`, for example), but the pasted text still arrives
+as a paste. After a paste has been ended by the 10-second pause, its rest is still a paste only if
+it arrives with its end marker and without a further pause of the escape timeout (50 ms by
+default); otherwise it is decoded as keys up to that pause, because it cannot be told apart from
+keys typed after an end marker that was lost.
 
 **The terminal is restored.** Raw mode and the session modes of the event loop are reset when the
 loop returns or throws, and on JVM shutdown through a shutdown hook. A JVM that is killed cannot

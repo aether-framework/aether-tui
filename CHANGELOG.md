@@ -79,6 +79,13 @@ reads it out of this file, so there is one copy of it and it cannot drift.
 - A paste whose end marker never comes no longer takes every later key: it ends after
   `InputDecoder.PASTE_TIMEOUT`. A paste of more than 1 MiB arrives as several `PasteEvent`s, so the
   decoder holds at most 1 MiB of it.
+- The start of a paste or a mouse report whose rest arrives after the escape timeout also decodes
+  as that sequence when the pause falls directly after its first or second byte. Only the Escape
+  or Alt+`[` reported at the timeout remains; the rest no longer arrives as key presses.
+- The rest of a paste that arrives after a pause of `InputDecoder.PASTE_TIMEOUT` is delivered as a
+  further `PasteEvent` when it follows with its end marker without another pause of the escape
+  timeout, instead of as key presses. Other input after such a pause arrives as keys once it pauses
+  for the escape timeout.
 
 ## [0.1.0] - 2026-12-18
 
