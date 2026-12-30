@@ -1303,6 +1303,376 @@ class InputDecoderTest {
 
 
     /**
+     * Tests a pause directly after {@code ESC} or {@code ESC [}: the keys reported at the escape
+     * timeout stay reported, but a paste start or a mouse report whose rest arrives later still
+     * decodes as that sequence, and typed keys after Escape or Alt+{@code [} still arrive as keys.
+     *
+     * @author Erik Pförtner
+     */
+    @Nested
+    class StallAfterIntroducer {
+
+        @NotNull
+        private static final byte[] END_MARKER = bytes(0x1B, 0x5B, 0x32, 0x30, 0x31, 0x7E);
+
+        @Test
+        void pasteStartDelayedAfterEscapeStillOpensThePaste() {
+            at(0);
+            assertEquals(List.of(), feed(0x1B));
+            at(50);
+            assertEquals(List.of(key(ESCAPE)), decoder.checkTimeout());
+            at(1_000);
+            assertEquals(List.of(new PasteEvent("q\r")), feed(concat(ascii("[200~q\r"), END_MARKER)));
+            assertEquals(List.of(ch('x')), feed(ascii("x")));
+        }
+
+        @Test
+        void pasteStartDelayedAfterEscapeBracketStillOpensThePaste() {
+            at(0);
+            assertEquals(List.of(), feed(0x1B, 0x5B));
+            at(50);
+            assertEquals(List.of(ch('[', ALT)), decoder.checkTimeout());
+            at(1_000);
+            assertEquals(List.of(new PasteEvent("q\r")), feed(concat(ascii("200~q\r"), END_MARKER)));
+        }
+
+        @Test
+        void feedResolvesTheEscapeAndStillOpensTheLatePaste() {
+            at(0);
+            assertEquals(List.of(), feed(0x1B));
+            at(500);
+            assertEquals(List.of(key(ESCAPE), new PasteEvent("q\r")), feed(concat(ascii("[200~q\r"), END_MARKER)));
+
+            at(1_000);
+            assertEquals(List.of(), feed(0x1B, 0x5B));
+            at(1_500);
+            assertEquals(List.of(ch('[', ALT), new PasteEvent("r")), feed(concat(ascii("200~r"), END_MARKER)));
+        }
+
+        @Test
+        void pasteStartWithAPauseAfterEveryByteStillOpensThePaste() {
+            byte[] start = ascii("\u001B[200~");
+            List<InputEvent> events = new ArrayList<>();
+            for (int i = 0; i < start.length; i++) {
+                at(i * 1_000L);
+                events.addAll(decoder.feed(start, i, 1));
+                at(i * 1_000L + 500);
+                events.addAll(decoder.checkTimeout());
+            }
+            at(10_000);
+            events.addAll(feed(concat(ascii("q\r"), END_MARKER)));
+            assertEquals(List.of(key(ESCAPE), ch('['), ch('2'), ch('0'), ch('0'), new PasteEvent("q\r")), events);
+        }
+
+        @Test
+        void mouseReportDelayedAfterEscapeOrEscapeBracketStillDecodes() {
+            at(0);
+            assertEquals(List.of(), feed(0x1B));
+            at(80);
+            assertEquals(List.of(key(ESCAPE)), decoder.checkTimeout());
+            assertEquals(List.of(mouse(MouseEvent.Action.MOVE, MouseEvent.Button.NONE, 9, 4)),
+                    feed(ascii("[<35;10;5M")));
+
+            at(100);
+            assertEquals(List.of(), feed(0x1B, 0x5B));
+            at(10_000);
+            assertEquals(List.of(ch('[', ALT), mouse(MouseEvent.Action.MOVE, MouseEvent.Button.NONE, 9, 4)),
+                    feed(ascii("<35;10;5M")));
+        }
+
+        @Test
+        void loneEscapeStillArrivesAtTheEscapeTimeout() {
+            at(0);
+            assertEquals(List.of(), feed(0x1B));
+            at(49);
+            assertEquals(List.of(), decoder.checkTimeout());
+            at(50);
+            assertEquals(List.of(key(ESCAPE)), decoder.checkTimeout());
+            assertEquals(Optional.empty(), decoder.timeUntilTimeout());
+        }
+
+        @Test
+        void keysTypedAfterEscapeArriveAsKeys() {
+            at(0);
+            assertEquals(List.of(), feed(0x1B));
+            at(50);
+            assertEquals(List.of(key(ESCAPE)), decoder.checkTimeout());
+            at(1_000);
+            assertEquals(List.of(ch('['), ch('x')), feed(ascii("[x")));
+            assertEquals(List.of(ch('j')), feed(ascii("j")));
+        }
+
+        @Test
+        void sequenceAfterEscapeDecodesUnchanged() {
+            at(0);
+            assertEquals(List.of(), feed(0x1B));
+            at(50);
+            assertEquals(List.of(key(ESCAPE)), decoder.checkTimeout());
+            assertEquals(List.of(key(UP)), feed(ascii("\u001B[A")));
+        }
+
+        @Test
+        void bracketTypedAloneAfterEscapeArrivesAtTheEscapeTimeout() {
+            at(0);
+            assertEquals(List.of(), feed(0x1B));
+            at(50);
+            assertEquals(List.of(key(ESCAPE)), decoder.checkTimeout());
+            at(1_000);
+            assertEquals(List.of(), feed(ascii("[")));
+            assertEquals(Optional.of(Duration.ofMillis(50)), decoder.timeUntilTimeout());
+            at(1_049);
+            assertEquals(List.of(), decoder.checkTimeout());
+            at(1_050);
+            assertEquals(List.of(ch('[')), decoder.checkTimeout());
+            assertEquals(Optional.empty(), decoder.timeUntilTimeout());
+        }
+
+        @Test
+        void digitsAfterAltBracketArriveAsKeys() {
+            at(0);
+            assertEquals(List.of(), feed(0x1B, 0x5B));
+            at(50);
+            assertEquals(List.of(ch('[', ALT)), decoder.checkTimeout());
+            assertEquals(List.of(ch('1')), feed(ascii("1")));
+
+            at(100);
+            assertEquals(List.of(), feed(0x1B, 0x5B));
+            at(150);
+            assertEquals(List.of(ch('[', ALT)), decoder.checkTimeout());
+            assertEquals(List.of(), feed(ascii("2")));
+            at(200);
+            assertEquals(List.of(ch('2')), decoder.checkTimeout());
+            assertEquals(List.of(ch('3')), feed(ascii("3")));
+        }
+
+        @Test
+        void textThatOnlyStartsLikeAReportArrivesAsKeys() {
+            at(0);
+            assertEquals(List.of(), feed(0x1B));
+            at(50);
+            assertEquals(List.of(key(ESCAPE)), decoder.checkTimeout());
+            assertEquals(List.of(ch('['), ch('<'), ch('M')), feed(ascii("[<M")));
+
+            at(100);
+            assertEquals(List.of(), feed(0x1B));
+            at(150);
+            assertEquals(List.of(key(ESCAPE)), decoder.checkTimeout());
+            assertEquals(List.of(ch('['), ch('2'), ch('0'), ch('1'), ch('~')), feed(ascii("[201~")));
+
+            at(200);
+            assertEquals(List.of(), feed(0x1B));
+            at(250);
+            assertEquals(List.of(key(ESCAPE)), decoder.checkTimeout());
+            assertEquals(List.of(ch('['), ch('2'), key(ENTER)), feed(ascii("[2\r")));
+        }
+
+        @Test
+        void doubleEscapeBeforeALatePasteStart() {
+            at(0);
+            assertEquals(List.of(), feed(0x1B, 0x1B));
+            at(50);
+            assertEquals(List.of(key(ESCAPE, ALT)), decoder.checkTimeout());
+            assertEquals(List.of(new PasteEvent("z")), feed(concat(ascii("[200~z"), END_MARKER)));
+        }
+
+        @Test
+        void pasteWithPausesAnywhereBelowThePasteTimeoutKeepsItsContentApart() {
+            // Property: whatever pauses below the paste timeout fall between the bytes of a paste,
+            // its content arrives as exactly one PasteEvent, after nothing but the keys that the
+            // start marker resolved to before a pause.
+            byte[] start = ascii("\u001B[200~");
+            List<List<InputEvent>> markerKeys = List.of(List.of(), List.of(key(ESCAPE)), List.of(ch('[', ALT)),
+                    List.of(key(ESCAPE), ch('[')), List.of(ch('[', ALT), ch('2')),
+                    List.of(key(ESCAPE), ch('['), ch('2')), List.of(ch('[', ALT), ch('2'), ch('0')),
+                    List.of(key(ESCAPE), ch('['), ch('2'), ch('0')), List.of(ch('[', ALT), ch('2'), ch('0'), ch('0')),
+                    List.of(key(ESCAPE), ch('['), ch('2'), ch('0'), ch('0')));
+            for (long seed = 1; seed <= 300; seed++) {
+                SplittableRandom random = new SplittableRandom(seed);
+                byte[] content = ascii("q\r".repeat(random.nextInt(1, 20)));
+                byte[] stream = concat(start, content, END_MARKER);
+                long[] clock = {0L};
+                InputDecoder slow = new InputDecoder(Duration.ofMillis(50), () -> clock[0]);
+                List<InputEvent> events = new ArrayList<>();
+                int position = 0;
+                while (position < stream.length) {
+                    int length = Math.min(stream.length - position, random.nextInt(1, 4));
+                    events.addAll(slow.feed(stream, position, length));
+                    position += length;
+                    clock[0] += random.nextLong(0, 9_999) * MS;
+                    events.addAll(slow.checkTimeout());
+                }
+                List<InputEvent> keys = events.subList(0, events.size() - 1);
+                assertEquals(new PasteEvent(new String(content, StandardCharsets.US_ASCII)),
+                        events.get(events.size() - 1), "seed " + seed);
+                assertEquals(true, markerKeys.contains(keys), "seed " + seed + ": " + keys);
+            }
+        }
+    }
+
+
+    /**
+     * Tests a paste that receives nothing for {@link InputDecoder#PASTE_TIMEOUT}: the text so far
+     * arrives, a rest that follows with its end marker is still a paste, and keys that follow
+     * arrive as keys at the escape timeout.
+     *
+     * @author Erik Pförtner
+     */
+    @Nested
+    class StallInsidePaste {
+
+        @NotNull
+        private static final byte[] START = bytes(0x1B, 0x5B, 0x32, 0x30, 0x30, 0x7E);
+        @NotNull
+        private static final byte[] END_MARKER = bytes(0x1B, 0x5B, 0x32, 0x30, 0x31, 0x7E);
+        private static final int CHUNK = 1 << 20;
+
+        @Test
+        void restAfterThePasteTimeoutIsStillAPaste() {
+            at(0);
+            assertEquals(List.of(), feed(concat(START, ascii("ab"))));
+            at(10_000);
+            assertEquals(List.of(new PasteEvent("ab")), decoder.checkTimeout());
+            at(20_000);
+            assertEquals(List.of(new PasteEvent("c\rq")), feed(concat(ascii("c\rq"), END_MARKER)));
+            assertEquals(List.of(ch('x')), feed(ascii("x")));
+        }
+
+        @Test
+        void restInTheFeedThatEndsThePasteIsStillAPaste() {
+            at(0);
+            assertEquals(List.of(), feed(concat(START, ascii("ab"))));
+            at(10_000);
+            assertEquals(List.of(new PasteEvent("ab"), new PasteEvent("c\rq")),
+                    feed(concat(ascii("c\rq"), END_MARKER)));
+        }
+
+        @Test
+        void restInSeveralReadsWithoutAPauseIsStillAPaste() {
+            at(0);
+            assertEquals(List.of(), feed(concat(START, ascii("ab"))));
+            at(10_000);
+            assertEquals(List.of(new PasteEvent("ab")), decoder.checkTimeout());
+            at(20_000);
+            assertEquals(List.of(), feed(ascii("c\r")));
+            assertEquals(Optional.of(Duration.ofMillis(50)), decoder.timeUntilTimeout());
+            at(20_049);
+            assertEquals(List.of(), decoder.checkTimeout());
+            assertEquals(List.of(), feed(ascii("q\u001B[20")));
+            at(20_098);
+            assertEquals(List.of(new PasteEvent("c\rq")), feed(ascii("1~")));
+        }
+
+        @Test
+        void keysAfterAnEndedPasteArriveAtTheEscapeTimeout() {
+            at(0);
+            assertEquals(List.of(), feed(concat(START, ascii("abc"))));
+            at(10_000);
+            assertEquals(List.of(new PasteEvent("abc")), decoder.checkTimeout());
+            assertEquals(Optional.empty(), decoder.timeUntilTimeout());
+            at(12_000);
+            assertEquals(List.of(), feed(0x03));
+            assertEquals(Optional.of(Duration.ofMillis(50)), decoder.timeUntilTimeout());
+            at(12_049);
+            assertEquals(List.of(), decoder.checkTimeout());
+            at(12_050);
+            assertEquals(List.of(ch('c', CONTROL)), decoder.checkTimeout());
+            assertEquals(Optional.empty(), decoder.timeUntilTimeout());
+            assertEquals(List.of(ch('q')), feed(ascii("q")));
+        }
+
+        @Test
+        void escapeAfterAnEndedPasteArrivesAtTheEscapeTimeout() {
+            at(0);
+            assertEquals(List.of(), feed(concat(START, ascii("abc"))));
+            at(10_000);
+            assertEquals(List.of(new PasteEvent("abc")), decoder.checkTimeout());
+            at(12_000);
+            assertEquals(List.of(), feed(0x1B));
+            at(12_050);
+            assertEquals(List.of(key(ESCAPE)), decoder.checkTimeout());
+            assertEquals(Optional.empty(), decoder.timeUntilTimeout());
+            assertEquals(List.of(key(UP)), feed(ascii("\u001B[A")));
+        }
+
+        @Test
+        void heldKeysAreDecodedInOrder() {
+            at(0);
+            assertEquals(List.of(), feed(concat(START, ascii("a"))));
+            at(10_000);
+            assertEquals(List.of(new PasteEvent("a")), decoder.checkTimeout());
+            assertEquals(List.of(), feed(ascii("q\u001B[A\r")));
+            at(10_050);
+            assertEquals(List.of(ch('q'), key(UP), key(ENTER)), decoder.checkTimeout());
+        }
+
+        @Test
+        void aNewPasteAfterAnEndedPasteIsItsOwnPaste() {
+            at(0);
+            assertEquals(List.of(), feed(concat(START, ascii("a"))));
+            at(10_000);
+            assertEquals(List.of(new PasteEvent("a")), decoder.checkTimeout());
+            at(30_000);
+            assertEquals(List.of(new PasteEvent("new")), feed(concat(START, ascii("new"), END_MARKER)));
+        }
+
+        @Test
+        void restThatPausesAgainForTheEscapeTimeoutArrivesAsKeys() {
+            // The documented limit: after the paste timeout, the rest must arrive without a pause
+            // of the escape timeout.
+            at(0);
+            assertEquals(List.of(), feed(concat(START, ascii("a"))));
+            at(10_000);
+            assertEquals(List.of(new PasteEvent("a")), decoder.checkTimeout());
+            assertEquals(List.of(), feed(ascii("b")));
+            at(10_050);
+            assertEquals(List.of(ch('b')), decoder.checkTimeout());
+        }
+
+        @Test
+        void restOfMoreThanOneChunkIsAPasteAgain() {
+            at(0);
+            assertEquals(List.of(), feed(concat(START, ascii("a"))));
+            at(10_000);
+            assertEquals(List.of(new PasteEvent("a")), decoder.checkTimeout());
+            byte[] rest = new byte[CHUNK + 1];
+            Arrays.fill(rest, (byte) 'r');
+            assertEquals(List.of(new PasteEvent("r".repeat(CHUNK))), feed(rest));
+            assertEquals(Optional.of(Duration.ofSeconds(10)), decoder.timeUntilTimeout());
+            at(19_999);
+            assertEquals(List.of(new PasteEvent("rs")), feed(concat(ascii("s"), END_MARKER)));
+        }
+
+        @Test
+        void endMarkerAloneAfterAnEndedPasteAddsNoEvent() {
+            at(0);
+            assertEquals(List.of(), feed(concat(START, ascii("a"))));
+            at(10_000);
+            assertEquals(List.of(new PasteEvent("a")), feed(END_MARKER));
+            assertEquals(Optional.empty(), decoder.timeUntilTimeout());
+        }
+
+        @Test
+        void oneCheckFarInTheFutureResolvesEverythingHeld() {
+            at(0);
+            assertEquals(List.of(), feed(concat(START, ascii("a"))));
+            at(10_000);
+            assertEquals(List.of(new PasteEvent("a")), decoder.checkTimeout());
+            assertEquals(List.of(), feed(concat(START, ascii("b"))));
+            at(100_000);
+            assertEquals(List.of(new PasteEvent("b")), decoder.checkTimeout());
+            assertEquals(List.of(), decoder.checkTimeout());
+            assertEquals(Optional.empty(), decoder.timeUntilTimeout());
+
+            at(200_000);
+            assertEquals(List.of(), feed(concat(ascii("x"), START, ascii("c"))));
+            at(300_000);
+            assertEquals(List.of(ch('x'), new PasteEvent("c")), decoder.checkTimeout());
+            assertEquals(Optional.empty(), decoder.timeUntilTimeout());
+        }
+    }
+
+
+    /**
      * Tests the bounds of a paste: the paste timeout as the way out of a paste without end
      * marker, and the delivery of long pastes in parts of at most 1 MiB.
      *
@@ -1333,6 +1703,9 @@ class InputDecoderTest {
             at(15_000);
             assertEquals(List.of(new PasteEvent("abc\u0003")), decoder.checkTimeout());
             assertEquals(Optional.empty(), decoder.timeUntilTimeout());
+            assertEquals(List.of(), feed(0x03));
+            at(15_050);
+            assertEquals(List.of(ch('c', CONTROL)), decoder.checkTimeout());
             assertEquals(List.of(ch('c', CONTROL)), feed(0x03));
         }
 
@@ -1341,7 +1714,9 @@ class InputDecoderTest {
             at(0);
             assertEquals(List.of(), feed(concat(START, ascii("p"))));
             at(10_000);
-            assertEquals(List.of(new PasteEvent("p"), ch('q')), feed(ascii("q")));
+            assertEquals(List.of(new PasteEvent("p")), feed(ascii("q")));
+            at(10_050);
+            assertEquals(List.of(ch('q')), decoder.checkTimeout());
         }
 
         @Test
@@ -1350,7 +1725,9 @@ class InputDecoderTest {
             assertEquals(List.of(), feed(concat(START, ascii("x\u001B[20"))));
             at(10_000);
             assertEquals(List.of(new PasteEvent("x\u001B[20")), decoder.checkTimeout());
-            assertEquals(List.of(ch('1'), ch('~')), feed(ascii("1~")));
+            assertEquals(List.of(), feed(ascii("1~")));
+            at(10_050);
+            assertEquals(List.of(ch('1'), ch('~')), decoder.checkTimeout());
         }
 
         @Test
