@@ -72,8 +72,15 @@ import java.util.function.LongSupplier;
  * first such pause they arrive as keys and the wait goes on, at the second the decoder stops
  * waiting and decodes everything as usual. A sequence therefore survives up to two pauses, the
  * one that timed it out and one more; the bytes before the second pause arrive as keys. A third
- * pause gives up, so text typed by hand after an Escape or after a sequence that never ends
- * arrives as keys, each at most one escape timeout late.</p>
+ * pause gives up, so text typed by hand after an Escape arrives as keys, each at most one escape
+ * timeout late. After a sequence with parameters whose rest never comes, the wait has no time
+ * limit until the next byte arrives: the next final byte ({@code 0x40} to {@code 0x7E}, which
+ * includes every letter), however much later it is typed, is taken as the final byte of that
+ * sequence instead of arriving as itself, and parameter bytes (digits, space and most
+ * punctuation) that arrive before it without a pause of the escape timeout are taken with it.
+ * Parameter bytes followed by such a pause arrive as keys at the pause, as described above, and
+ * the second pause ends the wait. A control byte such as Enter ends it at once and is decoded as
+ * usual.</p>
  * <p>A paste has a timeout of its own, {@link #PASTE_TIMEOUT}: a paste that receives no byte for
  * that long is ended, and its content so far is delivered. That is the way out of a paste whose
  * end marker never comes. The bytes that follow may still be the rest of the paste, so they are

@@ -80,7 +80,9 @@ reads it out of this file, so there is one copy of it and it cannot drift.
   or the start of a paste, still decodes as that sequence, also when the pause falls directly
   after its first or second byte; only the Escape or Alt+`[` reported at the timeout remains, and
   the rest no longer arrives as key presses. A sequence still decodes after two such pauses. Text
-  typed after an Escape, or after a sequence whose rest never comes, arrives as keys.
+  typed after an Escape arrives as keys. After a sequence with parameters whose rest never comes,
+  the next letter typed, however much later, is taken as the end of that sequence, together with
+  digits or punctuation typed directly before it.
 - A paste whose end marker never comes no longer takes every later key: it ends after
   `InputDecoder.PASTE_TIMEOUT`. A paste of more than 1 MiB arrives as several `PasteEvent`s, so the
   decoder holds at most 1 MiB of it.
