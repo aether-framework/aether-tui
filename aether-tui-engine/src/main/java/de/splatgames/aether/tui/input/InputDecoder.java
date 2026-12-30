@@ -56,14 +56,41 @@ import java.util.function.LongSupplier;
  * continue within {@link #escapeTimeout()} is resolved as keys. A lone ESC becomes Escape,
  * {@code ESC [} becomes Alt+{@code [}, {@code ESC O} becomes Alt+{@code O}, {@code ESC [ [}
  * becomes Alt+{@code [} followed by {@code [}, and a partial UTF-8 character becomes
- * {@code U+FFFD}. A partial escape sequence with parameters is not resolved as keys: it is no
- * longer waited for, but its remaining bytes are still taken as part of it up to its final byte,
- * so a late rest still decodes as the sequence it belongs to and never as key presses. The timer
- * restarts with every byte that extends the pending sequence, so a sequence that arrives in slow
- * pieces still decodes.</p>
+ * {@code U+FFFD}. A partial escape sequence with parameters produces no key; it is no longer
+ * waited for. The timer restarts with every byte that extends the pending sequence, so a sequence
+ * that arrives in slow pieces still decodes.</p>
+ * <p>The keys that a timeout reported stay reported, but the late rest of the sequence is still
+ * recognized. After a timeout the decoder holds the bytes that can continue the sequence instead
+ * of decoding them: after a lone ESC or {@code ESC [}, the bytes that can continue a paste start
+ * {@code ESC [ 2 0 0 ~} or an SGR mouse report {@code ESC [ < Cb ; Cx ; Cy M}; after a sequence
+ * with parameters, the bytes that can continue it, whatever sequence it is. If the held bytes
+ * complete the sequence, the paste opens, or the mouse event or the key arrives. A byte that
+ * cannot continue it ends the wait and is decoded as usual. The held bytes before it are dropped
+ * where the same bytes without the pause would have been dropped too, which is the case for the
+ * parameters of a sequence with parameters and for a broken mouse report from its {@code <} on;
+ * otherwise they arrive as the keys they are. Held bytes have the escape timeout too: at the
+ * first such pause they arrive as keys and the wait goes on, at the second the decoder stops
+ * waiting and decodes everything as usual. A sequence therefore survives up to two pauses, the
+ * one that timed it out and one more; the bytes before the second pause arrive as keys. A third
+ * pause gives up, so text typed by hand after an Escape arrives as keys, each at most one escape
+ * timeout late. After a sequence with parameters whose rest never comes, the wait has no time
+ * limit until the next byte arrives: the next final byte ({@code 0x40} to {@code 0x7E}, which
+ * includes every letter), however much later it is typed, is taken as the final byte of that
+ * sequence instead of arriving as itself, and parameter bytes (digits, space and most
+ * punctuation) that arrive before it without a pause of the escape timeout are taken with it.
+ * Parameter bytes followed by such a pause arrive as keys at the pause, as described above, and
+ * the second pause ends the wait. A control byte such as Enter ends it at once and is decoded as
+ * usual.</p>
  * <p>A paste has a timeout of its own, {@link #PASTE_TIMEOUT}: a paste that receives no byte for
- * that long is ended as if its end marker had arrived, and the decoder returns to decoding keys.
- * That is the way out of a paste whose end marker never comes.</p>
+ * that long is ended, and its content so far is delivered. That is the way out of a paste whose
+ * end marker never comes. The bytes that follow may still be the rest of the paste, so they are
+ * held, for at most one second after the first of them: if the end marker arrives before they
+ * pause for the escape timeout and within that second, they are delivered as one more
+ * {@link PasteEvent}; otherwise they are decoded as keys, and from then on input is decoded as
+ * usual. A rest that pauses again for the escape timeout, or that takes longer than one second to
+ * arrive, is therefore decoded as keys up to that point; the decoder cannot tell it from keys
+ * typed after a paste whose end marker was lost. Held bytes that end with a new paste start are
+ * decoded as usual at once, so a key typed just before a new paste stays a key.</p>
  * <p>The decoder does not run a timer of its own. Its owner resolves an expired sequence by
  * calling {@link #checkTimeout()} when no input arrives; {@link #timeUntilTimeout()} says how
  * long a read may wait before that call is due. {@link #feed(byte[], int, int)} also resolves an
@@ -87,10 +114,11 @@ import java.util.function.LongSupplier;
  * does not read it. A clock that goes backwards never expires a pending sequence.</p>
  *
  * <h2>Performance Notes</h2>
- * <p>Decoding is a single pass over the bytes with constant work per byte; escape sequence
- * parameters are held in a fixed 64-byte buffer. Paste content is held until the paste ends or
- * 1 MiB of it has arrived, whichever comes first. Apart from the events themselves, a call
- * allocates one list for its result.</p>
+ * <p>Decoding is a single pass over the bytes with constant work per byte; a byte held after a
+ * timeout is decoded at most once more. Escape sequence parameters are held in fixed buffers of
+ * at most 65 bytes. Paste content, and bytes held after a paste timeout, are held until the paste
+ * ends or 1 MiB of it has arrived, whichever comes first. Apart from the events themselves, a
+ * call allocates one list for its result.</p>
  *
  * <h2>Thread Safety</h2>
  * <p>Not thread-safe. The decoder is mutable and its state is confined to the thread that owns
@@ -146,8 +174,10 @@ public final class InputDecoder {
      * How long a bracketed paste may wait for its next byte before it is ended: 10 seconds.
      *
      * <p>A terminal sends a paste in one burst, so a pause this long means that the end marker is
-     * not coming. The content received so far is then delivered as a {@link PasteEvent}, and the
-     * following bytes are decoded as keys again. Every byte of the paste restarts the timer.</p>
+     * not coming, or that the input stalled. The content received so far is then delivered as a
+     * {@link PasteEvent}. The following bytes are held until they either end with the end marker,
+     * and are delivered as the rest of the paste, or pause for the escape timeout, and are decoded
+     * as keys; from then on keys arrive as usual. Every byte of the paste restarts the timer.</p>
      *
      * @since 0.1.1
      */
@@ -156,6 +186,16 @@ public final class InputDecoder {
 
     /** {@link #PASTE_TIMEOUT} in nanoseconds. */
     private static final long PASTE_TIMEOUT_NANOS = PASTE_TIMEOUT.toNanos();
+
+    /**
+     * How long the bytes after a paste timeout are held at most, counted from the first of them:
+     * one second, in nanoseconds.
+     *
+     * <p>A pause of the escape timeout ends the hold earlier. This bound is for input that keeps
+     * coming without such a pause, such as a held key that repeats: it arrives at the latest one
+     * second late. A rest of the paste that takes longer to arrive is decoded as keys.</p>
+     */
+    private static final long PASTE_TAIL_LIMIT_NANOS = Duration.ofSeconds(1).toNanos();
 
     /**
      * The most paste content held before it is delivered as a {@link PasteEvent} of its own:
@@ -195,11 +235,37 @@ public final class InputDecoder {
     @NotNull
     private static final byte[] PASTE_END = {0x1B, '[', '2', '0', '1', '~'};
 
+    /** The start marker of a bracketed paste, {@code ESC [ 2 0 0 ~}, recognized at the end of a paste tail. */
+    @NotNull
+    private static final byte[] PASTE_START = {0x1B, '[', '2', '0', '0', '~'};
+
+    /**
+     * The start marker of a bracketed paste without its ESC, {@code [ 2 0 0 ~}, matched in
+     * {@link State#LATE_INTRODUCER}.
+     */
+    @NotNull
+    private static final byte[] LATE_PASTE_START = {'[', '2', '0', '0', '~'};
+
+    /**
+     * What the next byte means for the bytes held in {@link State#LATE_INTRODUCER}, as decided by
+     * {@link #lateVerdict(int)}.
+     */
+    private enum LateVerdict {
+        /** The byte may still continue the sequence; it is held too. */
+        CONTINUE,
+        /** The byte is the final byte that completes the sequence. */
+        COMPLETE,
+        /** The byte cannot continue the sequence; the wait for its rest ends. */
+        NONE
+    }
+
     /**
      * The states of the decoder's byte-level state machine.
      *
      * <p>Every state other than {@link #GROUND} holds an unfinished sequence that a timeout can
-     * resolve: {@link #PASTE} the paste timeout, the others the escape timeout.</p>
+     * resolve: {@link #PASTE} the paste timeout, the others the escape timeout.
+     * {@link #LATE_INTRODUCER} and {@link #PASTE_TAIL} are entered only by a timeout, and hold a
+     * timer only while they hold bytes.</p>
      */
     private enum State {
         /** Nothing is pending; the next byte starts a new key or sequence. */
@@ -217,7 +283,17 @@ public final class InputDecoder {
         /** Inside a multi-byte UTF-8 character. */
         UTF8,
         /** Inside a bracketed paste; collecting content until the end marker. */
-        PASTE
+        PASTE,
+        /**
+         * After a timeout resolved a lone {@code ESC}, an {@code ESC [} or a {@code CSI} sequence
+         * with parameters; holding the bytes that may still complete it, in {@code late}.
+         */
+        LATE_INTRODUCER,
+        /**
+         * After a paste ended by {@link InputDecoder#PASTE_TIMEOUT}; holding the bytes that may be its rest
+         * until the end marker or a pause of the escape timeout.
+         */
+        PASTE_TAIL
     }
 
     /** The escape timeout as given to the constructor, returned by {@link #escapeTimeout()}. */
@@ -275,16 +351,49 @@ public final class InputDecoder {
     private int bodyLength;
 
     /**
-     * Whether the escape timeout passed while a {@code CSI} sequence with parameters was pending.
-     *
-     * <p>Such a sequence stays in {@link State#CSI_PARAMS} or {@link State#CSI_IGNORE} so that its
-     * remaining bytes are still consumed as part of it, but it no longer counts as pending: no
-     * timer runs for it. Cleared by the next byte in {@link State#GROUND}, which every new
-     * sequence passes through.</p>
+     * Whether the sequence held in {@link State#LATE_INTRODUCER} had parameters when it timed out,
+     * so that any final byte completes it; otherwise only a paste start or a mouse report does.
      */
-    private boolean lateSequence;
+    private boolean lateAnySequence;
 
-    /** The content of the bracketed paste in progress; {@code null} whenever no paste is in progress. */
+    /**
+     * The number of times held bytes of {@link State#LATE_INTRODUCER} paused for the escape
+     * timeout; at the second time the decoder stops waiting for the rest.
+     */
+    private int latePauses;
+
+    /**
+     * The clock reading of the {@link #feed(byte[], int, int)} call that held the first byte of
+     * a {@link State#PASTE_TAIL}; the origin of {@link #PASTE_TAIL_LIMIT_NANOS}.
+     */
+    private long tailSince;
+
+    /** The number of leading bytes of {@link #PASTE_START} matched by the latest bytes of a paste tail. */
+    private int tailStartMatch;
+
+    /**
+     * The bytes after the ESC of a sequence that a timeout resolved, in state
+     * {@link State#LATE_INTRODUCER}: {@code [}, the parameters it had, and what followed. Only the first
+     * {@link #lateLength} bytes are valid; one more than {@link #MAX_BODY}, because the
+     * {@code [} is not part of the body.
+     */
+    @NotNull
+    private final byte[] late = new byte[MAX_BODY + 1];
+
+    /** The number of bytes of {@link #late} that belong to the sequence. */
+    private int lateLength;
+
+    /**
+     * The number of leading bytes of {@link #late} that are accounted for: the {@code [} of an
+     * Alt+{@code [}, the parameters of a sequence that produced no key, or bytes released as keys
+     * by a timeout. The bytes after them are held.
+     */
+    private int lateReleased;
+
+    /**
+     * The content of the bracketed paste in progress, or the bytes held after a paste timeout in
+     * state {@link State#PASTE_TAIL}; {@code null} whenever neither is in progress.
+     */
     @Nullable
     private ByteArrayOutputStream pasteContent;
 
@@ -420,14 +529,18 @@ public final class InputDecoder {
         final long now = this.clock.getAsLong();
         final List<InputEvent> out = new ArrayList<>();
         if (isExpired(now)) {
-            resolvePending(out);
+            expire(out, now);
         }
+        final boolean emptyTail = this.state == State.PASTE_TAIL && !isPending();
         final int end = offset + length;
         for (int i = offset; i < end; i++) {
             process(bytes[i] & 0xFF, out);
         }
         if (length > 0 && isPending()) {
             this.pendingSince = now;
+            if (emptyTail && this.state == State.PASTE_TAIL) {
+                this.tailSince = now;
+            }
         }
         return result(out);
     }
@@ -437,19 +550,25 @@ public final class InputDecoder {
      *
      * <p>A sequence has timed out when at least {@link #escapeTimeout()} has elapsed since the
      * last {@link #feed(byte[], int, int)} call that extended it. It is then resolved as
-     * follows, and the decoder starts afresh:</p>
+     * follows:</p>
      * <ul>
      *   <li>a lone ESC - Escape; two ESCs - Alt+Escape;</li>
      *   <li>{@code ESC [} - Alt+{@code [}; {@code ESC O} - Alt+{@code O} (with a preceding ESC:
      *       Alt+Escape followed by the plain character);</li>
      *   <li>{@code ESC [ [} - Alt+{@code [} followed by {@code [};</li>
      *   <li>an escape sequence with parameters but no final byte - no event (with a preceding ESC:
-     *       Escape); the sequence is no longer waited for, but the bytes that follow up to its
-     *       final byte still belong to it, so a late rest decodes as that sequence;</li>
+     *       Escape); a sequence too long to keep is dropped;</li>
      *   <li>a partial UTF-8 character - {@code U+FFFD}, with Alt if an ESC preceded it;</li>
      *   <li>a paste that received no byte for {@link #PASTE_TIMEOUT} - a {@link PasteEvent} with
-     *       the content received so far.</li>
+     *       the content received so far; the bytes that follow are held as its possible rest;</li>
+     *   <li>bytes held after a paste timeout, at a pause of the escape timeout or one second after
+     *       the first of them - decoded as keys, as if they had just arrived;</li>
+     *   <li>bytes held for the late rest of a sequence - the keys they are; at the second such
+     *       pause the decoder stops waiting for the rest.</li>
      * </ul>
+     * <p>After a lone ESC, an {@code ESC [}, a sequence with parameters and a paste, the decoder
+     * keeps waiting for a late rest, as the class documentation describes; in every other case it
+     * starts afresh.</p>
      * <p>When nothing is pending or the timeout has not passed yet, the call returns an empty list
      * and changes nothing. Calling it repeatedly is harmless.</p>
      *
@@ -470,7 +589,7 @@ public final class InputDecoder {
             return List.of();
         }
         final List<InputEvent> out = new ArrayList<>(2);
-        resolvePending(out);
+        expire(out, now);
         return result(out);
     }
 
@@ -479,10 +598,10 @@ public final class InputDecoder {
      *
      * <p>The result is empty when no sequence is pending. It is {@link Duration#ZERO} once the
      * timeout has passed, and never more than the timeout of what is pending:
-     * {@link #escapeTimeout()} for an escape sequence or a UTF-8 character, {@link #PASTE_TIMEOUT}
-     * for a paste in progress. If the clock has gone backwards, it is the full timeout. A reader
-     * loop uses it as the wait of its next read, so that {@link #checkTimeout()} runs on
-     * time.</p>
+     * {@link #escapeTimeout()} for an escape sequence, a UTF-8 character or bytes held after a
+     * timeout, {@link #PASTE_TIMEOUT} for a paste in progress. If the clock has gone backwards, it
+     * is the full timeout. A reader loop uses it as the wait of its next read, so that
+     * {@link #checkTimeout()} runs on time.</p>
      *
      * <h4>Example</h4>
      * <pre>{@code
@@ -500,8 +619,12 @@ public final class InputDecoder {
             return Optional.empty();
         }
         final long timeout = currentTimeoutNanos();
-        final long elapsed = Math.clamp(now - this.pendingSince, 0L, timeout);
-        return Optional.of(Duration.ofNanos(timeout - elapsed));
+        long remaining = timeout - Math.clamp(now - this.pendingSince, 0L, timeout);
+        if (this.state == State.PASTE_TAIL) {
+            remaining = Math.min(remaining,
+                    PASTE_TAIL_LIMIT_NANOS - Math.clamp(now - this.tailSince, 0L, PASTE_TAIL_LIMIT_NANOS));
+        }
+        return Optional.of(Duration.ofNanos(remaining));
     }
 
     /**
@@ -542,17 +665,19 @@ public final class InputDecoder {
     /**
      * Returns whether an unfinished sequence is waiting that a timeout can resolve.
      *
-     * <p>A {@code CSI} sequence whose escape timeout has already passed does not count: it waits
-     * for its final byte without a timer.</p>
+     * <p>{@link State#LATE_INTRODUCER} and {@link State#PASTE_TAIL} do not count while they hold
+     * no byte: they wait for the next byte without a timer.</p>
      *
-     * @return {@code false} in {@link State#GROUND} and for a late {@code CSI} sequence;
-     *         {@code true} otherwise
+     * @return {@code false} in {@link State#GROUND} and for a late introducer or paste tail
+     *         without held bytes; {@code true} otherwise
      */
     @Contract(pure = true)
     private boolean isPending() {
         return switch (this.state) {
             case ESC_SEEN, SS3, CONSOLE_FKEY, UTF8, PASTE -> true;
-            case CSI_PARAMS, CSI_IGNORE -> !this.lateSequence;
+            case CSI_PARAMS, CSI_IGNORE -> true;
+            case LATE_INTRODUCER -> this.lateLength > this.lateReleased;
+            case PASTE_TAIL -> this.endMatch > 0 || this.pasteContent.size() > 0;
             case GROUND -> false;
         };
     }
@@ -568,20 +693,26 @@ public final class InputDecoder {
     }
 
     /**
-     * Returns whether a pending sequence has waited at least the escape timeout.
+     * Returns whether a pending sequence has waited at least its timeout, or a paste tail has
+     * been held for {@link #PASTE_TAIL_LIMIT_NANOS}.
      *
      * <p>A clock that went backwards yields a negative difference and therefore never expires a
      * sequence.</p>
      *
      * @param now the clock reading of the current public call
      * @return {@code true} if a sequence is pending and {@code now - pendingSince} is at least
-     *         the timeout
+     *         the timeout, or a paste tail is held and {@code now - tailSince} is at least its
+     *         limit
      */
     @Contract(pure = true)
     private boolean isExpired(final long now) {
         // Subtraction rather than comparing now with pendingSince + timeout keeps a clock whose
         // readings wrap around Long.MAX_VALUE correct.
-        return isPending() && now - this.pendingSince >= currentTimeoutNanos();
+        if (!isPending()) {
+            return false;
+        }
+        return now - this.pendingSince >= currentTimeoutNanos()
+                || (this.state == State.PASTE_TAIL && now - this.tailSince >= PASTE_TAIL_LIMIT_NANOS);
     }
 
     /**
@@ -606,6 +737,8 @@ public final class InputDecoder {
                 case CONSOLE_FKEY -> consoleFunctionKey(b, out);
                 case UTF8 -> utf8(b, out);
                 case PASTE -> paste(b, out);
+                case LATE_INTRODUCER -> lateIntroducer(b, out);
+                case PASTE_TAIL -> pasteTail(b, out);
             };
         } while (reprocess);
     }
@@ -622,7 +755,6 @@ public final class InputDecoder {
      * @return always {@code false}: the byte is consumed
      */
     private boolean ground(@Range(from = 0, to = 0xFF) final int b, @NotNull final List<InputEvent> out) {
-        this.lateSequence = false;
         if (b == ESC) {
             this.state = State.ESC_SEEN;
             this.altPrefix = false;
@@ -855,7 +987,9 @@ public final class InputDecoder {
      * written, so that the marker never ends up in the content, even when it arrives split across
      * calls. On a mismatch the held-back prefix is written as content. The finished content is
      * decoded as UTF-8 in one piece; content beyond {@link #MAX_PASTE_CHUNK} is delivered ahead
-     * by {@link #flushPasteChunk(List)}.</p>
+     * by {@link #flushPasteChunk(List)}. In {@link State#PASTE_TAIL} the same matching applies,
+     * except that an end marker without content before it delivers no event, because the content
+     * before the timeout has already been delivered.</p>
      *
      * @param b   the unsigned byte
      * @param out the list the paste events are appended to
@@ -866,10 +1000,12 @@ public final class InputDecoder {
             this.endMatch++;
             if (this.endMatch == PASTE_END.length) {
                 final byte[] content = this.pasteContent.toByteArray();
+                if (content.length > 0 || this.state == State.PASTE) {
+                    out.add(new PasteEvent(Utf8Decoder.decode(content, 0, content.length)));
+                }
                 this.pasteContent = null;
                 this.endMatch = 0;
                 this.state = State.GROUND;
-                out.add(new PasteEvent(Utf8Decoder.decode(content, 0, content.length)));
             }
             return false;
         }
@@ -884,6 +1020,280 @@ public final class InputDecoder {
             this.pasteContent.write(b);
         }
         return false;
+    }
+
+    /**
+     * Handles a byte after a paste that {@link #PASTE_TIMEOUT} ended, while it may still be the
+     * rest of that paste.
+     *
+     * <p>The byte is held and matched against the end marker exactly as in a paste, by
+     * {@link #paste(int, List)}; the end marker delivers the held bytes as a {@link PasteEvent}.
+     * Held bytes that end with the start marker, as {@link #tailStartMatch} tracks, are not a
+     * rest: a new paste begins, so they are
+     * decoded as usual at once by {@link #replayTail(List)}, which leaves the decoder in that
+     * paste. Held bytes of {@link #MAX_PASTE_CHUNK} are the rest of the old paste, because nobody
+     * types that much in the time a tail is held. A pause, or the end of
+     * {@link #PASTE_TAIL_LIMIT_NANOS}, ends the tail in {@link #expire(List, long)} instead.</p>
+     *
+     * @param b   the unsigned byte
+     * @param out the list the events are appended to
+     * @return {@code true} if the tail became a paste and the byte must be decoded again in state
+     *         {@link State#PASTE}
+     */
+    private boolean pasteTail(@Range(from = 0, to = 0xFF) final int b, @NotNull final List<InputEvent> out) {
+        if (this.pasteContent.size() >= MAX_PASTE_CHUNK) {
+            this.state = State.PASTE;
+            return true;
+        }
+        if (b == PASTE_START[this.tailStartMatch]) {
+            this.tailStartMatch++;
+        } else {
+            // ESC occurs only at the start of the marker, as in paste(int, List).
+            this.tailStartMatch = b == ESC ? 1 : 0;
+        }
+        paste(b, out);
+        if (this.state == State.PASTE_TAIL && this.tailStartMatch == PASTE_START.length) {
+            replayTail(out);
+        }
+        return false;
+    }
+
+    /**
+     * Ends a paste tail: its held bytes are not the rest of the paste, so they are decoded from
+     * {@link State#GROUND} as if they had just arrived.
+     *
+     * <p>The held bytes can leave a new sequence pending; its timer is the one of the tail, so
+     * {@link #expire(List, long)} resolves it at once if it has waited long enough.</p>
+     *
+     * @param out the list the decoded events are appended to
+     */
+    private void replayTail(@NotNull final List<InputEvent> out) {
+        this.pasteContent.write(PASTE_END, 0, this.endMatch);
+        final byte[] held = this.pasteContent.toByteArray();
+        this.pasteContent = null;
+        this.endMatch = 0;
+        this.state = State.GROUND;
+        for (final byte b : held) {
+            process(b & 0xFF, out);
+        }
+    }
+
+    /**
+     * Handles a byte while the decoder waits for the late rest of a sequence that a timeout
+     * resolved.
+     *
+     * <p>A byte that may continue the sequence is held. A byte that completes it dispatches the
+     * sequence through {@link #dispatchCsi(int, List)}, which opens a paste, reports a mouse event
+     * or a key, or drops it; the held bytes were part of it and produce no key. Any other byte ends
+     * the wait: the held bytes are dropped or released as keys, as
+     * {@link #heldBytesAreSequence()} decides. The byte is then decoded again in state
+     * {@link State#GROUND}, except a final byte of a dropped sequence, which is dropped with it.</p>
+     *
+     * @param b   the unsigned byte
+     * @param out the list the resulting events are appended to
+     * @return {@code true} if the byte must be decoded again in state {@link State#GROUND}
+     */
+    private boolean lateIntroducer(@Range(from = 0, to = 0xFF) final int b, @NotNull final List<InputEvent> out) {
+        return switch (lateVerdict(b)) {
+            case CONTINUE -> {
+                this.late[this.lateLength++] = (byte) b;
+                yield false;
+            }
+            case COMPLETE -> {
+                this.bodyLength = this.lateLength - 1;
+                System.arraycopy(this.late, 1, this.body, 0, this.bodyLength);
+                endLate();
+                this.state = State.GROUND;
+                dispatchCsi(b, out);
+                this.bodyLength = 0;
+                yield false;
+            }
+            case NONE -> {
+                final boolean sequence = heldBytesAreSequence();
+                if (!sequence) {
+                    releaseLate(out);
+                }
+                endLate();
+                this.state = State.GROUND;
+                // A dropped sequence takes a final byte with it, as it would without the pause.
+                yield !(sequence && b >= 0x40 && b <= 0x7E);
+            }
+        };
+    }
+
+    /**
+     * Returns whether the held bytes of {@link State#LATE_INTRODUCER} are dropped rather than
+     * released as keys when a byte ends the wait.
+     *
+     * <p>They are dropped where the same bytes without the pause would have been dropped: after a
+     * sequence with parameters they are more of its parameters, and after a lone ESC or
+     * {@code ESC [} a held run from {@code <} on is a broken mouse report. Other held bytes after
+     * a lone ESC or {@code ESC [} are a {@code [} or the start of {@code 2 0 0 ~}, which arrive as
+     * keys, as typed text would.</p>
+     *
+     * @return {@code true} if the held bytes are dropped
+     */
+    @Contract(pure = true)
+    private boolean heldBytesAreSequence() {
+        if (this.lateAnySequence) {
+            return true;
+        }
+        return this.lateLength > 1 && this.late[1] == '<' && this.lateReleased <= 1;
+    }
+
+    /**
+     * Decides what the next byte means for the bytes held in {@link State#LATE_INTRODUCER}.
+     *
+     * <p>After a sequence with parameters, any parameter byte continues it and any final byte
+     * completes it, as without the pause. After a lone ESC or {@code ESC [}, only two sequences
+     * are waited for, because only their late rest would otherwise turn into keys that no key
+     * press sends: the paste start {@code [ 2 0 0 ~} and the SGR mouse report {@code [ <} digits
+     * and two {@code ;} {@code M} or {@code m}. A byte that does not fit into {@link #late} ends
+     * the wait.</p>
+     *
+     * @param b the unsigned byte
+     * @return the verdict; never {@code null}
+     */
+    @Contract(pure = true)
+    @NotNull
+    private LateVerdict lateVerdict(@Range(from = 0, to = 0xFF) final int b) {
+        final int n = this.lateLength;
+        if (this.lateAnySequence) {
+            if (b >= 0x20 && b <= 0x3F) {
+                return n < this.late.length ? LateVerdict.CONTINUE : LateVerdict.NONE;
+            }
+            return b >= 0x40 && b <= 0x7E ? LateVerdict.COMPLETE : LateVerdict.NONE;
+        }
+        if (n == 0) {
+            return b == '[' ? LateVerdict.CONTINUE : LateVerdict.NONE;
+        }
+        if (n == 1) {
+            return b == LATE_PASTE_START[1] || b == '<' ? LateVerdict.CONTINUE : LateVerdict.NONE;
+        }
+        if (this.late[1] != '<') {
+            if (b != LATE_PASTE_START[n]) {
+                return LateVerdict.NONE;
+            }
+            return n == LATE_PASTE_START.length - 1 ? LateVerdict.COMPLETE : LateVerdict.CONTINUE;
+        }
+        if ((b >= '0' && b <= '9') || b == ';') {
+            return n < this.late.length ? LateVerdict.CONTINUE : LateVerdict.NONE;
+        }
+        return (b == 'M' || b == 'm') && hasMouseReportShape() ? LateVerdict.COMPLETE : LateVerdict.NONE;
+    }
+
+    /**
+     * Returns whether the held bytes after {@code [ <} are three non-empty fields of digits
+     * separated by {@code ;}, the shape of an SGR mouse report.
+     *
+     * @return {@code true} if they have that shape
+     */
+    @Contract(pure = true)
+    private boolean hasMouseReportShape() {
+        int separators = 0;
+        boolean fieldEmpty = true;
+        for (int i = 2; i < this.lateLength; i++) {
+            if (this.late[i] == ';') {
+                if (fieldEmpty) {
+                    return false;
+                }
+                separators++;
+                fieldEmpty = true;
+            } else {
+                fieldEmpty = false;
+            }
+        }
+        return separators == 2 && !fieldEmpty;
+    }
+
+    /**
+     * Reports the held bytes of {@link State#LATE_INTRODUCER} as the keys they are, without
+     * leaving the state, so that later bytes can still complete the sequence.
+     *
+     * @param out the list the keys are appended to
+     */
+    private void releaseLate(@NotNull final List<InputEvent> out) {
+        for (int i = this.lateReleased; i < this.lateLength; i++) {
+            emitKey(new KeyEvent.CharKey(this.late[i], Modifiers.NONE), out);
+        }
+        this.lateReleased = this.lateLength;
+    }
+
+    /**
+     * Starts waiting in {@link State#LATE_INTRODUCER} for the rest of a sequence that a timeout
+     * resolved, with the first {@code length} bytes of {@link #late} already accounted for: as
+     * keys that were reported, or as parameters that produced no key.
+     *
+     * @param length      the number of bytes of {@link #late} that are set
+     * @param anySequence whether the sequence had parameters, so that any final byte completes it
+     */
+    private void startLate(@Range(from = 0, to = MAX_BODY + 1) final int length, final boolean anySequence) {
+        this.state = State.LATE_INTRODUCER;
+        this.lateLength = length;
+        this.lateReleased = length;
+        this.lateAnySequence = anySequence;
+        this.latePauses = 0;
+    }
+
+    /** Forgets the bytes of {@link State#LATE_INTRODUCER}; the caller sets the next state. */
+    private void endLate() {
+        this.lateLength = 0;
+        this.lateReleased = 0;
+        this.lateAnySequence = false;
+        this.latePauses = 0;
+    }
+
+    /**
+     * Resolves the pending sequence whose timeout has passed, for {@link #feed(byte[], int, int)}
+     * and {@link #checkTimeout()}.
+     *
+     * <p>Unlike the handlers, which end a sequence because of the byte they see, a timeout may be
+     * followed by the late rest of the sequence. So a lone ESC, an {@code ESC [} and a
+     * {@code CSI} sequence with parameters continue in {@link State#LATE_INTRODUCER} after their
+     * keys, if any, are reported, and a paste ended by {@link #PASTE_TIMEOUT} continues in
+     * {@link State#PASTE_TAIL}. Held bytes of a late introducer are released as keys at their
+     * first pause; at the second the wait ends. Held bytes of a paste tail are decoded as keys.
+     * Everything else, a {@code CSI} sequence too long to keep included, is resolved by
+     * {@link #resolvePending(List)}.</p>
+     *
+     * <p>Resolving held bytes can leave a new sequence pending whose bytes arrived when the held
+     * ones did; it is resolved too if its own timeout has passed since then. The loop ends: each
+     * round leaves either a state without a timer or a sequence that has not expired.</p>
+     *
+     * @param out the list the resolved events are appended to
+     * @param now the clock reading of the current public call
+     */
+    private void expire(@NotNull final List<InputEvent> out, final long now) {
+        do {
+            switch (this.state) {
+                case ESC_SEEN -> {
+                    resolvePending(out);
+                    startLate(0, false);
+                }
+                case CSI_PARAMS -> {
+                    final int length = this.bodyLength;
+                    this.late[0] = '[';
+                    System.arraycopy(this.body, 0, this.late, 1, length);
+                    resolvePending(out);
+                    startLate(length + 1, length > 0);
+                }
+                case LATE_INTRODUCER -> {
+                    releaseLate(out);
+                    if (++this.latePauses == 2) {
+                        endLate();
+                        this.state = State.GROUND;
+                    }
+                }
+                case PASTE -> {
+                    resolvePending(out);
+                    this.state = State.PASTE_TAIL;
+                    this.pasteContent = new ByteArrayOutputStream();
+                    this.tailStartMatch = 0;
+                }
+                case PASTE_TAIL -> replayTail(out);
+                case CSI_IGNORE, SS3, CONSOLE_FKEY, UTF8, GROUND -> resolvePending(out);
+            }
+        } while (isExpired(now));
     }
 
     /**
@@ -950,23 +1360,24 @@ public final class InputDecoder {
      *
      * <p>Shared by the timeouts and by the handlers that see a byte which cannot continue the
      * sequence, so both paths resolve a partial sequence identically; the table is in
-     * {@link #checkTimeout()}. A {@code CSI} sequence with parameters is the exception: it stays
-     * in its state as a late sequence, so that the rest of it is still consumed when it arrives
-     * instead of being read as keys. Only the timeouts reach this method for such a sequence,
-     * because the handlers end it themselves.</p>
+     * {@link #checkTimeout()}. A {@code CSI} sequence with parameters, or one too long to keep,
+     * produces no key; after a timeout {@link #expire(List, long)} keeps waiting for its rest
+     * instead of calling this method.</p>
      *
      * @param out the list the resolved events are appended to
      */
     private void resolvePending(@NotNull final List<InputEvent> out) {
-        if ((this.state == State.CSI_PARAMS && this.bodyLength > 0) || this.state == State.CSI_IGNORE) {
-            nonKeyOutcome(out);
-            this.lateSequence = true;
-            return;
-        }
         switch (this.state) {
             case ESC_SEEN -> out.add(new KeyEvent.SpecialKey(
                     KeyEvent.SpecialKeyType.ESCAPE, this.altPrefix ? Modifiers.ALT : Modifiers.NONE));
-            case CSI_PARAMS -> introducerAsAltKey('[', out);
+            case CSI_PARAMS -> {
+                if (this.bodyLength == 0) {
+                    introducerAsAltKey('[', out);
+                } else {
+                    nonKeyOutcome(out);
+                }
+            }
+            case CSI_IGNORE -> nonKeyOutcome(out);
             case SS3 -> introducerAsAltKey('O', out);
             case CONSOLE_FKEY -> {
                 introducerAsAltKey('[', out);
@@ -980,12 +1391,19 @@ public final class InputDecoder {
                 this.endMatch = 0;
                 out.add(new PasteEvent(Utf8Decoder.decode(content, 0, content.length)));
             }
-            case CSI_IGNORE, GROUND -> {
+            case LATE_INTRODUCER -> {
+                releaseLate(out);
+                endLate();
+            }
+            case PASTE_TAIL -> {
+                replayTail(out);
+                return;
+            }
+            case GROUND -> {
             }
         }
         this.state = State.GROUND;
         this.altPrefix = false;
-        this.lateSequence = false;
         this.utf8.reset();
         this.bodyLength = 0;
     }

@@ -32,6 +32,13 @@ class InputDecoderFuzzTest {
     @NotNull
     private static final byte[] END_MARKER = {0x1B, '[', '2', '0', '1', '~'};
 
+    /** The keys that bytes of the start marker can become when a pause follows them. */
+    @NotNull
+    private static final List<InputEvent> MARKER_KEYS = List.of(
+            new KeyEvent.SpecialKey(KeyEvent.SpecialKeyType.ESCAPE, Modifiers.NONE),
+            new KeyEvent.CharKey('[', Modifiers.ALT), new KeyEvent.CharKey('[', Modifiers.NONE),
+            new KeyEvent.CharKey('2', Modifiers.NONE), new KeyEvent.CharKey('0', Modifiers.NONE));
+
     @FuzzTest(maxDuration = "30s")
     void anyInputKeepsTheTimingContract(@NotNull final FuzzedDataProvider data) {
         final long[] clock = {data.consumeLong()};
@@ -88,18 +95,25 @@ class InputDecoderFuzzTest {
         final InputDecoder decoder = new InputDecoder(Duration.ofMillis(50), () -> clock[0]);
         final List<InputEvent> events = new ArrayList<>();
         int position = 0;
+        int markerPauses = 0;
         while (position < stream.length) {
             final int length = Math.min(stream.length - position, data.consumeInt(1, 64));
             events.addAll(decoder.feed(stream, position, length));
             position += length;
-            // A pause directly after ESC or ESC [ makes them the keys Escape and Alt+[; any later
-            // pause shorter than the paste timeout must not matter.
-            if (position > 2) {
+            if (position >= START.length || markerPauses < 2) {
+                markerPauses += position < START.length ? 1 : 0;
                 clock[0] += data.consumeLong(0, 9_999) * MS;
                 events.addAll(decoder.checkTimeout());
             }
         }
-        assertEquals(List.of(new PasteEvent(Utf8Decoder.decode(content, 0, content.length))), events);
+        // A pause inside the start marker turns the bytes before it into keys; with at most two
+        // pauses there, the content stays one paste whatever the pauses below the paste timeout.
+        final List<InputEvent> markerKeys = events.subList(0, events.size() - 1);
+        assertTrue(markerKeys.size() <= 5, markerKeys.toString());
+        for (final InputEvent key : markerKeys) {
+            assertTrue(MARKER_KEYS.contains(key), markerKeys.toString());
+        }
+        assertEquals(new PasteEvent(Utf8Decoder.decode(content, 0, content.length)), events.getLast());
     }
 
     /**

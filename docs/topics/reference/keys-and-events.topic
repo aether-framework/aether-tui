@@ -69,11 +69,24 @@
         <p>The modifiers are shift, alt, and control. Many terminals keep Shift with the mouse for selecting text.</p>
     </chapter>
     <chapter title="Paste and window size" id="paste-and-size">
-        <p>Pasted text arrives as one <code>PasteEvent</code> and is not decoded as key presses. Its text is as it was sent, with line breaks and control
-            characters, see <a href="show-text-you-do-not-trust.topic">Show text you do not trust</a>.</p>
-        <p>A paste of more than 1 MiB arrives as several <code>PasteEvent</code>s one after the other. If no part of a paste arrives for 10 seconds,
-            the text so far arrives as a <code>PasteEvent</code>, and keys work again. The terminal marks the end of a paste with a sequence. Pasted
-            text that contains this sequence stays apart from keys only if the terminal removes the sequence from it.</p>
+        <p>Pasted text arrives as one <code>PasteEvent</code> and is not decoded as key presses, except in the cases of the table. Its text is
+            as it was sent, with line breaks and control characters, see <a href="show-text-you-do-not-trust.topic">Show text you do not trust</a>.</p>
+        <p>The terminal marks a paste with a start mark, <code>ESC [ 2 0 0 ~</code>, and an end mark. A pause is a time of the escape timeout
+            without input, 50 ms by default. Pauses and long pastes arrive like this:</p>
+        <table>
+            <tr><td>Input</td><td>What arrives</td></tr>
+            <tr><td>a pause after the first byte of the start mark</td><td>an <code>ESCAPE</code> key, then the <code>PasteEvent</code></td></tr>
+            <tr><td>a pause after its second byte</td><td>an <code>Alt+[</code> key, then the <code>PasteEvent</code></td></tr>
+            <tr><td>a pause after a later byte of the start mark</td><td>the <code>PasteEvent</code> alone</td></tr>
+            <tr><td>a second pause in the start mark</td><td>the bytes between the two pauses as plain characters, then the <code>PasteEvent</code></td></tr>
+            <tr><td>a third pause in the start mark</td><td>the rest as keys, the pasted text included, so text typed by hand after Escape never becomes a paste</td></tr>
+            <tr><td>more than 1 MiB of pasted text</td><td>several <code>PasteEvent</code>s, one after the other</td></tr>
+            <tr><td>no part of a paste for 10 seconds</td><td>the text so far as a <code>PasteEvent</code></td></tr>
+            <tr><td>the rest of that paste, within one second and without a pause</td><td>one more <code>PasteEvent</code></td></tr>
+            <tr><td>the rest of that paste, later or after a pause</td><td>keys</td></tr>
+            <tr><td>other input after the 10 seconds</td><td>keys after a pause, at the latest one second late; from then on keys work as usual</td></tr>
+            <tr><td>pasted text that contains the end mark</td><td>the text up to the end mark as a <code>PasteEvent</code> and the rest as keys, unless the terminal removes the end mark from pasted text</td></tr>
+        </table>
         <p>A <code>ResizeEvent</code> is the first message of every program and arrives again after each change of the window. If the size
             changes several times in a short time, you can get one event for all of them. Its order is columns, rows. The record
             <code>TerminalSize</code> has the opposite order.</p>
